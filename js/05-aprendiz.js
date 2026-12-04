@@ -13,6 +13,15 @@ function renderApprenticePortal() {
   $id('apr-company-hero-title').textContent = `🏢 ${comp.name} (${comp.sector})`;
   $id('apr-company-hero-sub').textContent = `Misión: ${comp.mission}`;
   $id('apr-company-hero-vision').textContent = `Visión: ${comp.vision}`;
+  // Aviso de zonas especiales habilitadas por el instructor
+  const zn = $id('apr-zones-notice');
+  if (zn) {
+    const on = Object.keys(SPECIAL_ZONES).filter(r => zoneUnlocked(stats.wh, r));
+    zn.className = on.length ? 'mt-3 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900' : 'mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600';
+    zn.innerHTML = on.length
+      ? `✅ Tu instructor habilitó: <strong>${on.map(r => SPECIAL_ZONES[r].icon + ' ' + esc(SPECIAL_ZONES[r].label)).join(' y ')}</strong>. Entra a <em>Diseñar mi Bodega 3D</em> para ubicarlas y modificarlas.`
+      : '🔒 El Cuarto Frío y el Cuarto de Equipos de Manutención aparecerán en tu bodega cuando tu instructor los active.';
+  }
 
   $id('apr-card-company-name').textContent = comp.name;
   $id('apr-card-catalog-count').textContent = `${stats.wh.catalog.length} productos propios`;
@@ -39,7 +48,7 @@ function renderApprenticePortal() {
       </div>
       <div class="flex items-center gap-3 shrink-0">
         ${o.status === 'pendiente'
-          ? `<div class="text-right"><div class="text-[10px] text-slate-500 uppercase">Tiempo SLA</div><div data-sla-deadline="${o.deadlineAt}" class="font-mono text-sm font-extrabold text-amber-600">--:--</div></div>
+          ? `<div class="text-right"><div class="text-[10px] text-slate-500 uppercase">Tiempo restante</div><div data-sla-deadline="${o.deadlineAt}" class="font-mono text-sm font-extrabold text-amber-600">--:--</div></div>
              <button data-act="startOrderSim" data-a1="${esc(o.id)}" class="px-4 py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">▶ Ejecutar en 3D</button>`
           : `<div class="text-right"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${o.status === 'completada' ? 'bg-[#e7f7e1] text-[#144d14]' : 'bg-red-100 text-red-800'}">${esc(o.status)}</span><div class="font-mono font-extrabold text-base mt-0.5">${(o.grade || 1.0).toFixed(1)}/5.0</div></div>`}
       </div>

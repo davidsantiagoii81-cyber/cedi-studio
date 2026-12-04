@@ -56,44 +56,105 @@ const S3D = {
   wmsSteps: [], wmsStepIdx: 0, wmsDamageReported: false, wmsErrors: 0
 };
 
+// Cielo físico (dispersión atmosférica) del addon Sky de Three.js
+const SUN_DIR = new THREE.Vector3(30, 48, 28).normalize();
 function buildSkyDome() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-  const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0.0, '#1e3a5f');
-  g.addColorStop(0.36, '#4c80b4');
-  g.addColorStop(0.54, '#a2c9e8');
-  g.addColorStop(0.64, '#dce8f2');
-  g.addColorStop(1.0, '#24303e');
-  x.fillStyle = g; x.fillRect(0, 0, 512, 256);
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  return new THREE.Mesh(
-    new THREE.SphereGeometry(220, 24, 16),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false })
-  );
+  const sky = new THREE.Sky();
+  sky.scale.setScalar(300);
+  const u = sky.material.uniforms;
+  u.turbidity.value = 6; u.rayleigh.value = 1.6; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
+  u.sunPosition.value.copy(SUN_DIR);
+  sky.name = 'cedi-sky';
+  return sky;
+}
+
+// ===================== CALIDAD GRÁFICA (Baja → 4K Ultra) =====================
+const QUALITY_PRESETS = {
+  baja:  { pr: 1,   shadow: 1024, ao: false, bloom: false, smaa: false },
+  media: { pr: 1.5, shadow: 2048, ao: false, bloom: true,  smaa: true },
+  alta:  { pr: 2,   shadow: 4096, ao: true,  bloom: true,  smaa: true },
+  ultra: { pr: 0,   shadow: 4096, ao: true,  bloom: true,  smaa: true } // pr 0 = ajusta a 3840 px de ancho (4K)
+};
+function getQuality() {
+  let q = null; try { q = localStorage.getItem('cedi3dQuality'); } catch (e) {}
+  if (QUALITY_PRESETS[q]) return q;
+  // Por defecto: celulares en media, computadores en alta
+  return (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent)) ? 'media' : 'alta';
+}
+function qualityPixelRatio(q) {
+  const p = QUALITY_PRESETS[q], dpr = window.devicePixelRatio || 1;
+  // 4K: la pantalla completa se dibuja a 3840 px de ancho (en una pantalla Full HD = 2x)
+  if (p.pr === 0) return Math.min(3, Math.max(dpr, 3840 / Math.max(window.innerWidth || 1920, 1)));
+  return Math.min(dpr, p.pr);
+}
+// Texturas nítidas en ángulos rasantes (piso, muros)
+function finishTex(t, srgb) {
+  if (srgb !== false) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = S3D.maxAniso || 8;
+  return t;
+}
+
+function setupPostProcessing() {
+  const q = getQuality(), p = QUALITY_PRESETS[q];
+  S3D.quality = q;
+  const sun = S3D.sun;
+  if (sun && sun.shadow.mapSize.x !== p.shadow) {
+    sun.shadow.mapSize.set(p.shadow, p.shadow);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+  if (S3D.composer) { S3D.composer.dispose(); S3D.composer = null; }
+  if (!p.ao && !p.bloom && !p.smaa) return; // Baja: render directo, más rápido
+  const box = $id('viewport-canvas').parentElement;
+  const w = Math.max(box?.clientWidth || 800, 1), h = Math.max(box?.clientHeight || 600, 1);
+  const c = new THREE.EffectComposer(S3D.renderer);
+  c.addPass(new THREE.RenderPass(S3D.scene, S3D.camera));
+  if (p.ao) {
+    const ao = new THREE.GTAOPass(S3D.scene, S3D.camera, w, h);
+    ao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1.2, scale: 1.0, samples: q === 'ultra' ? 16 : 12 });
+    ao.blendIntensity = 0.85;
+    c.addPass(ao); S3D.aoPass = ao;
+  }
+  if (p.bloom) c.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.18, 0.4, 0.92));
+  c.addPass(new THREE.OutputPass());
+  if (p.smaa) c.addPass(new THREE.SMAAPass(w * S3D.renderer.getPixelRatio(), h * S3D.renderer.getPixelRatio()));
+  S3D.composer = c;
+}
+
+function setQuality(q) {
+  if (!QUALITY_PRESETS[q]) return;
+  try { localStorage.setItem('cedi3dQuality', q); } catch (e) {}
+  if (!S3D.init) return;
+  setupPostProcessing();
+  handle3DResize();
+  showToast(q === 'ultra' ? 'Calidad 4K Ultra activada (requiere buena tarjeta gráfica)' : 'Calidad gráfica: ' + q, 'info');
+}
+
+function render3DFrame() {
+  if (S3D.composer) S3D.composer.render(); else S3D.renderer.render(S3D.scene, S3D.camera);
 }
 
 function init3DEngine() {
   if (S3D.init) return;
   const canvas = $id('viewport-canvas');
   S3D.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  S3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.75 : 2.5));
+  S3D.renderer.setPixelRatio(qualityPixelRatio(getQuality()));
   S3D.renderer.shadowMap.enabled = true; S3D.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  S3D.renderer.outputEncoding = THREE.sRGBEncoding;
+  S3D.renderer.outputColorSpace = THREE.SRGBColorSpace;
   S3D.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  S3D.renderer.toneMappingExposure = 1.12;
+  S3D.renderer.toneMappingExposure = 1.0;
+  S3D.maxAniso = Math.min(16, S3D.renderer.capabilities.getMaxAnisotropy());
   S3D.scene = new THREE.Scene();
   // Mapa de entorno PBR (antes se asignaba cuando la escena aún no existía y fallaba en silencio)
   if (typeof THREE.PMREMGenerator === 'function' && typeof THREE.RoomEnvironment === 'function') {
     try {
       const pmrem = new THREE.PMREMGenerator(S3D.renderer);
       S3D.scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+      S3D.scene.environmentIntensity = 0.55;
       pmrem.dispose();
     } catch (e) { console.warn('RoomEnvironment:', e); }
   }
-  S3D.scene.background = new THREE.Color('#1e293b');
-  S3D.scene.fog = new THREE.FogExp2('#1e293b', 0.0022);
+  S3D.scene.background = new THREE.Color('#9fb6cc');
+  S3D.scene.fog = new THREE.FogExp2('#b9c8d6', 0.0026);
   S3D.scene.add(buildSkyDome());
 
   S3D.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 360);
@@ -115,12 +176,16 @@ function init3DEngine() {
   floorGrid.material.opacity = 0.26;
   S3D.scene.add(floorGrid);
 
-  S3D.scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.78));
-  const sun = new THREE.DirectionalLight(0xfff4dc, 1.15);
-  sun.position.set(30, 48, 28); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005;
-  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, far: 160 });
-  const fill = new THREE.DirectionalLight(0xc8e0ff, 0.36); fill.position.set(-30, 24, -22);
+  // Iluminación física (r170): intensidades reales, sombras de alta resolución
+  S3D.scene.add(new THREE.HemisphereLight(0xdbe7f5, 0x3b3328, 1.35));
+  const sun = new THREE.DirectionalLight(0xfff1d6, 3.4);
+  sun.position.copy(SUN_DIR).multiplyScalar(66); sun.castShadow = true;
+  sun.shadow.mapSize.set(QUALITY_PRESETS[getQuality()].shadow, QUALITY_PRESETS[getQuality()].shadow);
+  sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.025; sun.shadow.radius = 3;
+  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 170 });
+  const fill = new THREE.DirectionalLight(0xc8e0ff, 0.7); fill.position.set(-30, 24, -22);
   S3D.scene.add(sun, fill);
+  S3D.sun = sun;
 
   S3D.shellGroup = new THREE.Group();
   S3D.signGroup = new THREE.Group();
@@ -129,8 +194,13 @@ function init3DEngine() {
   S3D.scene.add(S3D.shellGroup, S3D.signGroup, S3D.itemsGroup, S3D.simGroup);
 
   bind3DCanvasEvents(canvas);
+  // El lienzo se ajusta solo cuando aparecen/desaparecen los paneles laterales
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => handle3DResize()).observe(canvas.parentElement);
   render3DCatalog('zones');
   S3D.init = true;
+  setupPostProcessing();
+  const qs = $id('studio-quality-select');
+  if (qs) { qs.value = getQuality(); qs.onchange = () => setQuality(qs.value); }
   animate3D();
 }
 
@@ -154,7 +224,7 @@ function buildCompanyFacadeSign(wh) {
     ctx.fillStyle = '#e2f7dc'; ctx.font = 'italic 20px Inter, sans-serif';
     ctx.fillText((wh.company?.mission || '').slice(0, 56), tx, 198);
     const tex = new THREE.CanvasTexture(c);
-    tex.encoding = THREE.sRGBEncoding;
+    tex.colorSpace = THREE.SRGBColorSpace;
     if (token !== S3D.signToken) return;
     const frame = new THREE.Mesh(new THREE.BoxGeometry(15.2, 3.5, 0.42), M3(0x1e293b, { metalness: 0.65, roughness: 0.3 }));
     frame.position.set(0, 7.8, S3D.d / 2 + 0.25); frame.castShadow = true; S3D.signGroup.add(frame);
@@ -339,7 +409,7 @@ function sync3DItems() {
         ctx.font = 'bold 18px JetBrains Mono, monospace';
         ctx.fillText('🚜 PARQUEO EQUIPOS MANUTENCIÓN', 256, 276);
       }
-      const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(item.w, item.d), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.y = 0.025; g.add(m);
       if (isCold) {
@@ -469,13 +539,13 @@ function run3DValidator() {
   if (!zones.some(z => z.role === 'packing')) { grade -= 0.6; alerts.push('⚠️ Falta Zona de Packing'); }
   if (!zones.some(z => z.role === 'despacho')) { grade -= 0.7; alerts.push('🚨 Falta Zona de Despacho OUT'); }
   if (!assets.some(a => a.role === 'mezzanine')) { grade -= 0.2; alerts.push('ℹ️ Sugerencia: agrega un Mezanine 2do Nivel'); }
-  const coldEnabled = wh.unlockedZones?.cold_room !== false;
-  const handEnabled = wh.unlockedZones?.handling_room !== false;
-  if (!coldEnabled) alerts.push('🔒 Cuarto Frío deshabilitado por el instructor hasta que lo active.');
+  const coldEnabled = zoneUnlocked(wh, 'cold_room');
+  const handEnabled = zoneUnlocked(wh, 'handling_room');
+  if (!coldEnabled) alerts.push('🔒 Cuarto Frío bloqueado: tu instructor lo activa cuando corresponda.');
   else if (!zones.some(z => z.role === 'cold_room')) alerts.push('❄️ Cuarto Frío habilitado: colócalo en el plano y agrega su Puerta EPP.');
-  if (!handEnabled) alerts.push('🔒 Cuarto de Equipos de Manutención deshabilitado por el instructor hasta que lo active.');
+  if (!handEnabled) alerts.push('🔒 Cuarto de Equipos de Manutención bloqueado: tu instructor lo activa cuando corresponda.');
   else if (!zones.some(z => z.role === 'handling_room')) alerts.push('🚜 Equipos de Manutención habilitado: colócalo en el plano para parquear equipos.');
-  if (!alerts.some(a => a.startsWith('🚨'))) alerts.push('✅ Diseño BIM óptimo: flujo logístico y demarcación listos.');
+  if (!alerts.some(a => a.startsWith('🚨'))) alerts.push('✅ Diseño óptimo: flujo logístico y demarcación listos.');
 
   grade = Math.max(1.0, Number(grade.toFixed(1)));
   $id('val-grade-pill').textContent = `${grade} / 5.0`;

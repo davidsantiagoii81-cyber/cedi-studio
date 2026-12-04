@@ -87,6 +87,7 @@ function renderDashboard() {
         </div>
         <div class="flex items-center gap-2">
           <span class="px-3 py-1 rounded-full bg-[#e7f7e1] text-[#144d14] text-xs font-bold">👥 ${count} estudiantes</span>
+          <button data-act="openZonesModal" data-a1="${esc(f.id)}" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold" title="Activar Cuarto Frío y Equipos de Manutención para toda la ficha">❄️🚜 Zonas</button>
           <button data-act="viewFichaStudents" data-a1="${esc(f.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold">👁 Ver detalle</button>
         </div>
       </div>`;
@@ -180,9 +181,9 @@ function renderApprentices() {
 
 // Módulo Asistencias (guardado dentro de lms_fichas)
 const ORDER_TYPE_ES = {
-  inbound: 'Recepción (Entrada + QC + Almacenamiento)',
-  outbound: 'Despacho (Picking + Packing + Salida)',
-  integral: 'Integral + Auditoría 2do Nivel'
+  inbound: 'Llegada de mercancía (recepción, calidad y almacenamiento)',
+  outbound: 'Despacho de pedido (alistamiento, empaque y salida)',
+  integral: 'Integral + auditoría en 2.º nivel'
 };
 const ORDER_STATUS_ES = {
   pendiente: 'Pendiente',
@@ -211,7 +212,7 @@ function renderOrders() {
       <tr class="hover:bg-slate-50">
         <td class="p-3"><div class="font-mono font-bold text-slate-900">${esc(o.code)}</div><div class="text-[10px] text-slate-500 font-semibold">${typeLbl}</div></td>
         <td class="p-3"><div class="font-bold text-slate-800">${st ? esc(st.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20]">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
-        <td class="p-3"><div class="font-mono font-semibold">${getOrderItemsSummary(o)}</div>${o.hasDamage ? '<span class="text-[10px] text-red-600 font-bold">⚠️ Con Avería QC</span>' : ''}</td>
+        <td class="p-3"><div class="font-mono font-semibold">${getOrderItemsSummary(o)}</div>${o.hasDamage ? '<span class="text-[10px] text-red-600 font-bold">⚠️ Con avería</span>' : ''}${o.vehicle ? `<div class="text-[10px] text-sky-700 font-semibold">🚚 ${esc(o.vehicle)}</div>` : ''}</td>
         <td class="p-3 font-mono">${o.status === 'pendiente' ? `${minL} min` : 'Cerrada'}</td>
         <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span> ${typeof o.grade === 'number' ? `<strong class="font-mono ml-1">${o.grade.toFixed(1)}</strong>` : ''}</td>
         <td class="p-3 text-right">${o.status === 'vencida' ? `<button data-act="extendOrder" data-a1="${esc(o.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">Prórroga +2h</button>` : '--'}</td>

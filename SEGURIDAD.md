@@ -67,5 +67,5 @@
 
 ```bash
 npm install
-npm run test:reglas   # 36 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:reglas   # 39 pruebas de las reglas en el emulador de Firestore (requiere Java)
 ```

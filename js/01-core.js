@@ -175,10 +175,40 @@ const PRESETS = [
   { company: { name: 'Calzado Express Bogotá', sector: 'Moda y Calzado', logoDataUrl: '', mission: 'Entregar calzado nacional en menos de 24h.', vision: 'Ser el CEDI de moda más ágil del país.' }, catalog: [{ sku: 'CAL-301', name: 'Tenis Deportivos', category: 'Calzado', color: '#dc2626' }, { sku: 'CAL-305', name: 'Botas Industriales', category: 'Calzado', color: '#d97706' }] }
 ];
 
+// Zonas especiales que el instructor activa cuando quiera (Cuarto Frío y Equipos de Manutención).
+// Bloqueadas por defecto. Compatibilidad: si una bodega antigua ya las tenía colocadas, siguen activas.
+const SPECIAL_ZONES = {
+  cold_room: { label: 'Cuarto Frío', icon: '❄️', items: () => [
+    { id: uid('z'), category: 'zone', typeId: 'zone_cuarto_frio', role: 'cold_room', label: 'Cuarto Frío ZAF-1', color: '#0284c7', x: 13, z: -2, w: 10, d: 7, rotation: 0 },
+    { id: uid('a'), category: 'asset', typeId: 'asset_cold_door', role: 'cold_door', label: 'Puerta Cuarto Frío', x: 8, z: -2, w: 2.4, d: 1.2, pallets: 0, rotation: 90 }] },
+  handling_room: { label: 'Cuarto de Equipos de Manutención', icon: '🚜', items: () => [
+    { id: uid('z'), category: 'zone', typeId: 'zone_manutencion', role: 'handling_room', label: 'Equipos Manutención', color: '#f59e0b', x: 13, z: 7, w: 9, d: 6, rotation: 0 }] }
+};
+function zoneUnlocked(wh, role) {
+  if (!wh) return false;
+  const v = wh.unlockedZones && wh.unlockedZones[role];
+  if (typeof v === 'boolean') return v;
+  return Array.isArray(wh.items) && wh.items.some(i => i.role === role);
+}
+// Activa/desactiva una zona especial en la bodega (no guarda; devuelve la bodega modificada)
+function setSpecialZone(wh, role, enabled) {
+  wh.unlockedZones = Object.assign({ cold_room: zoneUnlocked(wh, 'cold_room'), handling_room: zoneUnlocked(wh, 'handling_room') }, wh.unlockedZones || {});
+  wh.unlockedZones[role] = !!enabled;
+  if (!Array.isArray(wh.items)) wh.items = [];
+  if (enabled) {
+    // Se coloca en una posición sugerida; el aprendiz la puede mover, redimensionar o quitar
+    if (!wh.items.some(i => i.role === role)) wh.items.push(...SPECIAL_ZONES[role].items());
+  } else {
+    wh.items = wh.items.filter(i => i.role !== role && !(role === 'cold_room' && i.role === 'cold_door'));
+  }
+  return wh;
+}
+
 function createDefaultWarehouseData(ownerId, layoutGrade = 4.3, idx = 0) {
   const p = PRESETS[idx % PRESETS.length];
   return {
     id: ownerId, ownerId, w: 44, d: 32, layoutGrade, pallets: 61, teacherObs: '',
+    unlockedZones: { cold_room: false, handling_room: false },
     company: JSON.parse(JSON.stringify(p.company)), catalog: JSON.parse(JSON.stringify(p.catalog)),
     items: [
       { id: uid('z'), category: 'zone', typeId: 'zone_recepcion', role: 'recepcion', label: 'Recepción IN', color: '#eab308', x: -14, z: -10, w: 9, d: 7, rotation: 0 },
@@ -197,9 +227,6 @@ function createDefaultWarehouseData(ownerId, layoutGrade = 4.3, idx = 0) {
       { id: uid('a'), category: 'asset', typeId: 'asset_pallet', role: 'pallet', label: 'Estiba Vacía #1', x: -13, z: -10, w: 1.4, d: 1.2, pallets: 1, rotation: 0, cargo: { sku: '', qty: 0 } },
       { id: uid('a'), category: 'asset', typeId: 'asset_qc_table', role: 'qc_table', label: 'Mesa QC-01', x: -14, z: -2, w: 3, d: 2, pallets: 0, rotation: 0 },
       { id: uid('a'), category: 'asset', typeId: 'asset_packing_station', role: 'packing_table', label: 'Mesa Packing #1', x: -6, z: 10, w: 3, d: 2, pallets: 0, rotation: 0 },
-      { id: uid('z'), category: 'zone', typeId: 'zone_cuarto_frio', role: 'cold_room', label: 'Cuarto Frío ZAF-1', color: '#0284c7', x: 13, z: -2, w: 10, d: 7, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_cold_door', role: 'cold_door', label: 'Puerta Cuarto Frío', x: 8, z: -2, w: 2.4, d: 1.2, pallets: 0, rotation: 90 },
-      { id: uid('z'), category: 'zone', typeId: 'zone_manutencion', role: 'handling_room', label: 'Equipos Manutención', color: '#f59e0b', x: 13, z: 7, w: 9, d: 6, rotation: 0 },
       { id: uid('a'), category: 'asset', typeId: 'asset_demarc_lane', role: 'demarcation', label: 'Demarcación Pasillo', x: 2, z: 11, w: 8, d: 1.6, pallets: 0, rotation: 0 },
       { id: uid('a'), category: 'asset', typeId: 'asset_mezzanine', role: 'mezzanine', label: 'Mezanine 2do Nivel', x: -5, z: 2, w: 6, d: 5, pallets: 0, rotation: 0 }
     ]

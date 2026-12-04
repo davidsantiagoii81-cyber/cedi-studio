@@ -132,7 +132,7 @@ window.updateSimGuideBanner = function (dist, nearClosedDoor) {
 
   let smartMsg = '';
   if (nearClosedDoor && !S3D.eppEquipped && S3D.doors.some(d => d.type === 'cold_door' && !d.isOpen && Math.hypot(S3D.playerPos.x - d.pos.x, S3D.playerPos.z - d.pos.z) < 5.0)) {
-    smartMsg = '❄️ Cuarto Frío: si quitaste tu EPP, pulsa "EPP: Puesto / Ponerse EPP" arriba y luego E para abrir.';
+    smartMsg = '❄️ Cuarto Frío: pulsa 🦺 EPP arriba, ponte la chaqueta térmica y luego E para abrir.';
   } else if (nearClosedDoor) {
     smartMsg = '🚪 Puerta o portón cerrado cerca: pulsa E (o el botón amarillo) para abrirlo antes de cruzar.';
   }

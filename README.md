@@ -21,6 +21,37 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Versión 5.2: motor 3D realista, EPP, zonas especiales y órdenes (diciembre 2026)
+- **Motor 3D nuevo:** Three.js r170, incluido en `vendor/three`. Ya no depende de ningún CDN.
+  - Iluminación física, cielo con dispersión atmosférica, oclusión ambiental (GTAO), brillo (bloom) y suavizado SMAA.
+  - Piso de concreto pulido con laca, cajas con bordes redondeados y operario nuevo.
+  - **Selector de calidad** en la barra 3D: Baja, Media, Alta y **4K Ultra**, que dibuja la pantalla completa a 3840 px. La elección se recuerda en cada equipo.
+- **Cámara con el mouse:**
+  - Arrastrar gira la cámara y la rueda acerca o aleja. Al acercarte del todo pasas a 1.ª persona.
+  - En vista aérea, clic derecho y arrastrar desplaza la cámara.
+  - La tecla **C** cambia entre 3.ª persona, 1.ª persona y vista aérea.
+  - El lienzo 3D se ajusta solo al mostrar u ocultar paneles. Antes, en simulación quedaba una franja negra.
+- **EPP obligatorio:**
+  - El operario entra **sin EPP** y pasa por un *punto de control*: casco y gafas, chaleco reflectivo, botas con puntera y guantes.
+  - Sin los 4 elementos no puede caminar ni escanear.
+  - Cada pieza se ve en el modelo 3D.
+  - Para abrir el Cuarto Frío necesita además la **chaqueta térmica**. El botón 🦺 EPP vuelve a abrir el punto de control.
+- **Cuarto Frío y Cuarto de Equipos de Manutención los activa el instructor:**
+  - Vienen bloqueados. El aprendiz los ve en el catálogo con 🔒.
+  - El instructor los activa por aprendiz (Inspección docente) o para **toda la ficha** (botón **❄️🚜 Zonas** en Mis Grupos).
+  - Al activarlos aparecen en la bodega del aprendiz, que puede moverlos, redimensionarlos y guardarlos.
+  - Las bodegas antiguas que ya los tenían siguen igual.
+- **Órdenes con varios productos:**
+  - Una línea por producto (por ejemplo, Zapatos 20 + Suelas 40), con el total de unidades.
+  - El instructor **no elige vehículo**. El aprendiz lo elige en la terminal WMS según la carga, de 40 unidades por estiba.
+  - La nota descuenta si el vehículo se queda corto, si está sobredimensionado o si rompe la cadena de frío. El vehículo queda registrado en la orden.
+- **Todo en español:** tipos de orden, "tiempo límite" en lugar de SLA, menú "Inicio", terminal WMS y etiquetas del formulario.
+
+## Publicar en Netlify (gratis)
+1. En Firebase Console, abre **Authentication → Configuración → Dominios autorizados** y agrega `steady-centaur-f63620.netlify.app` (o tu dominio). Sin esto, el inicio de sesión falla.
+2. En Netlify, ve a *Deploys* y arrastra la carpeta **`sitio/`** que viene en la entrega. Solo contiene los archivos de la página.
+3. Las reglas de Firestore se publican aparte, con `npm run deploy:reglas` o copiando `firestore.rules` en la consola.
+
 ## Versión 5.1: seguridad y correcciones (diciembre 2026)
 - **Autenticación real con Firebase Authentication.** Ya no se guardan contraseñas en la base de datos. Hay reglas de servidor en `firestore.rules`, verificación de correo para instructores, aprobación de instructores nuevos por el Creador y límite de intentos.
 - **Guía de despliegue y migración** de las cuentas existentes en **`SEGURIDAD.md`**. Léela antes de publicar.

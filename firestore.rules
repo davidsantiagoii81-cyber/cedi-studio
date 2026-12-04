@@ -184,7 +184,8 @@ service cloud.firestore {
           // El aprendiz solo cierra SU orden pendiente; el servidor hace cumplir el SLA con su propio reloj
           || (hasAcct() && resource.data.studentId == myId()
               && resource.data.status == 'pendiente'
-              && changed().hasOnly(['status', 'grade', 'feedback'])
+              && changed().hasOnly(['status', 'grade', 'feedback', 'vehicle'])
+              && (!('vehicle' in incoming()) || str(incoming().vehicle, 80))
               && incoming().grade is number && incoming().grade >= 1.0 && incoming().grade <= 5.0
               && str(incoming().feedback, 300)
               && ((incoming().status == 'vencida' && request.time.toMillis() > resource.data.deadlineAt && incoming().grade == 1.0)

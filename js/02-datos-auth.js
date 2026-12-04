@@ -28,12 +28,12 @@ function evaluateOverdueOrders(silent = false) {
     if (mine && o.status === 'pendiente' && now > o.deadlineAt) {
       o.status = 'vencida';
       o.grade = 1.0;
-      o.feedback = 'Incumplimiento SLA: 1.0';
+      o.feedback = 'Vencida: fuera del tiempo límite (1.0)';
       n++;
       saveDocCloud('lms_orders', o.id, o);
     }
   });
-  if (!silent) showToast(n > 0 ? `Se penalizaron ${n} órdenes vencidas con 1.0.` : 'Auditoría SLA al día.', n > 0 ? 'warn' : 'info');
+  if (!silent) showToast(n > 0 ? `Se penalizaron ${n} órdenes vencidas con 1.0.` : 'Todas las órdenes están dentro del tiempo límite.', n > 0 ? 'warn' : 'info');
   return n;
 }
 

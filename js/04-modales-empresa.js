@@ -1,7 +1,7 @@
 'use strict';
 // =========================================================================
 function closeModals() {
-  ['modal-school', 'modal-ficha', 'modal-invite', 'modal-student-pass', 'modal-master-inst', 'modal-company', 'modal-order'].forEach(id => $id(id).classList.add('hidden'));
+  ['modal-school', 'modal-ficha', 'modal-invite', 'modal-student-pass', 'modal-master-inst', 'modal-company', 'modal-order', 'modal-zones'].forEach(id => $id(id).classList.add('hidden'));
 }
 
 $on('btn-open-new-school', 'click', () => {
@@ -243,13 +243,14 @@ function populateOrderTargets() {
 }
 $on('ord-scope', 'change', populateOrderTargets);
 
-let orderDraftLines = [{ skuCode: 'SKU-01', skuName: 'Mercancía Principal', qty: 12 }];
+const newOrderLine = n => ({ skuCode: `SKU-0${n}`, skuName: '', qty: 10 });
+let orderDraftLines = [newOrderLine(1)];
 
 function renderOrderLinesBuilder() {
   const box = $id('ord-lines-list');
   if (!box) return;
   if (!orderDraftLines.length) {
-    orderDraftLines = [{ skuCode: 'SKU-01', skuName: 'Mercancía Principal', qty: 12 }];
+    orderDraftLines = [newOrderLine(1)];
   }
   box.innerHTML = orderDraftLines.map((ln, idx) => `
     <div class="grid grid-cols-[105px_1fr_76px_32px] gap-1.5 items-center bg-white border border-slate-200 rounded-lg p-1.5">
@@ -258,10 +259,21 @@ function renderOrderLinesBuilder() {
       <input type="number" min="1" data-ord-line-idx="${idx}" data-ord-field="qty" value="${Number(ln.qty) || 1}" class="bg-slate-50 border rounded px-2 py-1 font-mono text-xs text-center" />
       <button type="button" data-ord-remove-idx="${idx}" class="h-7 rounded bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs" title="Quitar producto">✕</button>
     </div>`).join('');
+  updateOrderLinesTotal();
 }
+function updateOrderLinesTotal() {
+  const t = $id('ord-lines-total'); if (!t) return;
+  const units = orderDraftLines.reduce((a, l) => a + (Number(l.qty) || 0), 0);
+  t.textContent = `${orderDraftLines.length} producto(s) · ${units} unidades`;
+}
+function updatePartnerLabel() {
+  const lb = $id('ord-partner-label'); if (!lb) return;
+  lb.textContent = $id('ord-type').value === 'outbound' ? 'Cliente que recibe el pedido' : 'Proveedor que envía la mercancía';
+}
+$on('ord-type', 'change', updatePartnerLabel);
 
 window.resetOrderModalDraft = function () {
-  orderDraftLines = [{ skuCode: 'SKU-01', skuName: 'Mercancía Principal', qty: 12 }];
+  orderDraftLines = [newOrderLine(1)];
   renderOrderLinesBuilder();
 };
 
@@ -273,6 +285,7 @@ $on('ord-lines-list', 'input', e => {
   if (!orderDraftLines[idx] || !fld) return;
   if (fld === 'qty') orderDraftLines[idx].qty = Math.max(1, Number(el.value) || 1);
   else orderDraftLines[idx][fld] = el.value;
+  updateOrderLinesTotal();
 });
 
 $on('ord-lines-list', 'click', e => {
@@ -285,8 +298,10 @@ $on('ord-lines-list', 'click', e => {
 
 $on('btn-ord-add-line', 'click', () => {
   const nextNum = orderDraftLines.length + 1;
-  orderDraftLines.push({ skuCode: `SKU-0${nextNum}`, skuName: '', qty: 10 });
+  orderDraftLines.push(newOrderLine(nextNum));
   renderOrderLinesBuilder();
+  const inputs = document.querySelectorAll('#ord-lines-list [data-ord-field="skuName"]');
+  if (inputs.length) inputs[inputs.length - 1].focus();
 });
 
 renderOrderLinesBuilder();
@@ -300,13 +315,14 @@ $on('form-new-order', 'submit', async e => {
   else if (scope === 'school') targets = targets.filter(s => s.schoolId === tid);
   if (!targets.length) return showToast('No hay aprendices en el destino.', 'warn');
 
+  const adaptOn = $id('ord-adapt-catalog').checked;
+  if (!adaptOn && orderDraftLines.some(l => !(l.skuName || '').trim())) return showToast('Escribe el nombre de cada producto (por ejemplo: Zapatos, Suelas) o quita la línea vacía.', 'warn');
   const cleanLines = orderDraftLines
-    .map(l => ({
-      skuCode: (l.skuCode || '').trim().toUpperCase() || 'SKU-GEN',
-      skuName: (l.skuName || '').trim() || 'Mercancía',
-      qty: Math.max(1, Number(l.qty) || 1)
-    }))
-    .filter(l => l.qty > 0);
+    .map((l, i) => ({
+      skuCode: (l.skuCode || '').trim().toUpperCase().slice(0, 30) || `SKU-0${i + 1}`,
+      skuName: (l.skuName || '').trim().slice(0, 80) || 'Producto ' + (i + 1),
+      qty: Math.max(1, Math.min(100000, Number(l.qty) || 1))
+    }));
   if (!cleanLines.length) return showToast('Agrega al menos un producto con cantidad válida.', 'warn');
 
   const slaMin = Number($id('ord-sla').value), now = Date.now(), adapt = $id('ord-adapt-catalog').checked;
@@ -315,9 +331,10 @@ $on('form-new-order', 'submit', async e => {
 
   targets.forEach((st, idx) => {
     const wh = ensureWarehouse(st.id);
-    const catalogFirst = (adapt && wh.catalog && wh.catalog.length) ? wh.catalog[idx % wh.catalog.length] : null;
-    const itemsForStudent = catalogFirst && cleanLines.length === 1 && (!cleanLines[0].skuName || cleanLines[0].skuName === 'Mercancía Principal')
-      ? [{ skuCode: catalogFirst.sku, skuName: catalogFirst.name, qty: cleanLines[0].qty }]
+    // Con "usar catálogo": cada línea se reemplaza por un producto distinto del catálogo del aprendiz
+    const cat = (adapt && Array.isArray(wh.catalog)) ? wh.catalog.filter(c => c && c.sku) : [];
+    const itemsForStudent = cat.length
+      ? cleanLines.map((x, i) => { const c = cat[(idx + i) % cat.length]; return { skuCode: c.sku, skuName: c.name, qty: x.qty }; })
       : cleanLines.map(x => ({ ...x }));
     const firstItem = itemsForStudent[0];
     const ord = {
@@ -480,3 +497,34 @@ function exportWarehouseInventoryCSV(ownerId) {
   downloadCSV(csv, `Inventario_${slug}_${todayISO()}.csv`);
   showToast(`Inventario CSV exportado (${totalStoredBoxes} cajas registradas).`, 'success');
 }
+
+
+// ===================== ZONAS ESPECIALES POR FICHA =====================
+function openZonesModal(fichaId) {
+  const f = DB.fichas.find(x => x.id === fichaId); if (!f) return;
+  const studs = DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fichaId);
+  const whs = studs.map(st => ensureWarehouse(st.id));
+  const nCold = whs.filter(w => zoneUnlocked(w, 'cold_room')).length, nHand = whs.filter(w => zoneUnlocked(w, 'handling_room')).length;
+  $id('zones-ficha-code').textContent = f.code;
+  $id('zones-cold').checked = studs.length > 0 && nCold === studs.length;
+  $id('zones-handling').checked = studs.length > 0 && nHand === studs.length;
+  $id('zones-summary').textContent = `${studs.length} aprendices · Cuarto Frío activo en ${nCold} · Manutención activa en ${nHand}.`;
+  $id('form-zones').dataset.ficha = fichaId;
+  $id('modal-zones').classList.remove('hidden');
+}
+$on('form-zones', 'submit', async e => {
+  e.preventDefault();
+  const fichaId = e.target.dataset.ficha;
+  const cold = $id('zones-cold').checked, hand = $id('zones-handling').checked;
+  const studs = DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fichaId);
+  let n = 0;
+  for (const st of studs) {
+    const wh = ensureWarehouse(st.id);
+    if (zoneUnlocked(wh, 'cold_room') === cold && zoneUnlocked(wh, 'handling_room') === hand && wh.unlockedZones) continue;
+    setSpecialZone(wh, 'cold_room', cold); setSpecialZone(wh, 'handling_room', hand);
+    if (!wh.instructorId) wh.instructorId = st.instructorId;
+    await saveDocCloud('lms_warehouses', wh.id, wh); n++;
+  }
+  closeModals();
+  showToast(`Zonas especiales actualizadas en ${n} bodega(s).`, 'success');
+});

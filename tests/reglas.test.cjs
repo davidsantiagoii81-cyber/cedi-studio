@@ -111,12 +111,15 @@ test('perfil con campo pass es rechazado', async () => {
 test('aprendiz guarda el diseño de su bodega', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { items: [{ id: 'z1' }], layoutGrade: 4.5 })));
 test('aprendiz no escribe la observación docente', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { teacherObs: 'Excelente' })));
 test('aprendiz no habilita zonas bloqueadas', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: true } })));
+test('instructor activa el cuarto frío a SU aprendiz', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: true, handling_room: false } })));
+test('instructor B no activa zonas en bodegas de A', () => assertFails(updateDoc(doc(as.instB(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: false, handling_room: true } })));
 
 // ---- Órdenes y SLA (el servidor usa su propio reloj) ----
 test('aprendiz no se pone 5.0 en una orden vencida', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { status: 'completada', grade: 5.0, feedback: 'ok' })));
 test('aprendiz no amplía su propio plazo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { deadlineAt: FUTURE + 9e9 })));
 test('aprendiz no marca vencida una orden a tiempo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'vencida', grade: 1.0, feedback: 'x' })));
-test('aprendiz completa su orden a tiempo', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 4.5, feedback: 'Completada' })));
+test('aprendiz no puede guardar un vehículo inválido', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 4.5, feedback: 'ok', vehicle: 'x'.repeat(200) })));
+test('aprendiz completa su orden a tiempo con el vehículo que eligió', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 4.5, feedback: 'Completada', vehicle: 'Camión sencillo (NPR)' })));
 test('vencida con 1.0 es aceptada', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { status: 'vencida', grade: 1.0, feedback: 'Incumplimiento SLA: 1.0' })));
 
 // ---- Búsqueda de documento y colecciones desconocidas ----

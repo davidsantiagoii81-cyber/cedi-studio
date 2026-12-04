@@ -7,11 +7,32 @@ function bx(p, w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeom
 function cyl(p, r, h, m, x, y, z, rx, rz) { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 16), m); o.position.set(x, y, z); o.rotation.x = rx || 0; o.rotation.z = rz || 0; p.add(o); return o; }
 const castAll = g => { g.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); return g; };
 
+// Mapa de relieve procedural (ruido) reutilizable
+function noiseBump(kind, rep) {
+  const key = 'bump_' + kind + '_' + (rep || 1);
+  if (_tex[key]) return _tex[key];
+  const N = 512, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  x.fillStyle = '#808080'; x.fillRect(0, 0, N, N);
+  if (kind === 'carton') {
+    for (let py = 0; py < N; py += 6) { x.fillStyle = 'rgba(255,255,255,0.10)'; x.fillRect(0, py, N, 2); }
+  }
+  const dots = kind === 'asfalto' ? 26000 : 14000;
+  for (let i = 0; i < dots; i++) {
+    const v = Math.random() > 0.5 ? 255 : 0;
+    x.fillStyle = `rgba(${v},${v},${v},${kind === 'concreto' ? 0.05 : 0.12})`;
+    const s = 1 + Math.random() * (kind === 'asfalto' ? 3 : 2);
+    x.fillRect(Math.random() * N, Math.random() * N, s, s);
+  }
+  const t = finishTex(new THREE.CanvasTexture(c), false);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep || 1, rep || 1);
+  return (_tex[key] = t);
+}
+
 function boxMaterial(accentColor) {
   const key = accentColor || '#c28546';
   if (_tex.boxes[key]) return _tex.boxes[key];
-  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-  const x = c.getContext('2d');
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+  const x = c.getContext('2d'); x.scale(2, 2);
   x.fillStyle = '#c89b66'; x.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 450; i++) { x.fillStyle = 'rgba(80,50,20,0.08)'; x.fillRect(Math.random() * 256, Math.random() * 256, 4, 2); }
   x.fillStyle = 'rgba(232,202,154,0.8)'; x.fillRect(0, 114, 256, 26); // cinta de embalaje
@@ -22,8 +43,8 @@ function boxMaterial(accentColor) {
   x.font = 'bold 11px monospace'; x.fillText('WMS-SKU', 30, 94);
   x.fillStyle = '#1e293b'; x.font = 'bold 24px sans-serif'; x.fillText('↑↑', 194, 78);
   x.strokeStyle = 'rgba(65,40,18,0.4)'; x.lineWidth = 5; x.strokeRect(2, 2, 252, 252);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-  return (_tex.boxes[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.72 }));
+  const t = finishTex(new THREE.CanvasTexture(c));
+  return (_tex.boxes[key] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.78, bumpMap: noiseBump('carton'), bumpScale: 0.6 }));
 }
 
 function asphaltMaterial() {
@@ -35,9 +56,9 @@ function asphaltMaterial() {
     x.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.12)';
     x.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
   }
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const t = finishTex(new THREE.CanvasTexture(c));
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(16, 16);
-  return (_tex.asphalt = new THREE.MeshStandardMaterial({ map: t, roughness: 0.92 }));
+  return (_tex.asphalt = new THREE.MeshStandardMaterial({ map: t, roughness: 0.94, bumpMap: noiseBump('asfalto', 16), bumpScale: 1.4 }));
 }
 
 function industrialWallMaterial() {
@@ -56,13 +77,19 @@ function industrialWallMaterial() {
   for (let px = -40; px < 560; px += 48) {
     x.beginPath(); x.moveTo(px, 512); x.lineTo(px + 24, 512); x.lineTo(px + 48, 472); x.lineTo(px + 24, 472); x.closePath(); x.fill();
   }
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+  const t = finishTex(new THREE.CanvasTexture(c));
   t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(4, 1);
-  return (_tex.wall = new THREE.MeshStandardMaterial({ map: t, roughness: 0.58, metalness: 0.25 }));
+  return (_tex.wall = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.35, bumpMap: t, bumpScale: 0.8 }));
 }
 
+// Cajas con aristas redondeadas (geometría en caché por tamaño)
+const _rbx = {};
 function cargoBox(p, color, w, h, d, x, y, z) {
-  bx(p, w, h, d, boxMaterial(color), x, y, z);
+  const k = w + '|' + h + '|' + d;
+  const g = _rbx[k] || (_rbx[k] = (typeof THREE.RoundedBoxGeometry === 'function')
+    ? new THREE.RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.06)
+    : new THREE.BoxGeometry(w, h, d));
+  const o = new THREE.Mesh(g, boxMaterial(color)); o.position.set(x, y, z); p.add(o); return o;
 }
 
 function palletModel(p, x, y, z, sx) {
@@ -73,18 +100,29 @@ function palletModel(p, x, y, z, sx) {
 }
 
 function floorMaterial(w, d) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.max(256, Math.round(1024 * d / w)); const x = c.getContext('2d');
-  x.fillStyle = '#525f73'; x.fillRect(0, 0, c.width, c.height);
-  for (let i = 0; i < 3800; i++) {
-    x.fillStyle = `rgba(${Math.random() < 0.5 ? 255 : 0},${Math.random() < 0.5 ? 255 : 0},${Math.random() < 0.5 ? 255 : 0},0.035)`;
-    x.fillRect(Math.random() * c.width, Math.random() * c.height, 2 + Math.random() * 14, 2 + Math.random() * 14);
+  const c = document.createElement('canvas'); c.width = 2048; c.height = Math.min(4096, Math.max(512, Math.round(2048 * d / w))); const x = c.getContext('2d');
+  x.fillStyle = '#5d6672'; x.fillRect(0, 0, c.width, c.height);
+  // Manchas suaves de concreto (variación de tono a gran escala)
+  for (let i = 0; i < 90; i++) {
+    const cx = Math.random() * c.width, cy = Math.random() * c.height, r = 60 + Math.random() * 220;
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    const v = Math.random() < 0.5 ? '255,255,255' : '0,0,0';
+    g.addColorStop(0, `rgba(${v},0.05)`); g.addColorStop(1, `rgba(${v},0)`);
+    x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+  // Agregado fino (grano gris, sin colores)
+  for (let i = 0; i < 26000; i++) {
+    const v = Math.random() < 0.5 ? 255 : 0;
+    x.fillStyle = `rgba(${v},${v},${v},0.045)`;
+    x.fillRect(Math.random() * c.width, Math.random() * c.height, 1.5, 1.5);
   }
   x.strokeStyle = 'rgba(15,23,42,0.42)'; x.lineWidth = 2;
   for (let px = 0; px <= c.width; px += c.width / (w / 5)) { x.beginPath(); x.moveTo(px, 0); x.lineTo(px, c.height); x.stroke(); }
   for (let py = 0; py <= c.height; py += c.height / (d / 5)) { x.beginPath(); x.moveTo(0, py); x.lineTo(c.width, py); x.stroke(); }
   x.strokeStyle = '#facc15'; x.lineWidth = 10; x.strokeRect(16, 16, c.width - 32, c.height - 32);
-  const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.44, metalness: 0.15 });
+  const t = finishTex(new THREE.CanvasTexture(c));
+  // Concreto pulido con laca epóxica: reflejos suaves y micro-relieve
+  return new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.42, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.35, bumpMap: noiseBump('concreto', Math.max(4, Math.round(w / 6))), bumpScale: 0.35 });
 }
 
 function build3DAsset(g, item, wh) {
@@ -197,37 +235,103 @@ function build3DAsset(g, item, wh) {
   }
 }
 
+// Operario articulado con EPP por piezas (cada pieza se ve al ponérsela):
+// epp_casco, epp_chaleco, epp_botas, epp_guantes y eppColdGear (chaqueta térmica + pasamontañas)
+function capsule(p, r, len, m, x, y, z) {
+  const o = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), m); o.position.set(x, y, z); p.add(o); return o;
+}
+function rbox(p, w, h, d, r, m, x, y, z) {
+  const g = typeof THREE.RoundedBoxGeometry === 'function' ? new THREE.RoundedBoxGeometry(w, h, d, 3, r) : new THREE.BoxGeometry(w, h, d);
+  const o = new THREE.Mesh(g, m); o.position.set(x, y, z); p.add(o); return o;
+}
 function buildOperatorModel() {
-  const o = new THREE.Group(), vest = M3(0x65a30d, { emissive: 0x365314, emissiveIntensity: 0.2 }), pants = M3(0x1e3a8a), skin = M3(0xe0b48f), shirt = M3(0x374151);
-  // Piernas articuladas
-  [-0.12, 0.12].forEach((x, idx) => {
-    const leg = new THREE.Group(); leg.position.set(x, 0.72, 0); leg.name = idx === 0 ? 'legL' : 'legR';
-    cyl(leg, 0.085, 0.68, pants, 0, -0.34, 0);
-    bx(leg, 0.16, 0.1, 0.26, M3(0x111827), 0, -0.66, 0.04);
+  const o = new THREE.Group();
+  const skin = M3(0xc99a77, { roughness: 0.6 }), hair = M3(0x2b1d14, { roughness: 0.9 });
+  const shirt = M3(0x475569, { roughness: 0.85 }), pants = M3(0x1e3a5f, { roughness: 0.9 });
+  const sneaker = M3(0xe2e8f0, { roughness: 0.7 }), sole = M3(0x111827, { roughness: 0.9 });
+  const vest = M3(0xc6f432, { roughness: 0.6, emissive: 0x4d6b00, emissiveIntensity: 0.25 });
+  const reflect = M3(0xe5e7eb, { roughness: 0.25, metalness: 0.6, emissive: 0x777777, emissiveIntensity: 0.3 });
+  const helmetM = M3(0xfacc15, { roughness: 0.3, metalness: 0.05 });
+  const bootM = M3(0x3f2a1d, { roughness: 0.75 }), glove = M3(0x1f2937, { roughness: 0.8 });
+  const thermal = M3(0x1d4ed8, { roughness: 0.7 }), thermalTrim = M3(0x0f172a, { roughness: 0.9 });
+
+  // Piernas (pivote en la cadera)
+  ['legL', 'legR'].forEach((name, i) => {
+    const leg = new THREE.Group(); leg.name = name; leg.position.set(i ? 0.11 : -0.11, 0.9, 0);
+    capsule(leg, 0.075, 0.62, pants, 0, -0.42, 0);
+    const shoes = new THREE.Group(); shoes.name = 'calzado';
+    rbox(shoes, 0.13, 0.08, 0.27, 0.03, sneaker, 0, -0.84, 0.04);
+    bx(shoes, 0.135, 0.02, 0.28, sole, 0, -0.875, 0.04);
+    leg.add(shoes);
+    const boots = new THREE.Group(); boots.name = 'epp_botas'; boots.visible = false;
+    rbox(boots, 0.15, 0.24, 0.3, 0.04, bootM, 0, -0.77, 0.04);
+    bx(boots, 0.155, 0.035, 0.31, sole, 0, -0.87, 0.04);
+    bx(boots, 0.156, 0.04, 0.12, M3(0x9ca3af, { metalness: 0.8, roughness: 0.3 }), 0, -0.82, 0.14); // puntera de acero
+    leg.add(boots);
     o.add(leg);
   });
-  bx(o, 0.48, 0.6, 0.28, shirt, 0, 1.02, 0);
-  bx(o, 0.5, 0.46, 0.31, vest, 0, 1.06, 0);
-  [0.93, 1.13].forEach(y => bx(o, 0.52, 0.05, 0.32, M3(0xe5e7eb, { emissive: 0x666666 }), 0, y, 0));
-  // Brazos articulados (el derecho con Terminal RF)
-  const armL = new THREE.Group(); armL.position.set(-0.32, 1.28, 0); armL.name = 'armL';
-  cyl(armL, 0.065, 0.54, shirt, 0, -0.26, 0); o.add(armL);
-  const armR = new THREE.Group(); armR.position.set(0.32, 1.28, 0); armR.name = 'armR';
-  cyl(armR, 0.065, 0.54, shirt, 0, -0.26, 0);
-  const rf = bx(armR, 0.09, 0.16, 0.04, M3(0x0f172a, { emissive: 0x22c55e, emissiveIntensity: 0.7 }), 0, -0.52, 0.12);
-  rf.rotation.x = -0.5; o.add(armR);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 14), skin); head.position.y = 1.52; o.add(head);
-  const hat = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M3(0xfacc15)); hat.position.y = 1.55; o.add(hat);
-  cyl(o, 0.27, 0.03, M3(0xfacc15), 0, 1.56, 0.03);
+  // Torso, cadera y cuello
+  rbox(o, 0.38, 0.16, 0.22, 0.05, pants, 0, 0.94, 0);
+  rbox(o, 0.42, 0.56, 0.24, 0.09, shirt, 0, 1.22, 0);
+  cyl(o, 0.055, 0.1, skin, 0, 1.53, 0);
+  // Chaleco reflectivo
+  const vestG = new THREE.Group(); vestG.name = 'epp_chaleco'; vestG.visible = false;
+  rbox(vestG, 0.45, 0.46, 0.27, 0.08, vest, 0, 1.24, 0);
+  [1.12, 1.3].forEach(y => rbox(vestG, 0.46, 0.04, 0.28, 0.015, reflect, 0, y, 0));
+  bx(vestG, 0.04, 0.42, 0.005, reflect, -0.08, 1.25, 0.137); bx(vestG, 0.04, 0.42, 0.005, reflect, 0.08, 1.25, 0.137);
+  o.add(vestG);
+  // Brazos (pivote en el hombro); el derecho lleva la terminal RF
+  ['armL', 'armR'].forEach((name, i) => {
+    const arm = new THREE.Group(); arm.name = name; arm.position.set(i ? 0.27 : -0.27, 1.45, 0);
+    capsule(arm, 0.052, 0.44, shirt, 0, -0.26, 0);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 10), skin); hand.position.set(0, -0.54, 0.01); hand.name = 'mano'; arm.add(hand);
+    const gl = new THREE.Group(); gl.name = 'epp_guantes'; gl.visible = false;
+    capsule(gl, 0.062, 0.06, glove, 0, -0.53, 0.01);
+    arm.add(gl);
+    if (i) {
+      const rf = rbox(arm, 0.08, 0.15, 0.035, 0.012, M3(0x0f172a, { roughness: 0.4 }), 0, -0.55, 0.09);
+      rf.rotation.x = -0.5;
+      bx(arm, 0.06, 0.07, 0.004, M3(0x0f172a, { emissive: 0x22c55e, emissiveIntensity: 1.2 }), 0, -0.53, 0.112).rotation.x = -0.5;
+    }
+    o.add(arm);
+  });
+  // Cabeza
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), skin); head.scale.set(1, 1.12, 1.02); head.position.y = 1.7; o.add(head);
+  const hairM = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair); hairM.position.set(0, 1.72, -0.008); hairM.name = 'cabello'; o.add(hairM);
+  [-0.045, 0.045].forEach(x => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), M3(0x111827)); e.position.set(x, 1.71, 0.115); o.add(e); });
+  bx(o, 0.05, 0.012, 0.01, M3(0x7f1d1d), 0, 1.645, 0.12);
+  // Casco con gafas de seguridad
+  const helmet = new THREE.Group(); helmet.name = 'epp_casco'; helmet.visible = false;
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.155, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), helmetM); shell.position.y = 1.74; helmet.add(shell);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.175, 0.018, 28), helmetM); brim.position.set(0, 1.745, 0.025); helmet.add(brim);
+  bx(helmet, 0.03, 0.03, 0.27, helmetM, 0, 1.885, 0);
+  const goggles = rbox(helmet, 0.21, 0.05, 0.04, 0.015, M3(0x7dd3fc, { roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.55 }), 0, 1.71, 0.12);
+  goggles.name = 'gafas';
+  o.add(helmet);
+  // EPP térmico para cuarto frío: chaqueta acolchada y pasamontañas
+  const eppGear = new THREE.Group(); eppGear.name = 'eppColdGear'; eppGear.visible = false;
+  rbox(eppGear, 0.5, 0.6, 0.31, 0.11, thermal, 0, 1.22, 0);
+  [1.02, 1.17, 1.32].forEach(y => rbox(eppGear, 0.51, 0.02, 0.32, 0.01, thermalTrim, 0, y, 0));
+  rbox(eppGear, 0.3, 0.09, 0.27, 0.04, thermalTrim, 0, 1.52, 0); // cuello alto
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.14, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), M3(0x1e293b, { roughness: 0.95 }));
+  hood.position.set(0, 1.705, -0.005); eppGear.add(hood);
+  o.add(eppGear);
   // Caja en manos (visible al transportar mercancía en WMS)
   const cBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.42), boxMaterial('#39a900'));
-  cBox.position.set(0, 1.06, 0.44); cBox.visible = false; cBox.name = 'carriedBox'; o.add(cBox);
-  const eppGear = new THREE.Group(); eppGear.name = 'eppColdGear'; eppGear.visible = false;
-  bx(eppGear, 0.54, 0.52, 0.35, M3(0x38bdf8, { roughness: 0.35 }), 0, 1.05, 0);
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.06), M3(0x0ea5e9, { metalness: 0.8, roughness: 0.1 }));
-  visor.position.set(0, 1.53, 0.19); eppGear.add(visor);
-  o.add(eppGear);
+  cBox.position.set(0, 1.14, 0.42); cBox.visible = false; cBox.name = 'carriedBox'; o.add(cBox);
   return castAll(o);
+}
+
+// Muestra en el modelo las piezas de EPP puestas
+function applyEPPToOperator(op, epp) {
+  if (!op || !epp) return;
+  const show = (name, v) => op.traverse(n => { if (n.name === name) n.visible = v; });
+  show('epp_casco', !!epp.casco);
+  show('epp_chaleco', !!epp.chaleco && !epp.termica);
+  show('epp_botas', !!epp.botas); show('calzado', !epp.botas);
+  show('epp_guantes', !!epp.guantes); show('mano', !epp.guantes);
+  show('eppColdGear', !!epp.termica);
+  show('cabello', !epp.casco && !epp.termica);
 }
 
 function buildForkliftModel() {

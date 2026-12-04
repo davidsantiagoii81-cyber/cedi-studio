@@ -16,7 +16,7 @@ function makeTargetLabelSprite(text) {
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px Inter, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text.slice(0, 28), 256, 64);
-  const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
   sp.scale.set(5.2, 1.3, 1);
   return sp;
@@ -104,9 +104,12 @@ function open3DStudio(mode, ownerId, orderId) {
   if ($id('guide-mission-banner')) $id('guide-mission-banner').classList.toggle('hidden', !isSim);
   if ($id('hud-3d-cargo-badge')) $id('hud-3d-cargo-badge').classList.add('hidden');
 
-  // Cada operario al entrar a la bodega se pone automáticamente sus EPP
-  S3D.eppEquipped = true;
-  if (typeof syncEPPButtonUI === 'function') syncEPPButtonUI();
+  // Cada operario entra SIN EPP y debe ponérselo en el punto de control (solo en simulación).
+  // En inspección el docente ve al operario con el EPP completo.
+  S3D.epp = isInsp
+    ? { casco: true, chaleco: true, botas: true, guantes: true, termica: false }
+    : { casco: false, chaleco: false, botas: false, guantes: false, termica: false };
+  S3D.eppLog = [];
 
   if (!isArchMode) {
     bindMouseCameraControls();
@@ -118,11 +121,15 @@ function open3DStudio(mode, ownerId, orderId) {
     S3D.camera.position.set(S3D.playerPos.x, 9, S3D.playerPos.z - 10);
     if (isInsp) { S3D.camera.position.set(0, 44, 24); set3DCamMode('aerial'); } // el docente inspecciona con vista general
     else set3DCamMode('third');
+    syncEPP();
+    if (isSim) openEPPPanel(true);
   } else {
     if ($id('btn-3d-context-action')) $id('btn-3d-context-action').classList.add('hidden');
+    if ($id('studio-epp-panel')) $id('studio-epp-panel').classList.add('hidden');
     while (S3D.simGroup.children.length) S3D.simGroup.remove(S3D.simGroup.children[0]);
     S3D.controls.enabled = true;
     S3D.camera.position.set(0, 34, 38); S3D.controls.target.set(0, 0, 0);
+    $id('studio-tab-zones')?.click();
     if (typeof window.updateArchitectGuide === 'function') window.updateArchitectGuide();
   }
 
@@ -131,12 +138,12 @@ function open3DStudio(mode, ownerId, orderId) {
     if (S3D.guideArrow) S3D.guideArrow.visible = false;
     if (S3D.beaconRing) S3D.beaconRing.visible = false;
     if (S3D.targetPillar) S3D.targetPillar.visible = false;
-    const uz = wh.unlockedZones || { cold_room: true, handling_room: true };
-    if ($id('insp-toggle-cold-room')) $id('insp-toggle-cold-room').checked = uz.cold_room !== false;
-    if ($id('insp-toggle-handling-room')) $id('insp-toggle-handling-room').checked = uz.handling_room !== false;
+    if ($id('insp-toggle-cold-room')) $id('insp-toggle-cold-room').checked = zoneUnlocked(wh, 'cold_room');
+    if ($id('insp-toggle-handling-room')) $id('insp-toggle-handling-room').checked = zoneUnlocked(wh, 'handling_room');
     refreshInspectionValidatorUI(wh);
     updateInspectionCompanyBox(wh);
   }
+  requestAnimationFrame(handle3DResize); // tamaño final tras mostrar/ocultar paneles
 }
 
 function findPointByRole(roles, fallback) {
@@ -150,6 +157,7 @@ function findPointByRole(roles, fallback) {
 function setupWMSSimulation(orderId) {
   const ord = DB.orders.find(o => o.id === orderId);
   if (!ord) return;
+  setupVehicleSelector(ord);
   const pIn = findPointByRole(['dock_in', 'recepcion'], { x: -14, y: 0, z: -10, label: 'Muelle Recepción' });
   const pQC = findPointByRole(['qc_table', 'qc'], { x: -14, y: 0, z: -2, label: 'Control Calidad' });
   const pRack = findPointByRole(['rack', 'almacen'], { x: 4, y: 0, z: -8, label: 'Rack Selectivo' });
@@ -165,7 +173,7 @@ function setupWMSSimulation(orderId) {
 
   S3D.wmsSteps = ord.type === 'inbound'
     ? [
-      { title: '1. Recepción ASN', desc: `Recibe la carga de ${ord.partner || 'proveedor'}${ord.vehicle ? ` (${ord.vehicle})` : ''} en [${pIn.label}].`, how: 'Camina con WASD o clic en el piso hasta el círculo verde y pulsa E.', tip: 'El ASN valida que proveedor, SKU y cantidad coincidan al ingresar.', target: pIn, carriesAfter: true },
+      { title: '1. Recepción ASN', desc: `Recibe la carga de ${ord.partner || 'proveedor'} en [${pIn.label}]. Antes, elige el vehículo en la terminal.`, how: 'Camina con WASD o clic en el piso hasta el círculo verde y pulsa E.', tip: 'El ASN valida que proveedor, SKU y cantidad coincidan al ingresar.', target: pIn, carriesAfter: true },
       { title: '2. Control Calidad', desc: `Inspecciona la carga en [${pQC.label}]. ${qcNote}`, how: ord.hasDamage ? 'Pulsa el botón rojo "Reportar Avería QC" y luego pulsa E.' : 'Acércate a la mesa QC y pulsa E para aprobar.', tip: 'Detectar averías en recepción evita ingresar inventario defectuoso.', target: pQC, isQC: true, carriesAfter: true },
       { title: '3. Put-away en Rack', desc: `Ubica el pallet en [${pRack.label}].`, how: 'Rodea las estanterías por los pasillos hasta el rack iluminado y pulsa E.', tip: 'El Put-away registra la posición exacta en el WMS para futuros pedidos.', target: pRack, carriesAfter: false }
     ]
@@ -174,17 +182,58 @@ function setupWMSSimulation(orderId) {
       { title: '1. Picking de Pedido', desc: `Recolecta ${ord.skuQty} un. de ${ord.skuCode} en [${pPick.label}].`, how: 'Sigue las flechas luminosas hasta Picking ABC y pulsa E para recoger.', tip: 'La zona ABC acerca los SKUs de alta rotación para agilizar despachos.', target: pPick, carriesAfter: true },
       { title: '2. Packing y Guías', desc: `Embala, pesa y rotula en [${pPack.label}].`, how: 'Lleva el pedido a la mesa de Packing y pulsa E para sellar y etiquetar.', tip: 'El pesaje de control y rotulado correcto previenen devoluciones.', target: pPack, carriesAfter: true },
       { title: '3. Cargue en Muelle', desc: `Carga el vehículo en [${pOut.label}].`, how: 'Lleva el pedido sellado al muelle de despacho y pulsa E.', tip: 'Verificar el manifiesto de carga cierra la trazabilidad interna.', target: pOut, carriesAfter: false },
-      { title: '4. Salida Portería', desc: `Abre el portón/puerta con E, sal al patio y valida en [${pExt.label}].`, how: 'Acércate a la puerta o portón, pulsa E para abrirlo, ve a portería y pulsa E.', tip: 'Portería registra la hora de salida real para calcular el cumplimiento SLA.', target: pExt, isExterior: true, carriesAfter: false }
+      { title: '4. Salida Portería', desc: `Abre el portón/puerta con E, sal al patio y valida en [${pExt.label}].`, how: 'Acércate a la puerta o portón, pulsa E para abrirlo, ve a portería y pulsa E.', tip: 'Portería registra la hora de salida real para calcular el cumplimiento del tiempo límite.', target: pExt, isExterior: true, carriesAfter: false }
     ]
     : [
       { title: '1. Recepción Integral', desc: `Escanea llegada de ${ord.skuCode} en [${pIn.label}].`, how: 'Camina al muelle de entrada y pulsa E para recibir la mercancía.', tip: 'Todo flujo integral arranca validando el arribo en muelle.', target: pIn, carriesAfter: true },
       { title: '2. Almacenamiento', desc: `Ubica la mercancía en [${pRack.label}].`, how: 'Rodea las estanterías hasta el rack iluminado y pulsa E.', tip: 'Respetar los pasillos garantiza seguridad industrial en el CEDI.', target: pRack, carriesAfter: false },
       { title: '3. Auditoría 2do Nivel', desc: `Sube por la escalera al Mezanine [${pMez.label}] (3.4 m). ${qcNote}`, how: 'Camina por la escalera del Mezanine hasta el 2do piso (3.4 m) y pulsa E.', tip: 'La auditoría cíclica en altura valida existencias físicas vs. WMS.', target: pMez, isMezzanine: true, isQC: true, carriesAfter: false },
-      { title: '4. Cierre y Despacho', desc: `Baja al 1er nivel y confirma salida en [${pOut.label}].`, how: 'Desciende por la escalera, camina al muelle de salida y pulsa E.', tip: 'Cumplir el ciclo dentro del SLA garantiza la máxima calificación.', target: pOut, carriesAfter: false }
+      { title: '4. Cierre y Despacho', desc: `Baja al 1er nivel y confirma salida en [${pOut.label}].`, how: 'Desciende por la escalera, camina al muelle de salida y pulsa E.', tip: 'Cumplir el ciclo dentro del tiempo límite garantiza la máxima calificación.', target: pOut, carriesAfter: false }
     ];
 
   S3D.wmsStepIdx = 0; S3D.wmsDamageReported = false; S3D.wmsErrors = 0; S3D.carryingCargo = false;
   updateWMSUI();
+}
+
+// ===================== VEHÍCULO ELEGIDO POR EL APRENDIZ =====================
+const VEHICLES = [
+  { id: 'van', name: 'Furgón pequeño (NHR)', ton: 1.5, pallets: 4 },
+  { id: 'sencillo', name: 'Camión sencillo (NPR)', ton: 4.5, pallets: 8 },
+  { id: 'refri', name: 'Camión refrigerado (termoking)', ton: 8, pallets: 10, cold: true },
+  { id: 'doble', name: 'Camión doble troque', ton: 15, pallets: 14 },
+  { id: 'tracto', name: 'Tractocamión con semirremolque', ton: 34, pallets: 24 }
+];
+const UNITS_PER_PALLET = 40;
+const COLD_PRODUCT_RE = /refriger|congel|helad|l[aá]cte|leche|yogur|queso|carne|pollo|pescad|vacuna|fr[ií]o/i;
+function orderLines(ord) {
+  return (Array.isArray(ord.items) && ord.items.length) ? ord.items : [{ skuCode: ord.skuCode, skuName: ord.skuName, qty: ord.skuQty }];
+}
+function orderLoad(ord) {
+  const units = orderLines(ord).reduce((a, l) => a + (Number(l.qty) || 0), 0);
+  return { units, pallets: Math.max(1, Math.ceil(units / UNITS_PER_PALLET)), cold: orderLines(ord).some(l => COLD_PRODUCT_RE.test(l.skuName || '')) };
+}
+// Califica la elección: capacidad suficiente, sin sobredimensionar y cadena de frío
+function evaluateVehicle(ord, vid) {
+  const v = VEHICLES.find(x => x.id === vid), L = orderLoad(ord);
+  if (!v) return { penalty: 0.5, note: 'No eligió vehículo.' };
+  if (L.cold && !v.cold) return { penalty: 0.6, note: `Rompió la cadena de frío: los productos refrigerados requieren camión refrigerado.` };
+  if (v.pallets < L.pallets) return { penalty: 0.5, note: `${v.name}: capacidad insuficiente (${v.pallets} estibas para ${L.pallets}).` };
+  const ideal = VEHICLES.filter(x => x.pallets >= L.pallets && (!L.cold || x.cold)).sort((a, b) => a.pallets - b.pallets)[0];
+  if (ideal && VEHICLES.indexOf(v) - VEHICLES.indexOf(ideal) >= 2 && !v.cold) return { penalty: 0.2, note: `${v.name}: vehículo sobredimensionado (bastaba ${ideal.name}).` };
+  return { penalty: 0, note: `Vehículo adecuado: ${v.name}.` };
+}
+function setupVehicleSelector(ord) {
+  const sel = $id('wms-vehicle'); if (!sel) return;
+  const L = orderLoad(ord);
+  S3D.wmsVehicle = '';
+  sel.innerHTML = '<option value="">— Elige el vehículo —</option>' + VEHICLES.map(v => `<option value="${v.id}">${esc(v.name)} · ${v.ton} t · hasta ${v.pallets} estibas${v.cold ? ' · frío' : ''}</option>`).join('');
+  sel.disabled = false;
+  sel.onchange = () => {
+    S3D.wmsVehicle = sel.value;
+    const v = VEHICLES.find(x => x.id === sel.value);
+    if (v) { sfx.beep(760, 0.06, 'triangle'); $id('wms-status-log').textContent = `> 🚚 Vehículo asignado: ${v.name}.`; }
+  };
+  $id('wms-vehicle-hint').textContent = `Carga: ${L.units} unidades ≈ ${L.pallets} estiba(s) de ${UNITS_PER_PALLET} un.${L.cold ? ' ❄️ Incluye productos refrigerados.' : ''} Elige el vehículo adecuado: ni corto ni sobredimensionado.`;
 }
 
 function updateWMSUI() {
@@ -203,14 +252,11 @@ function updateWMSUI() {
       return `<div class="flex-1 h-2 rounded-full ${done ? 'bg-[#39a900]' : cur ? 'bg-amber-400 animate-pulse' : 'bg-slate-700'}" title="${esc(s.title)}"></div>`;
     }).join('');
   }
-  const itemsHtml = (Array.isArray(ord.items) && ord.items.length > 1)
-    ? `<div class="pt-1 border-t border-slate-800 space-y-0.5">${ord.items.map(it => `<div class="flex justify-between text-[10px]"><span class="text-emerald-300 truncate max-w-[165px]">• ${esc(it.skuName)}</span><span class="text-white font-bold">${esc(it.qty)} un</span></div>`).join('')}</div>`
-    : '';
+  const lines = orderLines(ord);
   $id('wms-sku-box').innerHTML = `
-    <div class="flex justify-between"><span class="text-slate-400">SKU:</span><span class="text-white">${esc(ord.skuCode)} (${esc(ord.skuQty)} un)</span></div>
-    <div class="flex justify-between"><span class="text-slate-400">PRODUCTO:</span><span class="text-emerald-300 truncate max-w-[160px]">${esc(ord.skuName)}</span></div>
-    <div class="flex justify-between"><span class="text-slate-400">DESTINO:</span><span class="text-amber-300 font-bold">${esc(step.target.label)}</span></div>
-    ${itemsHtml}`;
+    <div class="flex justify-between"><span class="text-slate-400">PRODUCTOS:</span><span class="text-white">${lines.length} · ${esc(lines.reduce((a, l) => a + (Number(l.qty) || 0), 0))} un</span></div>
+    <div class="pt-1 border-t border-slate-800 space-y-0.5">${lines.map(it => `<div class="flex justify-between gap-2 text-[10px]"><span class="text-emerald-300 truncate"><span class="text-slate-500">${esc(it.skuCode)}</span> ${esc(it.skuName)}</span><span class="text-white font-bold shrink-0">${esc(it.qty)} un</span></div>`).join('')}</div>
+    <div class="flex justify-between pt-1 border-t border-slate-800"><span class="text-slate-400">DESTINO:</span><span class="text-amber-300 font-bold">${esc(step.target.label)}</span></div>`;
 
   if (S3D.beaconRing) { S3D.beaconRing.visible = true; S3D.beaconRing.position.set(step.target.x, step.target.y + 0.08, step.target.z); }
   if (S3D.targetPillar) { S3D.targetPillar.visible = true; S3D.targetPillar.position.set(step.target.x, step.target.y + 3.6, step.target.z); }
@@ -223,7 +269,14 @@ function updateWMSUI() {
 }
 
 async function executeWMSStep() {
+  if (!requireEPP()) return;
   const ord = DB.orders.find(o => o.id === Session.activeOrderId);
+  if (ord && !S3D.wmsVehicle) {
+    sfx.err(); showToast('🚚 Primero elige el vehículo para esta orden en la terminal WMS.', 'warn');
+    $id('wms-status-log').textContent = '> 🚚 Falta elegir el vehículo.'; $id('wms-vehicle')?.focus();
+    return;
+  }
+  if ($id('wms-vehicle')) $id('wms-vehicle').disabled = true;
   const step = S3D.wmsSteps[S3D.wmsStepIdx];
   if (!ord || !step) return;
   const dist = Math.hypot(S3D.playerPos.x - step.target.x, S3D.playerPos.z - step.target.z);
@@ -245,10 +298,13 @@ async function executeWMSStep() {
   if (S3D.wmsStepIdx >= S3D.wmsSteps.length) {
     let grade = 5.0 - S3D.wmsErrors * 0.25;
     if (ord.hasDamage && !S3D.wmsDamageReported) grade -= 0.7;
+    const veh = evaluateVehicle(ord, S3D.wmsVehicle);
+    grade -= veh.penalty;
     if (Date.now() > ord.deadlineAt) grade = 1.0;
     ord.status = 'completada';
     ord.grade = Math.max(1.0, Math.min(5.0, Number(grade.toFixed(1))));
-    ord.feedback = `Completada en CEDI 3D (${ord.grade}/5.0). ${ord.hasDamage ? (S3D.wmsDamageReported ? 'Avería QC reportada.' : 'No reportó avería QC.') : ''}`;
+    ord.vehicle = (VEHICLES.find(v => v.id === S3D.wmsVehicle) || {}).name || '';
+    ord.feedback = `Completada en CEDI 3D (${ord.grade}/5.0). ${veh.note} ${ord.hasDamage ? (S3D.wmsDamageReported ? 'Avería QC reportada.' : 'No reportó avería QC.') : ''}`.trim().slice(0, 300);
     await saveDocCloud('lms_orders', ord.id, ord);
     showToast(`¡Orden ${ord.code} completada! Nota: ${ord.grade}/5.0`, 'success');
     setTimeout(() => { showView('view-apprentice'); renderApprenticePortal(); }, 950);
@@ -259,13 +315,15 @@ async function executeWMSStep() {
 }
 
 // Catálogo & controles de cabecera 3D
-function getAvailableZones3D(wh) {
-  const uz = (wh && wh.unlockedZones) || { cold_room: true, handling_room: true };
-  return ZONES_3D.filter(z => {
-    if (z.role === 'cold_room' && uz.cold_room === false) return false;
-    if (z.role === 'handling_room' && uz.handling_room === false) return false;
-    return true;
-  });
+// Rol de zona especial del que depende un elemento del catálogo (o null)
+function specialRoleOf(it) {
+  if (it.role === 'cold_room' || it.role === 'cold_door') return 'cold_room';
+  if (it.role === 'handling_room') return 'handling_room';
+  return null;
+}
+function isCatalogItemLocked(it, wh) {
+  const r = specialRoleOf(it);
+  return !!r && !zoneUnlocked(wh, r);
 }
 
 function refreshInspectionValidatorUI(wh) {
@@ -280,30 +338,13 @@ function refreshInspectionValidatorUI(wh) {
 async function applyInstructorZoneToggle(role, enabled) {
   const ownerId = Session.activeWarehouseOwnerId;
   if (!ownerId) return;
-  const wh = ensureWarehouse(ownerId);
-  if (!wh.unlockedZones) wh.unlockedZones = { cold_room: true, handling_room: true };
-  wh.unlockedZones[role] = !!enabled;
-  if (!wh.items) wh.items = [];
-  if (enabled) {
-    if (!wh.items.some(i => i.role === role)) {
-      if (role === 'cold_room') {
-        wh.items.push({ id: uid('z'), category: 'zone', typeId: 'zone_cuarto_frio', role: 'cold_room', label: 'Cuarto Frío ZAF-1', color: '#0284c7', x: 13, z: -2, w: 10, d: 7, rotation: 0 });
-        if (!wh.items.some(i => i.role === 'cold_door')) {
-          wh.items.push({ id: uid('a'), category: 'asset', typeId: 'asset_cold_door', role: 'cold_door', label: 'Puerta Cuarto Frío', x: 8, z: -2, w: 2.4, d: 1.2, pallets: 0, rotation: 90 });
-        }
-      } else if (role === 'handling_room') {
-        wh.items.push({ id: uid('z'), category: 'zone', typeId: 'zone_manutencion', role: 'handling_room', label: 'Equipos Manutención', color: '#f59e0b', x: 13, z: 7, w: 9, d: 6, rotation: 0 });
-      }
-    }
-  } else {
-    wh.items = wh.items.filter(i => i.role !== role && !(role === 'cold_room' && i.role === 'cold_door'));
-  }
+  const wh = setSpecialZone(ensureWarehouse(ownerId), role, enabled);
   S3D.items = JSON.parse(JSON.stringify(wh.items));
   sync3DItems();
   refreshInspectionValidatorUI(wh);
   await saveDocCloud('lms_warehouses', wh.id, wh);
-  const label = role === 'cold_room' ? 'Cuarto Frío' : 'Cuarto de Equipos de Manutención';
-  showToast(enabled ? `✅ ${label} activado para el aprendiz.` : `🔒 ${label} desactivado para el aprendiz.`, 'success');
+  const label = SPECIAL_ZONES[role].label;
+  showToast(enabled ? `✅ ${label} activado: el aprendiz ya lo puede ubicar y modificar.` : `🔒 ${label} desactivado para el aprendiz.`, 'success');
 }
 
 $on('insp-toggle-cold-room', 'change', e => applyInstructorZoneToggle('cold_room', e.target.checked));
@@ -311,13 +352,21 @@ $on('insp-toggle-handling-room', 'change', e => applyInstructorZoneToggle('handl
 
 function render3DCatalog(tab) {
   const wh = Session.activeWarehouseOwnerId ? ensureWarehouse(Session.activeWarehouseOwnerId) : null;
-  const list = tab === 'zones' ? getAvailableZones3D(wh) : ASSETS_3D;
-  $id('studio-catalog-list').innerHTML = list.map(it => `
-    <button data-cat-id="${it.id}" class="cat3d-btn w-full text-left p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 flex items-center gap-2 text-xs" title="${it.hint || ''}">
-      ${it.color ? `<span class="w-3.5 h-3.5 rounded shrink-0" style="background:${it.color}"></span>` : `<span>${it.icon}</span>`}
-      <span class="truncate text-slate-200 font-medium">${it.name}</span>
-    </button>`).join('');
+  const list = tab === 'zones' ? ZONES_3D : ASSETS_3D;
+  // Las zonas especiales se ven siempre: bloqueadas (🔒) hasta que el instructor las active
+  $id('studio-catalog-list').innerHTML = list.map(it => {
+    const locked = isCatalogItemLocked(it, wh);
+    const special = !!specialRoleOf(it);
+    const tip = locked ? 'Bloqueado: tu instructor debe activarlo.' : (it.hint || '');
+    return `
+    <button data-cat-id="${esc(it.id)}" class="cat3d-btn w-full text-left p-2 rounded-xl border flex items-center gap-2 text-xs ${locked ? 'bg-slate-900 border-slate-800 opacity-60 cursor-not-allowed' : special ? 'bg-sky-950/60 hover:bg-sky-900/70 border-sky-500/50' : 'bg-slate-800 hover:bg-slate-700 border-slate-700'}" title="${esc(tip)}" ${locked ? 'data-locked="1"' : ''}>
+      ${it.color ? `<span class="w-3.5 h-3.5 rounded shrink-0" style="background:${esc(it.color)}"></span>` : `<span>${esc(it.icon)}</span>`}
+      <span class="truncate text-slate-200 font-medium flex-1">${esc(it.name)}</span>
+      ${locked ? '<span class="text-[10px] text-slate-400 shrink-0">🔒 Bloqueado</span>' : special ? '<span class="text-[10px] text-sky-300 font-bold shrink-0">Habilitado</span>' : ''}
+    </button>`;
+  }).join('');
   document.querySelectorAll('.cat3d-btn').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.locked) { sfx.err(); showToast('🔒 Esta zona la activa tu instructor. Cuando la active podrás ubicarla y modificarla.', 'warn'); return; }
     S3D.activeTool = [...ZONES_3D, ...ASSETS_3D].find(x => x.id === b.dataset.catId);
     showToast(`Colocando: ${S3D.activeTool.name}. Haz clic en el plano (R gira · Shift+clic repite).`, 'info');
     if (typeof window.updateArchitectActionBar === 'function') window.updateArchitectActionBar();
@@ -371,7 +420,7 @@ function set3DCamMode(m) {
     S3D.controls.update();
   } else if (m === 'third') {
     S3D.camPitch = Math.max(0.22, Math.min(1.25, S3D.camPitch || 0.62));
-    S3D.camDist = Math.max(5, Math.min(28, S3D.camDist || 12.2));
+    S3D.camDist = Math.max(3.2, Math.min(30, S3D.camDist || 12.2));
   }
 }
 
@@ -425,7 +474,11 @@ function bindMouseCameraControls() {
     if (Session.studioMode === 'architect' || S3D.camMode === 'aerial') return;
     e.preventDefault();
     if (S3D.camMode === 'third') {
-      S3D.camDist = Math.max(4.5, Math.min(30, (S3D.camDist || 12.2) + e.deltaY * 0.012));
+      const nd = (S3D.camDist || 12.2) + e.deltaY * 0.012;
+      if (nd < 3.2) { set3DCamMode('first'); showToast('Cámara en 1.ª persona (rueda hacia atrás para volver).', 'info'); return; }
+      S3D.camDist = Math.max(3.2, Math.min(30, nd));
+    } else if (S3D.camMode === 'first' && e.deltaY > 0) {
+      S3D.camDist = 4.5; set3DCamMode('third');
     }
   }, { passive: false });
 
@@ -470,22 +523,69 @@ $on('btn-toggle-forklift', 'click', () => { S3D.inForklift = !S3D.inForklift; sh
 $on('btn-wms-execute', 'click', executeWMSStep);
 $on('btn-wms-report-damage', 'click', () => { S3D.wmsDamageReported = true; sfx.ok(); $id('wms-status-log').textContent = '> AVERÍA QC REPORTADA EN TERMINAL RF.'; showToast('Avería QC registrada.', 'success'); });
 
-function syncEPPButtonUI() {
-  const btn = $id('btn-toggle-epp');
-  if (!btn) return;
-  btn.className = S3D.eppEquipped
-    ? 'px-2.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 text-xs font-extrabold shadow'
-    : 'px-2.5 py-1.5 rounded-lg bg-sky-900/80 hover:bg-sky-800 border border-sky-300/40 text-sky-100 text-xs font-bold';
-  btn.textContent = S3D.eppEquipped ? '🦺 EPP: Puesto' : '🦺 Ponerse EPP';
-}
+// ============================ EPP OBLIGATORIO ============================
+const EPP_BASE = ['casco', 'chaleco', 'botas', 'guantes'];
+const EPP_NAMES = { casco: 'casco', chaleco: 'chaleco', botas: 'botas', guantes: 'guantes', termica: 'chaqueta térmica' };
+function eppBaseComplete() { return !!S3D.epp && EPP_BASE.every(k => S3D.epp[k]); }
+function eppMissing() { return S3D.epp ? EPP_BASE.filter(k => !S3D.epp[k]).map(k => EPP_NAMES[k]) : []; }
 
-function toggleEPPGear() {
-  S3D.eppEquipped = !S3D.eppEquipped;
-  syncEPPButtonUI();
-  sfx.beep(S3D.eppEquipped ? 920 : 520, 0.08, 'triangle');
-  showToast(S3D.eppEquipped ? '🦺 EPP térmico puesto. Ya puedes ingresar al Cuarto Frío.' : '🦺 Te quitaste el EPP térmico.', S3D.eppEquipped ? 'success' : 'info');
+// Sincroniza modelo 3D, botón del encabezado y tarjetas del punto de control
+function syncEPP() {
+  if (!S3D.epp) return;
+  S3D.eppEquipped = eppBaseComplete() && !!S3D.epp.termica; // listo para el Cuarto Frío
+  if (typeof applyEPPToOperator === 'function') applyEPPToOperator(S3D.operatorMesh, S3D.epp);
+  const btn = $id('btn-toggle-epp');
+  if (btn) {
+    const ok = eppBaseComplete();
+    btn.className = ok
+      ? 'px-2.5 py-1.5 rounded-lg bg-sky-400 text-slate-950 text-xs font-extrabold shadow'
+      : 'px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 border border-white/30 text-white text-xs font-extrabold animate-pulse';
+    btn.textContent = ok ? (S3D.epp.termica ? '🧥 EPP + Térmica' : '🦺 EPP: Completo') : `🦺 EPP: ${EPP_BASE.length - eppMissing().length}/4`;
+  }
+  document.querySelectorAll('#studio-epp-panel .epp-item').forEach(el => {
+    const on = !!S3D.epp[el.dataset.epp];
+    el.className = 'epp-item flex items-center gap-2 p-2.5 rounded-xl border-2 text-left text-xs font-bold transition ' + (el.dataset.epp === 'termica' ? 'col-span-2 ' : '') +
+      (on ? 'border-[#39a900] bg-[#f3f9f1] text-[#1b5e20]' : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-400');
+    const st = el.querySelector('.epp-state'); if (st) st.textContent = on ? '✔ Puesto' : 'Toca para ponértelo';
+  });
+  const n = EPP_BASE.length - eppMissing().length;
+  if ($id('epp-panel-count')) $id('epp-panel-count').textContent = `${n} / 4 obligatorios` + (S3D.epp.termica ? ' + térmica' : '');
+  if ($id('btn-epp-enter')) $id('btn-epp-enter').disabled = !eppBaseComplete();
 }
-$on('btn-toggle-epp', 'click', toggleEPPGear);
+function openEPPPanel(entering) {
+  const pnl = $id('studio-epp-panel'); if (!pnl) return;
+  if ($id('epp-panel-sub')) $id('epp-panel-sub').textContent = entering
+    ? 'Antes de entrar a la bodega, ponte tu Equipo de Protección Personal. Toca cada elemento.'
+    : 'Ajusta tu EPP. Para entrar al Cuarto Frío necesitas además la chaqueta térmica.';
+  if ($id('btn-epp-enter')) $id('btn-epp-enter').textContent = entering ? 'Entrar a la bodega' : 'Listo';
+  pnl.classList.remove('hidden');
+  syncEPP();
+}
+function closeEPPPanel() {
+  if (!eppBaseComplete()) { sfx.err(); showToast('Te falta: ' + eppMissing().join(', ') + '.', 'warn'); return; }
+  $id('studio-epp-panel').classList.add('hidden');
+  if ($id('wms-status-log')) $id('wms-status-log').textContent = '> ✅ EPP verificado. Puedes operar en la bodega.';
+}
+function toggleEPPItem(k) {
+  if (!S3D.epp || !(k in S3D.epp)) return;
+  S3D.epp[k] = !S3D.epp[k];
+  S3D.eppLog.push({ k, on: S3D.epp[k], t: Date.now() });
+  sfx.beep(S3D.epp[k] ? 920 : 520, 0.07, 'triangle');
+  syncEPP();
+}
+// Bloquea moverse/escanear sin EPP (solo en simulación del aprendiz)
+function requireEPP() {
+  if (Session.studioMode !== 'simulation' || eppBaseComplete()) return true;
+  if (!S3D._eppWarnAt || Date.now() - S3D._eppWarnAt > 2500) {
+    S3D._eppWarnAt = Date.now(); sfx.err();
+    showToast('🦺 No puedes operar sin EPP. Te falta: ' + eppMissing().join(', ') + '.', 'warn');
+    openEPPPanel(false);
+  }
+  return false;
+}
+document.querySelectorAll('#studio-epp-panel .epp-item').forEach(el => el.addEventListener('click', () => toggleEPPItem(el.dataset.epp)));
+$on('btn-epp-enter', 'click', closeEPPPanel);
+$on('btn-toggle-epp', 'click', () => openEPPPanel(false));
 
 function toggleNearestDoor() {
   let ok = false;
@@ -493,8 +593,8 @@ function toggleNearestDoor() {
     if (Math.hypot(S3D.playerPos.x - d.pos.x, S3D.playerPos.z - d.pos.z) < 5.0) {
       if (d.type === 'cold_door' && !d.isOpen && !S3D.eppEquipped) {
         sfx.err();
-        showToast('❄️ Acceso bloqueado: ponte los EPP (botón "Ponerse EPP") antes de abrir el Cuarto Frío.', 'warn');
-        if ($id('wms-status-log')) $id('wms-status-log').textContent = '> ❄️ BLOQUEADO: falta EPP para entrar al Cuarto Frío.';
+        showToast('❄️ Acceso bloqueado: para el Cuarto Frío necesitas tu EPP completo y la chaqueta térmica (botón 🦺 EPP).', 'warn');
+        if ($id('wms-status-log')) $id('wms-status-log').textContent = '> ❄️ BLOQUEADO: ponte la chaqueta térmica para entrar al Cuarto Frío.';
         return;
       }
       d.isOpen = !d.isOpen; ok = true; sfx.beep(680, 0.08, 'triangle');
@@ -510,6 +610,10 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   S3D.keys[k] = true;
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) S3D.playerTarget = null;
+  if (!$id('view-3d').classList.contains('hidden') && k === 'c' && Session.studioMode !== 'architect' && !e.ctrlKey && !e.metaKey) {
+    const order = ['third', 'first', 'aerial'];
+    set3DCamMode(order[(order.indexOf(S3D.camMode) + 1) % order.length]);
+  }
   if (!$id('view-3d').classList.contains('hidden') && k === 'e' && Session.studioMode !== 'architect') {
     if (!toggleNearestDoor() && Session.studioMode === 'simulation') executeWMSStep();
   }
@@ -536,6 +640,7 @@ function animate3D() {
     if (S3D.keys['d'] || S3D.keys['arrowright']) ix += 1;
     const spd = S3D.inForklift ? 8.5 : 5.2;
     let dx = 0, dz = 0;
+    if ((ix !== 0 || iz !== 0 || S3D.playerTarget) && !requireEPP()) { ix = 0; iz = 0; S3D.playerTarget = null; }
     if (ix !== 0 || iz !== 0) {
       const yaw = (S3D.camMode === 'third' || S3D.camMode === 'first') ? (S3D.camYaw || 0) : 0;
       const forwardX = -Math.sin(yaw), forwardZ = -Math.cos(yaw);
@@ -578,8 +683,6 @@ function animate3D() {
       else { armL.rotation.x = -swing * 0.65; armR.rotation.x = swing * 0.35 - 0.3; }
     }
     if (cBox) cBox.visible = S3D.carryingCargo;
-    const eppM = S3D.operatorMesh.getObjectByName('eppColdGear');
-    if (eppM) eppM.visible = !!S3D.eppEquipped;
 
     if (S3D.inForklift) {
       if (S3D.keys['q']) S3D.forkHeight = Math.min(2.1, S3D.forkHeight + dt * 1.4);
@@ -643,7 +746,7 @@ function animate3D() {
       const ord = DB.orders.find(o => o.id === Session.activeOrderId);
       if (ord) {
         const left = Math.max(0, Math.floor((ord.deadlineAt - Date.now()) / 1000));
-        $id('wms-sla-timer').textContent = `SLA ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
+        $id('wms-sla-timer').textContent = `⏱ ${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
       }
       if (typeof window.updateSimGuideBanner === 'function') window.updateSimGuideBanner(dist, nearClosedDoor);
     } else {
@@ -675,7 +778,7 @@ function animate3D() {
   } catch (err) {
     console.warn('3D frame guard:', err);
   }
-  S3D.renderer.render(S3D.scene, S3D.camera);
+  render3DFrame();
 }
 
 function handle3DResize() {
@@ -684,8 +787,12 @@ function handle3DResize() {
   if (!box || !box.clientWidth) return;
   S3D.camera.aspect = box.clientWidth / box.clientHeight;
   S3D.camera.updateProjectionMatrix();
-  S3D.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.75 : 2.5));
+  S3D.renderer.setPixelRatio(qualityPixelRatio(S3D.quality || getQuality()));
   S3D.renderer.setSize(box.clientWidth, box.clientHeight);
+  if (S3D.composer) {
+    S3D.composer.setPixelRatio(S3D.renderer.getPixelRatio());
+    S3D.composer.setSize(box.clientWidth, box.clientHeight);
+  }
 }
 window.addEventListener('resize', handle3DResize);
 
@@ -702,9 +809,10 @@ window.CEDI = {
   evaluateSLA: evaluateOverdueOrders,
   viewFichaStudents: fichaId => { switchNav('apprentices'); $id('filter-apr-ficha').value = fichaId; renderApprentices(); },
   inspectWarehouse: studentId => open3DStudio('inspection', studentId, null),
+  openZonesModal: fichaId => openZonesModal(fichaId),
   startOrderSim: orderId => { const o = DB.orders.find(x => x.id === orderId); if (o) open3DStudio('simulation', o.studentId, orderId); },
-  openOrderModal: () => { populateOrderTargets(); $id('modal-order').classList.remove('hidden'); },
-  openOrderForStudent: studentId => { $id('ord-scope').value = 'student'; populateOrderTargets(); $id('ord-target-id').value = studentId; $id('modal-order').classList.remove('hidden'); },
+  openOrderModal: () => { populateOrderTargets(); updatePartnerLabel(); renderOrderLinesBuilder(); $id('modal-order').classList.remove('hidden'); },
+  openOrderForStudent: studentId => { $id('ord-scope').value = 'student'; populateOrderTargets(); $id('ord-target-id').value = studentId; updatePartnerLabel(); renderOrderLinesBuilder(); $id('modal-order').classList.remove('hidden'); },
   openStudentPassModal: studentId => {
     const st = DB.users.find(u => u.id === studentId); if (!st) return;
     $id('edit-st-id').value = st.id;
