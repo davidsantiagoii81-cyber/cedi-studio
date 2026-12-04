@@ -126,6 +126,8 @@ test('logo que no es imagen es rechazado', () => assertFails(updateDoc(doc(as.ap
 test('logo demasiado grande es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,' + 'A'.repeat(250000) } })));
 test('logo PNG válido es aceptado', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,iVBORw0KGgo=' } })));
 test('bodega con 5000 objetos es rechazada', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { items: Array.from({ length: 5000 }, (_, i) => ({ id: 'z' + i })) })));
+test('aprendiz guarda su flota (5 vehículos)', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { fleet: ['van', 'sencillo', 'refri', 'doble', 'tracto'].map(veh => ({ veh, placa: 'SXT482', color: '#b91c1c' })) })));
+test('flota con más de 5 vehículos es rechazada', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { fleet: Array.from({ length: 40 }, (_, i) => ({ veh: 'v' + i })) })));
 test('aprendiz no escribe la observación docente', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { teacherObs: 'Excelente' })));
 test('aprendiz no habilita zonas bloqueadas', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: true } })));
 test('instructor activa el cuarto frío a SU aprendiz', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: true, handling_room: false } })));

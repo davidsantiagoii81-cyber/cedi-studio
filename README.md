@@ -21,6 +21,27 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Versión 5.4: equipos, cuarto frío, flota, cargue y ruteo en la ciudad (diciembre 2026)
+
+- **12 equipos de manutención** (pestaña 🚜 Equipos del arquitecto): transpaletas manual y eléctrica, apilador, montacargas eléctrico y a gas (GLP), retráctil, trilateral, recogepedidos, carro plataforma, zorra, banda transportadora y estación de carga. El aprendiz decide cuáles comprar y ubicar; se habilitan cuando el instructor activa el cuarto de manutención (guía 02). En la simulación se sube con **F** (o E cerca del equipo) y la terminal WMS evalúa si usó el equipo adecuado en cada tarea. El montacargas a gas dentro del cuarto frío genera alerta.
+- **Cuarto frío completo:** la cortina de lamas PVC es **opcional** (el aprendiz decide ponerla; el validador solo la sugiere). Con la puerta abierta y sin cortina el cuarto se calienta y el HUD muestra la temperatura (−18 °C de consigna, alarma en −15 °C). No se puede entrar sin el **traje de cuarto frío completo** (chaqueta y pantalón térmicos, guantes, pasamontañas y botas térmicas; referencia EN 342).
+- **🚚 Mi flota** (portal del aprendiz y botón Flota del estudio 3D): color de cabina, logo de la empresa, rótulo, cinta retrorreflectiva, placa (3 letras y 3 números; amarilla particular, blanca servicio público), municipio, SOAT, revisión técnico-mecánica, licencia del conductor y equipo de carretera. Vista previa 3D que gira. Se guarda en `lms_warehouses/{id}.fleet` (máx. 5 vehículos, validado en las reglas).
+- **Plan de ruta y cargue** (paso "Cargue en Muelle" de las órdenes de despacho): el aprendiz ordena las paradas y acomoda cada estiba en la plataforma (40 unidades por estiba). Se calcula LIFO, huecos, balance izquierda/derecha, centro de gravedad, peso frente a capacidad y peso bruto legal.
+- **Revisión preoperacional en portería:** placa, SOAT, RTM, licencia de la categoría correcta y peso bruto bloquean la salida; el equipo de carretera incompleto y la falta de cinta reflectiva generan aviso.
+- **Ruteo en una ciudad 3D:** conducción con W/S/A/D (o botones táctiles), cinturón con B, entrega con E, cámara con C, minimapa, semáforos, tráfico y zona escolar. Comparendos de referencia: C.29 exceso de velocidad, D.04 semáforo en rojo, C.06 sin cinturón. Si el cargue no fue LIFO, al entregar hay que reacomodar estibas. Al final compara el plan con la ruta más corta.
+- La retroalimentación de la orden (máx. 300 caracteres) prioriza: tiempo, escaneos, vehículo, avería, cargue, ruta, normativa, frío y equipos.
+
+**Normativa usada (valores de referencia para la práctica):**
+- Ley 2251 de 2022 — 50 km/h urbano, 30 km/h zonas escolares y residenciales: https://www.cali.gov.co/publicaciones/191587/secretaria-de-movilidad-reitera-los-limites-de-velocidad-establecidos-en-la-ley-2251-de-2022/ · https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=189806
+- Resolución 4100 de 2004, art. 8 (pesos máximos por configuración): https://coviandina.com/sites/default/files/pdf/peajes/res_4100_28-DIC-2004-PESOS-Y-DIMENSIONES-TRANSPORTE-CARGA.pdf · https://www.alcaldiabogota.gov.co/sisjur/normas/Norma1.jsp?i=36620
+- Resolución 1500 de 2005 (categorías de licencia): https://runt.gov.co/sites/default/files/normas/Resoluci%C3%B3n%201500%20de%202005%20MT%20%28Cambia%20categor%C3%ADa%20LC%29.pdf
+- Placa blanca y amarilla: https://www.elespectador.com/autos/vehiculos-con-placa-blanca-diferencias-con-la-placa-amarilla-beneficios-y-como-solicitarla/
+- Ley 769 de 2002, art. 30 (equipo de carretera): https://leyonline.co/laws/codigo-nacional-de-transito-terrestre/articulo-30-equipos-de-prevencion · https://bogota.gov.co/mi-ciudad/movilidad/que-debe-tener-un-kit-de-carretera-de-un-vehiculo-bogota-colombia
+- Ropa de protección contra el frío (EN 342): https://www.insst.es/documentacion/colecciones-tecnicas/ntp-notas-tecnicas-de-prevencion/27-serie-ntp-numeros-926-a-960-ano-2012/nota-tecnica-de-prevencion-ntp-940
+- Cortinas de lamas PVC en cámaras frigoríficas: https://www.que.es/2023/12/19/cortinas-lamas-pvc-tanto-utilizan-camaras-frigorificas/
+
+Los códigos de comparendo (art. 131 de la Ley 769) se muestran como referencia pedagógica; la cinta retrorreflectiva se presenta como buena práctica.
+
 ## Versión 5.3: guías de aprendizaje, recorrido animado y seguridad reforzada (diciembre 2026)
 - **Módulos de las 11 guías del programa** (Técnico en Integración de Operaciones Logísticas, 137136), de la 00 a la 10. Contenido en `js/11-guias-contenido.js` y lógica en `js/11-guias.js`.
   - **Instructor:** botón **📚 Guías** en cada ficha (Inicio y Mis Grupos). Marca las guías que ya trabajó en clase. En el mismo modal ve una tabla con el avance de cada aprendiz por guía: ✔ hizo la práctica y el repaso, ½ hizo solo una parte.

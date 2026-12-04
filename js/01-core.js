@@ -232,7 +232,7 @@ function setSpecialZone(wh, role, enabled) {
     // Se coloca en una posición sugerida; el aprendiz la puede mover, redimensionar o quitar
     if (!wh.items.some(i => i.role === role)) wh.items.push(...SPECIAL_ZONES[role].items());
   } else {
-    wh.items = wh.items.filter(i => i.role !== role && !(role === 'cold_room' && i.role === 'cold_door'));
+    wh.items = wh.items.filter(i => i.role !== role && !(role === 'cold_room' && (i.role === 'cold_door' || i.role === 'cold_curtain')) && !(role === 'handling_room' && i.role === 'equipment'));
   }
   return wh;
 }

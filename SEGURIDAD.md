@@ -94,6 +94,10 @@
 - **Aprendices:** número de documento y contraseña. Si el aprendiz la olvida, el instructor pulsa **🔑 Acceso** y desde ahí el aprendiz entra con su documento como contraseña. Luego la puede cambiar con **🔒 Clave**.
   - Sin un servidor propio (Cloud Functions, plan Blaze), Firebase no permite cambiar la contraseña de *otra* cuenta. Por eso, al restablecer, se crea una cuenta nueva vinculada al mismo perfil. La anterior queda sin acceso porque las reglas exigen el vínculo `lms_accounts`.
 
+## Flota (versión 5.4)
+
+La flota se guarda dentro del documento de la bodega (`fleet`), sin lecturas extra. Las reglas limitan la lista a 5 vehículos para que nadie infle el documento. Solo el dueño de la bodega (o su instructor) puede escribirla, igual que el resto de la bodega. Después de actualizar `firestore.rules` hay que publicarlas de nuevo (`npm run deploy:reglas`).
+
 ## Límites que siguen existiendo
 
 - **El cierre de una orden lo envía el navegador del aprendiz** al terminar la simulación. Como ya no hay notas, lo único que alguien con conocimientos técnicos podría hacer es marcar *completada* una orden a tiempo sin hacer la simulación. El servidor no le deja cambiar el plazo ni marcarla completada fuera de tiempo.

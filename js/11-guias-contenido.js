@@ -279,7 +279,11 @@ const GUIAS = [
       ['Manifiesto de carga', 'Documento obligatorio del transporte de carga por carretera en Colombia que ampara el viaje del vehículo.'],
       ['Lista de empaque', 'Detalle del contenido de cada bulto o pallet despachado (packing list).'],
       ['Ruteo', 'Definir el orden de visita a los clientes para recorrer la menor distancia o tiempo.'],
-      ['Orden de cargue', 'Secuencia en que se sube la mercancía: lo que se entrega de último entra primero.']
+      ['Orden de cargue', 'Secuencia en que se sube la mercancía: lo que se entrega de último entra primero.'],
+      ['Balance de la carga', 'Repartir el peso a lado y lado y ubicar el centro de gravedad cerca del centro de la plataforma, sin huecos que dejen correr las estibas al frenar.'],
+      ['Peso bruto vehicular', 'Tara del vehículo más la carga. La Resolución 4100 de 2004 fija el máximo legal por configuración (C2: 17.000 kg; C3: 28.000 kg; 3S3: 52.000 kg).'],
+      ['Revisión preoperacional', 'Antes de salir se verifica placa, SOAT, revisión técnico-mecánica, licencia de la categoría correcta (C2 o C3 para servicio público) y el equipo de carretera del art. 30 de la Ley 769 de 2002.'],
+      ['Velocidad urbana', 'La Ley 2251 de 2022 fija 50 km/h en vías urbanas y 30 km/h en zonas escolares y residenciales.']
     ],
     practica: {
       tipo: 'clasificar', titulo: '¿Qué documento es?',
@@ -303,7 +307,7 @@ const GUIAS = [
       ['Para asegurar la carga dentro del vehículo se usan…', ['Cintas de amarre, esquineros y película stretch', 'Solo cinta pegante', 'Nada si va lleno', 'Cajas vacías'], 0],
       ['El aéreo, el marítimo y el carretero son…', ['Medios', 'Modos de transporte', 'Documentos', 'Rutas'], 1]
     ],
-    cedi: 'En las órdenes de Despacho de tu CEDI eliges el vehículo y cargas el pedido: la elección correcta del carro también se evalúa.'
+    cedi: 'En las órdenes de Despacho de tu CEDI eliges el vehículo, planeas la ruta, acomodas cada estiba en el camión (LIFO, balance y peso legal), pasas la revisión preoperacional en portería y sales a la ciudad 3D a entregar respetando las normas de tránsito. En 🚚 Mi flota personalizas y legalizas tus camiones.'
   },
   {
     id: 'g09', num: '09', icon: '♻️', titulo: 'Logística inversa y producto no conforme',

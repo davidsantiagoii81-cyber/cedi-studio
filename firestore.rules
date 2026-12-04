@@ -61,6 +61,7 @@ service cloud.firestore {
       function validWarehouse(w) {
         return (!('items' in w) || (w.items is list && w.items.size() <= 600))
           && (!('catalog' in w) || (w.catalog is list && w.catalog.size() <= 200))
+          && (!('fleet' in w) || (w.fleet is list && w.fleet.size() <= 5))
           && (!('company' in w) || (w.company is map && validLogo(w.company)
               && (!('name' in w.company) || str(w.company.name, 120))));
       }

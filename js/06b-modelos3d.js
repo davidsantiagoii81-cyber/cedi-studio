@@ -134,6 +134,8 @@ function build3DAsset(g, item, wh) {
   };
   const blue = M3(0x1d4ed8, { metalness: 0.5 }), orange = M3(0xf97316), steel = M3(0x94a3b8, { metalness: 0.65, roughness: 0.35 }), dark = M3(0x1e293b), yellow = M3(0xfacc15);
   const t = item.typeId;
+  if (typeof isEquipmentItem === 'function' && isEquipmentItem(item)) return buildEquipmentAsset(g, item);
+  if (t === 'asset_cold_curtain') return buildColdCurtain(g, item);
 
   if (t === 'asset_pallet') {
     palletModel(g, 0, 0, 0);
@@ -259,6 +261,7 @@ function buildOperatorModel() {
   ['legL', 'legR'].forEach((name, i) => {
     const leg = new THREE.Group(); leg.name = name; leg.position.set(i ? 0.11 : -0.11, 0.9, 0);
     capsule(leg, 0.075, 0.62, pants, 0, -0.42, 0);
+    const tp = capsule(leg, 0.09, 0.6, thermal, 0, -0.42, 0); tp.name = 'eppColdPants'; tp.visible = false;
     const shoes = new THREE.Group(); shoes.name = 'calzado';
     rbox(shoes, 0.13, 0.08, 0.27, 0.03, sneaker, 0, -0.84, 0.04);
     bx(shoes, 0.135, 0.02, 0.28, sole, 0, -0.875, 0.04);
@@ -330,7 +333,7 @@ function applyEPPToOperator(op, epp) {
   show('epp_chaleco', !!epp.chaleco && !epp.termica);
   show('epp_botas', !!epp.botas); show('calzado', !epp.botas);
   show('epp_guantes', !!epp.guantes); show('mano', !epp.guantes);
-  show('eppColdGear', !!epp.termica);
+  show('eppColdGear', !!epp.termica); show('eppColdPants', !!epp.termica);
   show('cabello', !epp.casco && !epp.termica);
 }
 

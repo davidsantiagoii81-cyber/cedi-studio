@@ -544,6 +544,9 @@ function run3DValidator() {
   else if (!zones.some(z => z.role === 'cold_room')) alerts.push('❄️ Cuarto Frío habilitado: colócalo en el plano y agrega su Puerta EPP.');
   if (!handEnabled) alerts.push('🔒 Cuarto de Equipos de Manutención bloqueado: tu instructor lo activa cuando corresponda.');
   else if (!zones.some(z => z.role === 'handling_room')) alerts.push('🚜 Equipos de Manutención habilitado: colócalo en el plano para parquear equipos.');
+  if (typeof sugerenciasEquipos === 'function') alerts.push(...sugerenciasEquipos(wh));
+  if (coldEnabled && zones.some(z => z.role === 'cold_room') && !assets.some(a => a.role === 'cold_curtain'))
+    alerts.push('ℹ️ Cuarto frío sin cortina PVC: cada vez que abras la puerta se escapará el frío. Tú decides si la pones.');
   if (!alerts.some(a => a.startsWith('🚨'))) alerts.push('✅ Diseño óptimo: flujo logístico y demarcación listos.');
 
   // Sin nota: el validador solo cuenta lo que falta o se puede mejorar

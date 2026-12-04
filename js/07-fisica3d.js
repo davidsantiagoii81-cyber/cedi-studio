@@ -51,6 +51,7 @@ function hitsAnyCollider(x, z, r) {
 function collidesWithObstacles(nx, nz, py) {
   const r = S3D.inForklift ? PHYS.FORK_R : PHYS.WALK_R;
   if (py <= 1.8 && hitsAnyCollider(nx, nz, r)) return true; // estanterías, estibas, mesas, columnas
+  if (typeof coldRoomBlocks === 'function' && coldRoomBlocks(nx, nz)) return true; // traje de cuarto frío obligatorio
   // Muros perimetrales: solo se cruza por un vano cuya puerta/portón esté abierto
   const hw = S3D.w / 2, hd = S3D.d / 2;
   const cross = (oldC, newC, wallC, side, along) => {
