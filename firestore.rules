@@ -150,7 +150,7 @@ service cloud.firestore {
         allow create, update: if isCreator()
           || (isInstructor() && incoming().keys().hasOnly(['fichaId', 'schoolId', 'instructorId', 'expiresAt'])
               && (!('expiresAt' in incoming()) || (incoming().expiresAt is int
-                  && incoming().expiresAt <= request.time.toMillis() + 7776000000))   // máximo 90 días
+                  && incoming().expiresAt <= request.time.toMillis() + 63158400000))   // máximo 2 años (+1 día de margen)
               && incoming().instructorId == myId()
               && get(d('lms_fichas', incoming().fichaId)).data.instructorId == myId()
               && (resource == null || resource.data.instructorId == myId()));

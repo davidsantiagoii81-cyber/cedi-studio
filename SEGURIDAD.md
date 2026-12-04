@@ -44,7 +44,7 @@
 | 3 | Base de datos protegida | Todo lo decide `firestore.rules`. Cada instructor ve solo lo suyo y el aprendiz solo lo propio. Lo cubren **75 pruebas automáticas** de ataques. |
 | 4 | HTTPS forzado | Netlify sirve con HTTPS. `_headers` agrega HSTS (2 años) y `upgrade-insecure-requests`. |
 | 5 | Contraseñas con hash | Las guarda Firebase Authentication con hash (scrypt). La base ya no tiene ninguna contraseña. |
-| 6 | Validar en el servidor | Las reglas validan tipos y tamaños: logo ≤ 200 KB y solo PNG/JPG/WEBP, bodega ≤ 600 objetos, órdenes de 1 a 50 líneas con plazo ≤ 3 días que nacen pendientes, códigos ≤ 90 días, guías conocidas y notas solo de guías habilitadas. |
+| 6 | Validar en el servidor | Las reglas validan tipos y tamaños: logo ≤ 200 KB y solo PNG/JPG/WEBP, bodega ≤ 600 objetos, órdenes de 1 a 50 líneas con plazo ≤ 3 días que nacen pendientes, códigos de ficha ≤ 2 años, guías conocidas y notas solo de guías habilitadas. |
 | 7 | Protección XSS | Todo texto de usuario pasa por `esc()`. No hay `onclick` en línea. La CSP solo permite scripts del propio sitio (`script-src 'self'`). |
 | 8 | Vigilar actividad rara | Nueva colección `lms_audit`, solo para agregar: escrituras rechazadas, 3 o más intentos fallidos, cambios y restablecimientos de clave. Se revisa en **🛡️ Actividad de seguridad**. |
 | 9 | Blindar rutas de admin | No hay rutas de servidor. Los poderes del Creador salen de su correo verificado en el token, no de un campo editable. |
@@ -55,7 +55,7 @@
 | 14 | Cabeceras de seguridad | `_headers`: CSP, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `COOP`. |
 | 15 | Cookies seguras | La app no usa cookies. La sesión vive en `sessionStorage` y se borra al cerrar la pestaña. |
 | 16 | Protección CSRF | No aplica: no hay cookies de sesión. Cada petición lleva el token de Firebase en la cabecera. |
-| 17 | Enlaces que caducan | Los códigos de ficha vencen a los 30 días y se renuevan con **🔄 Renovar**, que invalida el anterior. El servidor rechaza los vencidos. El correo de restablecimiento de Firebase también caduca. |
+| 17 | Enlaces que caducan | El **número de la ficha no vence**. Lo que vence es el código para unirse (CEDI-XXXXXXXX): dura **2 años**, lo que dura la formación. Si el código se filtra, **🔄 Renovar** crea uno nuevo e invalida el anterior. El servidor rechaza los vencidos. El correo de restablecimiento de Firebase también caduca. |
 | 18 | Límite de archivos | Logo: solo PNG/JPG/WEBP, hasta 5 MB al elegirlo, máximo 8000 px, se comprime a 256 px y el servidor exige ≤ 200 KB. Importación masiva: máximo 200 líneas. |
 | 19 | Precios en el servidor | Equivale a las **notas**. El servidor impide notas fuera de 1.0–5.0, notas en órdenes vencidas, ampliar plazos y órdenes que nacen calificadas. *Límite:* la nota la calcula el navegador (ver abajo). |
 | 20 | Sin modo depuración | No hay `console.log` de datos ni `debugger`. El modo emulador solo se activa en `localhost` con `?emulator=1`. |

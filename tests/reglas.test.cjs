@@ -109,8 +109,8 @@ test('unirse con código inexistente es rechazado', () => assertFails(join('CEDI
 test('unirse con código de otra ficha es rechazado', () => assertFails(join('CEDI-BBBBBBBB')));
 test('unirse con código VENCIDO es rechazado', () => assertFails(join('CEDI-VENCIDO1')));
 test('unirse con código válido funciona', () => assertSucceeds(join('CEDI-AAAAAAAA')));
-test('instructor no crea códigos que duren más de 90 días', () => assertFails(setDoc(doc(as.instA(), P('lms_invites', 'CEDI-LARGO001')), { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: Date.now() + 400 * 864e5 })));
-test('instructor renueva el código de su ficha (30 días)', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_invites', 'CEDI-NUEVO001')), { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: Date.now() + 30 * 864e5 })));
+test('instructor no crea códigos que duren más de 2 años', () => assertFails(setDoc(doc(as.instA(), P('lms_invites', 'CEDI-LARGO001')), { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: Date.now() + 800 * 864e5 })));
+test('instructor renueva el código de su ficha (2 años)', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_invites', 'CEDI-NUEVO001')), { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: Date.now() + 730 * 864e5 })));
 test('perfil con campo pass es rechazado', async () => {
   const db = env.authenticatedContext('uidZ', tok('z@aprendices.test')).firestore(), b = writeBatch(db);
   b.set(doc(db, P('lms_users', 'uidZ')), { id: 'uidZ', authUid: 'uidZ', role: 'apprentice', name: 'Z', doc: '9', instructorId: 'instA', schoolId: 'schA', fichaId: 'ficA', inviteCode: 'CEDI-AAAAAAAA', pass: '123456' });

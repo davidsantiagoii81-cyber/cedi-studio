@@ -41,8 +41,9 @@ function newInviteCode() {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8));
   return 'CEDI-' + Array.from(r, x => abc[x % abc.length]).join('');
 }
-// Los códigos de ficha caducan a los 30 días (el instructor los renueva con un clic)
-const INVITE_TTL_MS = 30 * 864e5;
+// El código para unirse a la ficha dura 2 años (lo que dura la formación). El número de la ficha nunca vence.
+// Si el código se filtra, el instructor lo renueva con un clic y el anterior deja de servir.
+const INVITE_TTL_MS = 730 * 864e5;
 const inviteFor = f => Object.assign({ fichaId: f.id, schoolId: f.schoolId, instructorId: f.instructorId }, f.inviteExpiresAt ? { expiresAt: f.inviteExpiresAt } : {});
 const inviteExpired = f => !!(f && f.inviteExpiresAt && Date.now() > f.inviteExpiresAt);
 async function renewInviteCode(fichaId) {
@@ -54,7 +55,7 @@ async function renewInviteCode(fichaId) {
   await saveDocCloud('lms_fichas', f.id, f);
   if (old) { try { await FB.deleteDoc(docRef('lms_invites', old)); } catch (e) {} }
   if (typeof renderGroups === 'function') renderGroups();
-  showToast(`Nuevo código de la ficha ${f.code}: ${f.inviteCode} (vence en 30 días). El anterior ya no sirve.`, 'success');
+  showToast(`Nuevo código de la ficha ${f.code}: ${f.inviteCode} (válido por 2 años). El anterior ya no sirve.`, 'success');
 }
 
 // Inscribe un aprendiz desde el panel del instructor: crea su cuenta en Firebase Authentication

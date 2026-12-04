@@ -125,7 +125,7 @@ function renderGroups() {
                     <button data-act="renewInviteCode" data-a1="${esc(f.id)}" class="text-[11px] font-bold text-sky-700 hover:underline" title="Crear un código nuevo; el anterior deja de servir">🔄 Renovar</button>
                   </span>
                 </div>
-                <div class="text-[10px] ${inviteExpired(f) ? 'text-red-600 font-bold' : 'text-slate-500'}">${f.inviteExpiresAt ? (inviteExpired(f) ? '⛔ Código vencido el ' : 'Vence el ') + esc(new Date(f.inviteExpiresAt).toLocaleDateString('es-CO')) : '⚠️ Código sin vencimiento: renuévalo para mayor seguridad.'}</div>
+                <div class="text-[10px] ${inviteExpired(f) ? 'text-red-600 font-bold' : 'text-slate-500'}">${f.inviteExpiresAt ? (inviteExpired(f) ? '⛔ Código para unirse vencido el ' : 'Código para unirse válido hasta el ') + esc(new Date(f.inviteExpiresAt).toLocaleDateString('es-CO')) : 'Código para unirse sin vencimiento. Renuévalo solo si se compartió fuera del grupo.'}</div>
               </div>`;
           }).join('') || '<div class="text-xs text-slate-400">Sin fichas aún.</div>'}
         </div>

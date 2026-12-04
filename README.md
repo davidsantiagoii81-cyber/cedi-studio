@@ -42,7 +42,7 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
 - **Seguridad** (checklist de 25 puntos, detalle en `SEGURIDAD.md`):
   - Cambio de contraseña obligatorio para claves comprometidas.
   - Registro de actividad sospechosa (🛡️ Actividad de seguridad).
-  - Códigos de ficha que vencen a los 30 días y se pueden renovar.
+  - El código para unirse a una ficha dura 2 años y se puede renovar si se filtra. El número de la ficha no vence.
   - Límites de tamaño en logos, bodegas y órdenes, validados en el servidor.
   - Cabeceras HTTP en `_headers` y CSP solo con `'self'`.
 - **Dependencias al día y sin CDN:** Three.js r187 y Firebase 13.4.0 quedan dentro de `vendor/`. Se quitó el *bloom*, que lavaba la imagen. Ver *Actualizar dependencias*.
