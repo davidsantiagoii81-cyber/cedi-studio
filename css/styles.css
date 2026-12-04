@@ -1,0 +1,110 @@
+/* CEDI Studio 5.0 | Sistema visual actualizado, compatible con los módulos existentes */
+:root {
+  color-scheme: light;
+  --cedi-green: #238636;
+  --cedi-green-deep: #14532d;
+  --cedi-green-bright: #39a900;
+  --cedi-ink: #17251d;
+  --cedi-muted: #64748b;
+  --cedi-line: #dce6df;
+  --cedi-surface: #ffffff;
+  --cedi-canvas: #f4f7f5;
+  --cedi-radius: 16px;
+  --cedi-shadow: 0 12px 34px rgba(15, 40, 24, .075);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--cedi-canvas); color: var(--cedi-ink); font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
+body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; }
+button { transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease; }
+button:active { transform: translateY(1px); }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, canvas:focus-visible { outline: 3px solid rgba(57,169,0,.35); outline-offset: 2px; }
+input, select, textarea { accent-color: var(--cedi-green-bright); }
+::selection { background: rgba(57,169,0,.18); color: #12351c; }
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: #edf2ee; }
+::-webkit-scrollbar-thumb { background: #b8c9bc; border-radius: 99px; border: 2px solid #edf2ee; }
+.dark-scroll::-webkit-scrollbar-track { background: #0f172a; }
+.dark-scroll::-webkit-scrollbar-thumb { background: #3b4a5d; border-color: #0f172a; }
+#viewport-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+/* Surface polish for existing Tailwind-built screens */
+#view-auth { background: radial-gradient(ellipse at 8% 8%, rgba(57,169,0,.13), transparent 36%), linear-gradient(135deg,#eef7ef 0%,#f6f8f6 52%,#e7f0e9 100%); }
+#view-auth > div > div { border-radius: 22px; }
+#view-auth form input, #view-auth form select { min-height: 43px; border-radius: 11px; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
+#view-auth form input:focus { background: #fff; border-color: #39a900; box-shadow: 0 0 0 4px rgba(57,169,0,.10); outline: none; }
+#view-instructor aside { background: linear-gradient(180deg,#153f27 0%,#12351f 100%); }
+#view-instructor header { box-shadow: 0 5px 20px rgba(15,50,25,.14); }
+.inst-nav-btn { transition: background .18s ease, color .18s ease, transform .18s ease; }
+.inst-nav-btn:hover { transform: translateX(2px); }
+.cedi-hero { background: linear-gradient(115deg,#e4f5e4 0%,#f4fbf3 56%,#e7f4e8 100%); border: 1px solid #cce5ce; box-shadow: inset 0 1px rgba(255,255,255,.8); }
+.cedi-kpi { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--cedi-line); border-top: 3px solid var(--cedi-green-bright); border-radius: 15px; box-shadow: 0 3px 12px rgba(15,23,42,.035); transition: transform .2s ease, box-shadow .2s ease; }
+.cedi-kpi:hover { transform: translateY(-2px); box-shadow: var(--cedi-shadow); }
+#view-instructor main > div > .bg-white, #view-instructor main > div > .cedi-hero { border-radius: 17px; }
+#view-instructor main button:not(.inst-nav-btn), #view-apprentice button { border-radius: 10px; }
+#toast-container > div { border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.18); }
+/* 3D workspace */
+#view-3d { background: #0b1220; }
+#view-3d > header { min-height: 58px; background: linear-gradient(100deg,#123d25 0%,#1b5e32 60%,#237b38 100%); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+#studio-left-catalog { background: linear-gradient(180deg,#111c2d,#0c1524); }
+.cat3d-btn { min-height: 42px; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
+.cat3d-btn:hover { transform: translateX(2px); border-color: rgba(134,239,172,.45); }
+.glass-dark { background: rgba(12,22,37,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.wms-screen { background: linear-gradient(180deg, rgba(57,169,0,.12) 0%, rgba(15,23,42,.98) 100%); box-shadow: inset 0 0 24px rgba(0,0,0,.65); }
+.active-mission-pulse { animation: pulseBorder 2.4s ease-in-out infinite; }
+@keyframes pulseBorder { 0%,100% { border-color: rgba(245,158,11,.95); } 50% { border-color: rgba(245,158,11,.35); } }
+@keyframes cediFadeUp { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+#view-instructor:not(.hidden) main > div:not(.hidden), #view-apprentice:not(.hidden) main > div:not(.hidden) { animation: cediFadeUp .24s ease both; }
+@media (max-width: 900px) {
+  #view-instructor aside { width: 68px !important; }
+  #view-instructor aside > div:first-child { padding-left: 6px; padding-right: 6px; }
+  #view-instructor aside > div:first-child > div:not(:first-child) { display: none; }
+  #view-instructor aside nav { padding-left: 7px; padding-right: 7px; }
+  #view-instructor aside nav .inst-nav-btn { justify-content: center; gap: 0; padding: 12px 5px; font-size: 0; }
+  #view-instructor aside nav .inst-nav-btn span { font-size: 17px; }
+  #view-instructor aside nav > div:not(#nav-creator-section) { display: none; }
+  #studio-left-catalog { width: 210px; }
+  #studio-sim-tools, #studio-arch-tools { max-width: 68vw; overflow-x: auto; flex-wrap: nowrap; }
+}
+@media (max-width: 640px) {
+  #view-auth { padding: 10px; }
+  #view-auth > div { gap: 12px; }
+  #view-auth > div > div { padding: 18px; }
+  #view-instructor header { padding-left: 12px; padding-right: 12px; }
+  #view-instructor main { padding: 14px; }
+  #view-instructor aside { width: 54px !important; }
+  #view-3d > header { padding-left: 8px; padding-right: 8px; gap: 6px; }
+  #view-3d > header > div:first-child { max-width: 42%; }
+  #view-3d > header button { white-space: nowrap; }
+  #studio-left-catalog { width: 58px; }
+  #studio-left-catalog > div:first-child { grid-template-columns: 1fr; }
+  #studio-left-catalog > div:first-child button { font-size: 0; padding: 8px 2px; }
+  #studio-catalog-list { padding: 5px; }
+  #studio-catalog-list .cat3d-btn { justify-content: center; padding: 10px 3px; }
+  #studio-catalog-list .cat3d-btn span:last-child { display: none; }
+  #studio-sim-hud { max-width: calc(100% - 20px); font-size: 9px; }
+  #studio-wms-panel { left: 8px; right: 8px; bottom: 8px; top: auto; width: auto; max-height: 48%; }
+  #studio-teacher-panel { left: 8px; right: 8px; top: 8px; width: auto; max-height: 48%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* Mejoras v2: pulso de escaneo listo, banner HUD y controles compactos */
+@keyframes pulseEmerald {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(57, 169, 0, 0.72); border-color: rgba(142, 245, 92, 0.95); }
+  50% { box-shadow: 0 0 0 8px rgba(57, 169, 0, 0); border-color: rgba(57, 169, 0, 0.55); }
+}
+.ready-scan-pulse { animation: pulseEmerald 1.5s infinite; }
+.hud-banner {
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(20, 48, 22, 0.92) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+@media (max-width: 900px) {
+  #guide-arch-checklist { width: 220px; }
+  #guide-mission-banner { max-width: calc(100% - 20px); }
+}
+@media (max-width: 640px) {
+  #guide-arch-checklist { display: none; }
+  #guide-arch-actionbar { font-size: 10px; padding: 6px 10px; max-width: calc(100% - 16px); }
+}

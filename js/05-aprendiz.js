@@ -1,0 +1,61 @@
+'use strict';
+// =========================================================================
+function renderApprenticePortal() {
+  const u = Session.currentUser;
+  if (!u || u.role !== 'apprentice') return;
+  evaluateOverdueOrders(true);
+  const sc = DB.schools.find(s => s.id === u.schoolId), fc = DB.fichas.find(f => f.id === u.fichaId);
+  const stats = getStudentStats(u.id), comp = stats.wh.company;
+
+  $id('apr-header-name').textContent = u.name;
+  $id('apr-header-meta').textContent = `${sc ? sc.name : ''} • Ficha ${fc ? fc.code : ''}`;
+  $id('apr-header-logo').innerHTML = comp.logoDataUrl ? `<img src="${comp.logoDataUrl}" class="w-full h-full object-contain bg-white"/>` : '🏢';
+  $id('apr-company-hero-title').textContent = `🏢 ${comp.name} (${comp.sector})`;
+  $id('apr-company-hero-sub').textContent = `Misión: ${comp.mission}`;
+  $id('apr-company-hero-vision').textContent = `Visión: ${comp.vision}`;
+
+  $id('apr-card-company-name').textContent = comp.name;
+  $id('apr-card-catalog-count').textContent = `${stats.wh.catalog.length} productos propios`;
+  $id('apr-card-layout-grade').textContent = `${stats.layoutGrade.toFixed(1)} / 5.0`;
+  $id('apr-card-teacher-obs').textContent = stats.wh.teacherObs || 'Sin observaciones del instructor.';
+  $id('apr-card-pending').textContent = stats.pendingCount;
+  $id('apr-card-avg').textContent = stats.finalAvg.toFixed(2);
+  const pill = $id('apr-card-status-pill');
+  pill.textContent = stats.passed ? 'APROBADO' : 'EN RIESGO';
+  pill.className = stats.passed ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e7f7e1] text-[#144d14]' : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-100 text-red-800';
+
+  const typeEs = { inbound: 'Recepción', outbound: 'Despacho', integral: 'Integral + 2do Nivel' };
+  const myOrders = DB.orders.filter(o => o.studentId === u.id).sort((a, b) => b.createdAt - a.createdAt);
+  $id('apr-orders-list').innerHTML = myOrders.map(o => {
+    const prodSummary = (Array.isArray(o.items) && o.items.length)
+      ? o.items.map(it => `${it.skuCode} · ${it.skuName} × ${it.qty}`).join(' | ')
+      : `${o.skuCode} (${o.skuName} × ${o.skuQty})`;
+    return `
+    <div class="bg-[#f8faf8] border ${o.status === 'pendiente' ? 'border-amber-400' : 'border-slate-200'} rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-0.5">
+        <div class="flex items-center gap-2"><span class="font-mono font-extrabold text-xs text-slate-900">${o.code}</span><span class="text-xs font-bold text-[#1b5e20] uppercase">${typeEs[o.type] || o.type}</span></div>
+        <div class="text-xs text-slate-700">${o.partner} · <strong>${prodSummary}</strong></div>
+        <div class="text-[11px] text-slate-500">${o.feedback || 'Listo para ejecutar en bodega 3D'}</div>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        ${o.status === 'pendiente'
+          ? `<div class="text-right"><div class="text-[10px] text-slate-500 uppercase">Tiempo SLA</div><div data-sla-deadline="${o.deadlineAt}" class="font-mono text-sm font-extrabold text-amber-600">--:--</div></div>
+             <button onclick="window.CEDI.startOrderSim('${o.id}')" class="px-4 py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">▶ Ejecutar en 3D</button>`
+          : `<div class="text-right"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${o.status === 'completada' ? 'bg-[#e7f7e1] text-[#144d14]' : 'bg-red-100 text-red-800'}">${o.status}</span><div class="font-mono font-extrabold text-base mt-0.5">${(o.grade || 1.0).toFixed(1)}/5.0</div></div>`}
+      </div>
+    </div>`;
+  }).join('') || '<div class="text-center py-6 text-xs text-slate-400">No tienes órdenes asignadas.</div>';
+
+  updateLiveSLATimers();
+}
+
+function updateLiveSLATimers() {
+  document.querySelectorAll('[data-sla-deadline]').forEach(el => {
+    const ms = Math.max(0, Number(el.dataset.slaDeadline) - Date.now());
+    const m = Math.floor(ms / 60000), s = Math.floor((ms % 60000) / 1000);
+    el.textContent = `${m}m ${String(s).padStart(2, '0')}s`;
+  });
+}
+$on('btn-apr-company-modal', 'click', () => openCompanyModal(Session.currentUser.id, false));
+$on('btn-apr-open-architect', 'click', () => open3DStudio('architect', Session.currentUser.id, null));
+$on('btn-apr-export-inv', 'click', () => exportWarehouseInventoryCSV(Session.currentUser.id));

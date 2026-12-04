@@ -1,0 +1,392 @@
+'use strict';
+// =========================================================================
+function closeModals() {
+  ['modal-school', 'modal-ficha', 'modal-invite', 'modal-student-pass', 'modal-master-inst', 'modal-company', 'modal-order'].forEach(id => $id(id).classList.add('hidden'));
+}
+
+$on('btn-open-new-school', 'click', () => {
+  if (isSuperAdmin()) {
+    $id('inp-school-inst-wrap').classList.remove('hidden');
+    $id('inp-school-inst').innerHTML = DB.users.filter(u => u.role === 'instructor').map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+  } else $id('inp-school-inst-wrap').classList.add('hidden');
+  $id('modal-school').classList.remove('hidden');
+});
+$on('form-new-school', 'submit', async e => {
+  e.preventDefault();
+  const instId = isSuperAdmin() ? $id('inp-school-inst').value : Session.currentUser.id;
+  const sc = { id: uid('sch'), instructorId: instId, name: $id('inp-school-name').value.trim().toUpperCase(), city: $id('inp-school-city').value.trim() };
+  DB.schools.push(sc);
+  await saveDocCloud('lms_schools', sc.id, sc);
+  closeModals(); e.target.reset(); renderGroups(); showToast('Colegio creado.', 'success');
+});
+
+$on('btn-open-new-ficha', 'click', () => {
+  const schools = getVisibleSchools();
+  if (!schools.length) return showToast('Crea primero un colegio.', 'warn');
+  $id('inp-ficha-school').innerHTML = schools.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  $id('modal-ficha').classList.remove('hidden');
+});
+$on('form-new-ficha', 'submit', async e => {
+  e.preventDefault();
+  const sc = DB.schools.find(s => s.id === $id('inp-ficha-school').value);
+  const fc = { id: uid('fic'), instructorId: sc.instructorId, schoolId: sc.id, code: $id('inp-ficha-code').value.trim(), shift: $id('inp-ficha-shift').value, inviteCode: 'CEDI-' + Math.random().toString(36).slice(2, 6).toUpperCase(), attendance: {} };
+  DB.fichas.push(fc);
+  await saveDocCloud('lms_fichas', fc.id, fc);
+  closeModals(); e.target.reset(); renderGroups(); showToast(`Ficha ${fc.code} creada (${fc.inviteCode}).`, 'success');
+});
+
+// Invitar aprendices
+$on('btn-open-invite-modal', () => {
+  const fichas = getVisibleFichas();
+  if (!fichas.length) return showToast('Crea una ficha primero.', 'warn');
+  $id('inv-ficha-select').innerHTML = fichas.map(f => `<option value="${f.id}">Ficha ${f.code} (${f.shift})</option>`).join('');
+  $id('inv-code-display').value = fichas[0].inviteCode;
+  $id('modal-invite').classList.remove('hidden');
+});
+$on('inv-ficha-select', 'change', () => {
+  const f = DB.fichas.find(x => x.id === $id('inv-ficha-select').value);
+  if (f) $id('inv-code-display').value = f.inviteCode;
+});
+$on('btn-copy-inv-code', 'click', () => copyTextFallback($id('inv-code-display').value));
+document.querySelectorAll('.inv-tab-btn').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.invTab;
+  ['code', 'single', 'bulk'].forEach(k => $id(`inv-panel-${k}`).classList.toggle('hidden', k !== t));
+  document.querySelectorAll('.inv-tab-btn').forEach(x => x.className = x.dataset.invTab === t ? 'inv-tab-btn py-1.5 rounded-lg bg-[#39a900] text-white' : 'inv-tab-btn py-1.5 rounded-lg text-slate-600');
+}));
+
+$on('inv-panel-single', 'submit', async e => {
+  e.preventDefault();
+  const fc = DB.fichas.find(f => f.id === $id('inv-ficha-select').value);
+  const docNum = $id('inv-s-doc').value.trim();
+  if (DB.users.some(u => u.role === 'apprentice' && u.doc === docNum)) return showToast('Documento ya registrado.', 'warn');
+  const st = { id: uid('apr'), role: 'apprentice', name: $id('inv-s-name').value.trim(), doc: docNum, email: $id('inv-s-email').value.trim(), pass: docNum, instructorId: fc.instructorId, schoolId: fc.schoolId, fichaId: fc.id };
+  const wh = createDefaultWarehouseData(st.id, 3.8, DB.warehouses.length);
+  DB.users.push(st); DB.warehouses.push(wh);
+  await Promise.all([saveDocCloud('lms_users', st.id, st), saveDocCloud('lms_warehouses', wh.id, wh)]);
+  closeModals(); e.target.reset(); renderApprentices(); showToast('Aprendiz inscrito (clave = documento).', 'success');
+});
+
+$on('inv-panel-bulk', 'submit', async e => {
+  e.preventDefault();
+  const fc = DB.fichas.find(f => f.id === $id('inv-ficha-select').value);
+  const lines = $id('inv-bulk-text').value.split('\n').map(l => l.trim()).filter(Boolean);
+  let ok = 0;
+  for (const ln of lines) {
+    const [name, docNum, email] = ln.split(',').map(p => (p || '').trim());
+    if (!name || !docNum || DB.users.some(u => u.role === 'apprentice' && u.doc === docNum)) continue;
+    const st = { id: uid('apr'), role: 'apprentice', name, doc: docNum, email: email || '', pass: docNum, instructorId: fc.instructorId, schoolId: fc.schoolId, fichaId: fc.id };
+    const wh = createDefaultWarehouseData(st.id, 3.8, DB.warehouses.length);
+    DB.users.push(st); DB.warehouses.push(wh);
+    saveDocCloud('lms_users', st.id, st); saveDocCloud('lms_warehouses', wh.id, wh);
+    ok++;
+  }
+  closeModals(); e.target.reset(); renderApprentices(); showToast(`${ok} aprendices importados.`, 'success');
+});
+
+// Cambiar clave de aprendiz
+$on('btn-reset-pass-doc', 'click', () => {
+  const st = DB.users.find(u => u.id === $id('edit-st-id').value);
+  if (st) $id('edit-st-pass').value = st.doc;
+});
+$on('form-edit-student', 'submit', async e => {
+  e.preventDefault();
+  const st = DB.users.find(u => u.id === $id('edit-st-id').value);
+  if (!st) return;
+  st.pass = $id('edit-st-pass').value.trim();
+  await saveDocCloud('lms_users', st.id, st);
+  closeModals();
+  showToast(`Contraseña actualizada para ${st.name}.`, 'success');
+});
+
+// Control Global Super Admin
+$on('btn-master-new-inst', () => window.CEDI.openMasterInstModal(null));
+$on('form-master-inst', 'submit', async e => {
+  e.preventDefault();
+  const id = $id('m-inst-id').value;
+  if (id) {
+    const inst = DB.users.find(u => u.id === id);
+    if (inst) {
+      inst.name = $id('m-inst-name').value.trim().toUpperCase();
+      inst.spec = $id('m-inst-spec').value.trim().toUpperCase();
+      inst.email = $id('m-inst-email').value.trim().toLowerCase();
+      inst.pass = $id('m-inst-pass').value.trim();
+      inst.isSuperAdmin = isCreatorEmail(inst.email);
+      await saveDocCloud('lms_users', inst.id, inst);
+    }
+  } else {
+    const inst = { id: uid('inst'), role: 'instructor', name: $id('m-inst-name').value.trim().toUpperCase(), spec: $id('m-inst-spec').value.trim().toUpperCase(), email: $id('m-inst-email').value.trim().toLowerCase(), pass: $id('m-inst-pass').value.trim(), isSuperAdmin: isCreatorEmail($id('m-inst-email').value.trim().toLowerCase()) };
+    DB.users.push(inst);
+    await saveDocCloud('lms_users', inst.id, inst);
+  }
+  closeModals(); renderMaster(); showToast('Instructor actualizado.', 'success');
+});
+
+$on('btn-master-reassign-school', async () => {
+  const sc = DB.schools.find(s => s.id === $id('master-reassign-school').value);
+  const newInstId = $id('master-reassign-school-inst').value;
+  if (!sc || !newInstId) return;
+  sc.instructorId = newInstId;
+  await saveDocCloud('lms_schools', sc.id, sc);
+  DB.fichas.filter(f => f.schoolId === sc.id).forEach(f => { f.instructorId = newInstId; saveDocCloud('lms_fichas', f.id, f); });
+  DB.users.filter(u => u.role === 'apprentice' && u.schoolId === sc.id).forEach(u => { u.instructorId = newInstId; saveDocCloud('lms_users', u.id, u); });
+  renderMaster(); showToast('Colegio, fichas y aprendices transferidos.', 'success');
+});
+
+$on('btn-master-reassign-ficha', async () => {
+  const fc = DB.fichas.find(f => f.id === $id('master-reassign-ficha').value);
+  const newInstId = $id('master-reassign-ficha-inst').value;
+  if (!fc || !newInstId) return;
+  fc.instructorId = newInstId;
+  await saveDocCloud('lms_fichas', fc.id, fc);
+  DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fc.id).forEach(u => { u.instructorId = newInstId; saveDocCloud('lms_users', u.id, u); });
+  renderMaster(); showToast('Ficha y aprendices transferidos.', 'success');
+});
+
+// Despachar órdenes (adaptadas al catálogo propio de cada bodega)
+function populateOrderTargets() {
+  const scope = $id('ord-scope').value;
+  const wrap = $id('ord-target-wrapper'), sel = $id('ord-target-id');
+  wrap.classList.toggle('hidden', scope === 'all');
+  if (scope === 'ficha') sel.innerHTML = getVisibleFichas().map(f => `<option value="${f.id}">Ficha ${f.code}</option>`).join('');
+  else if (scope === 'school') sel.innerHTML = getVisibleSchools().map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  else if (scope === 'student') sel.innerHTML = getVisibleStudents().map(s => `<option value="${s.id}">${s.name} (${s.doc})</option>`).join('');
+}
+$on('ord-scope', 'change', populateOrderTargets);
+
+let orderDraftLines = [{ skuCode: 'SKU-01', skuName: 'Mercancía Principal', qty: 12 }];
+
+function renderOrderLinesBuilder() {
+  const box = $id('ord-lines-list');
+  if (!box) return;
+  if (!orderDraftLines.length) {
+    orderDraftLines = [{ skuCode: 'SKU-01', skuName: 'Mercancía Principal', qty: 12 }];
+  }
+  box.innerHTML = orderDraftLines.map((ln, idx) => `
+    <div class="grid grid-cols-[105px_1fr_76px_32px] gap-1.5 items-center bg-white border border-slate-200 rounded-lg p-1.5">
+      <input type="text" data-ord-line-idx="${idx}" data-ord-field="skuCode" value="${(ln.skuCode || '').replace(/"/g, '&quot;')}" placeholder="Código SKU" class="bg-slate-50 border rounded px-2 py-1 font-mono text-xs" />
+      <input type="text" data-ord-line-idx="${idx}" data-ord-field="skuName" value="${(ln.skuName || '').replace(/"/g, '&quot;')}" placeholder="Nombre del producto (ej. Zapatos, Suelas)" class="bg-slate-50 border rounded px-2 py-1 text-xs" />
+      <input type="number" min="1" data-ord-line-idx="${idx}" data-ord-field="qty" value="${Number(ln.qty) || 1}" class="bg-slate-50 border rounded px-2 py-1 font-mono text-xs text-center" />
+      <button type="button" data-ord-remove-idx="${idx}" class="h-7 rounded bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs" title="Quitar producto">✕</button>
+    </div>`).join('');
+}
+
+window.resetOrderModalDraft = function () {
+  orderDraftLines = [{ skuCode: 'SKU-01', skuName: 'Mercancía Principal', qty: 12 }];
+  renderOrderLinesBuilder();
+};
+
+$on('ord-lines-list', 'input', e => {
+  const el = e.target.closest('[data-ord-line-idx]');
+  if (!el) return;
+  const idx = Number(el.dataset.ordLineIdx);
+  const fld = el.dataset.ordField;
+  if (!orderDraftLines[idx] || !fld) return;
+  if (fld === 'qty') orderDraftLines[idx].qty = Math.max(1, Number(el.value) || 1);
+  else orderDraftLines[idx][fld] = el.value;
+});
+
+$on('ord-lines-list', 'click', e => {
+  const btn = e.target.closest('[data-ord-remove-idx]');
+  if (!btn) return;
+  if (orderDraftLines.length <= 1) return showToast('La orden debe incluir al menos un producto.', 'warn');
+  orderDraftLines.splice(Number(btn.dataset.ordRemoveIdx), 1);
+  renderOrderLinesBuilder();
+});
+
+$on('btn-ord-add-line', 'click', () => {
+  const nextNum = orderDraftLines.length + 1;
+  orderDraftLines.push({ skuCode: `SKU-0${nextNum}`, skuName: '', qty: 10 });
+  renderOrderLinesBuilder();
+});
+
+renderOrderLinesBuilder();
+
+$on('form-new-order', 'submit', async e => {
+  e.preventDefault();
+  const scope = $id('ord-scope').value, tid = $id('ord-target-id').value;
+  let targets = getVisibleStudents();
+  if (scope === 'student') targets = targets.filter(s => s.id === tid);
+  else if (scope === 'ficha') targets = targets.filter(s => s.fichaId === tid);
+  else if (scope === 'school') targets = targets.filter(s => s.schoolId === tid);
+  if (!targets.length) return showToast('No hay aprendices en el destino.', 'warn');
+
+  const cleanLines = orderDraftLines
+    .map(l => ({
+      skuCode: (l.skuCode || '').trim().toUpperCase() || 'SKU-GEN',
+      skuName: (l.skuName || '').trim() || 'Mercancía',
+      qty: Math.max(1, Number(l.qty) || 1)
+    }))
+    .filter(l => l.qty > 0);
+  if (!cleanLines.length) return showToast('Agrega al menos un producto con cantidad válida.', 'warn');
+
+  const slaMin = Number($id('ord-sla').value), now = Date.now(), adapt = $id('ord-adapt-catalog').checked;
+  const base = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
+  const totalQty = cleanLines.reduce((acc, x) => acc + x.qty, 0);
+
+  targets.forEach((st, idx) => {
+    const wh = ensureWarehouse(st.id);
+    const catalogFirst = (adapt && wh.catalog && wh.catalog.length) ? wh.catalog[idx % wh.catalog.length] : null;
+    const itemsForStudent = catalogFirst && cleanLines.length === 1 && (!cleanLines[0].skuName || cleanLines[0].skuName === 'Mercancía Principal')
+      ? [{ skuCode: catalogFirst.sku, skuName: catalogFirst.name, qty: cleanLines[0].qty }]
+      : cleanLines.map(x => ({ ...x }));
+    const firstItem = itemsForStudent[0];
+    const ord = {
+      id: uid('ord'), code: targets.length > 1 ? `${base}-${idx + 1}` : base,
+      instructorId: st.instructorId, studentId: st.id, fichaId: st.fichaId, schoolId: st.schoolId,
+      type: $id('ord-type').value, partner: $id('ord-partner').value.trim(),
+      items: itemsForStudent,
+      skuCode: itemsForStudent.length > 1 ? `${itemsForStudent.length} SKUs` : firstItem.skuCode,
+      skuName: itemsForStudent.map(i => `${i.skuName} (${i.qty})`).join(', '),
+      skuQty: totalQty,
+      hasDamage: $id('ord-has-damage').checked, createdAt: now, deadlineAt: now + slaMin * 60000,
+      status: 'pendiente', grade: null, feedback: ''
+    };
+    DB.orders.push(ord);
+    saveDocCloud('lms_orders', ord.id, ord);
+  });
+  closeModals();
+  showToast(`Orden con ${cleanLines.length} producto(s) despachada a ${targets.length} aprendiz(es).`, 'success');
+  if (Session.instNav === 'orders') renderOrders();
+});
+
+// =========================================================================
+// IDENTIDAD CORPORATIVA (LOGO COMPRIMIDO, MISIÓN, VISIÓN Y CATÁLOGO)
+// =========================================================================
+function openCompanyModal(ownerId, openCatalogTab = false) {
+  const wh = ensureWarehouse(ownerId);
+  $id('comp-owner-id').value = ownerId;
+  Session.tempLogoDataUrl = wh.company.logoDataUrl || '';
+  $id('comp-logo-preview').innerHTML = Session.tempLogoDataUrl ? `<img src="${Session.tempLogoDataUrl}" class="w-full h-full object-contain"/>` : '🏢';
+  $id('comp-name').value = wh.company.name || '';
+  $id('comp-sector').value = wh.company.sector || '';
+  $id('comp-mission').value = wh.company.mission || '';
+  $id('comp-vision').value = wh.company.vision || '';
+  renderCatalogModalTable(wh);
+  switchCompanyModalTab(openCatalogTab ? 'catalog' : 'identity');
+  $id('modal-company').classList.remove('hidden');
+}
+
+function switchCompanyModalTab(tab) {
+  const isId = tab === 'identity';
+  $id('form-company').classList.toggle('hidden', !isId);
+  $id('panel-company-catalog').classList.toggle('hidden', isId);
+  $id('comp-tab-identity').className = isId ? 'py-2 rounded-lg bg-[#39a900] text-white' : 'py-2 rounded-lg text-slate-600';
+  $id('comp-tab-catalog').className = !isId ? 'py-2 rounded-lg bg-[#39a900] text-white' : 'py-2 rounded-lg text-slate-600';
+}
+$on('comp-tab-identity', 'click', () => switchCompanyModalTab('identity'));
+$on('comp-tab-catalog', 'click', () => switchCompanyModalTab('catalog'));
+
+$on('comp-logo-file', 'change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
+      const scale = Math.min(236 / img.width, 236 / img.height);
+      const nw = img.width * scale, nh = img.height * scale;
+      ctx.drawImage(img, (256 - nw) / 2, (256 - nh) / 2, nw, nh);
+      Session.tempLogoDataUrl = c.toDataURL('image/jpeg', 0.82);
+      $id('comp-logo-preview').innerHTML = `<img src="${Session.tempLogoDataUrl}" class="w-full h-full object-contain"/>`;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+$on('form-company', 'submit', async e => {
+  e.preventDefault();
+  const ownerId = $id('comp-owner-id').value;
+  const wh = ensureWarehouse(ownerId);
+  wh.company = { name: $id('comp-name').value.trim(), sector: $id('comp-sector').value.trim(), logoDataUrl: Session.tempLogoDataUrl, mission: $id('comp-mission').value.trim(), vision: $id('comp-vision').value.trim() };
+  await saveDocCloud('lms_warehouses', wh.id, wh);
+  showToast('Identidad corporativa guardada.', 'success');
+  if (Session.currentUser?.role === 'apprentice') renderApprenticePortal();
+  if (!$id('view-3d').classList.contains('hidden')) { buildCompanyFacadeSign(wh); updateInspectionCompanyBox(wh); if (typeof window.updateArchitectGuide === 'function') window.updateArchitectGuide(); }
+});
+
+function renderCatalogModalTable(wh) {
+  $id('catalog-table-body').innerHTML = wh.catalog.map((it, idx) => `
+    <tr>
+      <td class="p-2 font-mono font-bold">${it.sku}</td>
+      <td class="p-2">${it.name}</td>
+      <td class="p-2"><span class="inline-block w-4 h-4 rounded border" style="background:${it.color}"></span></td>
+      <td class="p-2 text-right"><button onclick="window.CEDI.removeCatalogItem('${wh.ownerId}',${idx})" class="text-red-600 font-bold">✕</button></td>
+    </tr>`).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">Sin productos.</td></tr>';
+}
+
+$on('form-catalog-item', 'submit', async e => {
+  e.preventDefault();
+  const ownerId = $id('comp-owner-id').value;
+  const wh = ensureWarehouse(ownerId);
+  const newSku = $id('cat-sku').value.trim().toUpperCase();
+  if (wh.catalog.some(p => p.sku === newSku)) return showToast(`El SKU ${newSku} ya existe en tu catálogo.`, 'warn');
+  wh.catalog.push({ sku: $id('cat-sku').value.trim().toUpperCase(), name: $id('cat-name').value.trim(), category: 'Propio', color: $id('cat-color').value });
+  await saveDocCloud('lms_warehouses', wh.id, wh);
+  e.target.reset(); $id('cat-color').value = '#c28546';
+  renderCatalogModalTable(wh);
+  if (Session.currentUser?.role === 'apprentice') renderApprenticePortal();
+  if (!$id('view-3d').classList.contains('hidden')) { updateCargoPanel(); if (typeof window.updateArchitectGuide === 'function') window.updateArchitectGuide(); }
+  showToast('Producto agregado al catálogo.', 'success');
+});
+
+// =========================================================================
+// PORTAL DEL APRENDIZ (SIN PARPADEO EN SLAs)
+
+
+// =========================================================================
+// EXPORTAR INVENTARIO CONSOLIDADO DE UNA BODEGA A CSV
+// =========================================================================
+function exportWarehouseInventoryCSV(ownerId) {
+  if (!ownerId) return;
+  const wh = ensureWarehouse(ownerId);
+  const owner = DB.users.find(u => u.id === ownerId);
+  const summary = {};
+  const items = (Session.activeWarehouseOwnerId === ownerId && !$id('view-3d').classList.contains('hidden'))
+    ? S3D.items
+    : (wh.items || []);
+
+  let totalCapacityBoxes = 0;
+  let totalStoredBoxes = 0;
+
+  items.forEach(it => {
+    const isStorage = it.role === 'pallet' || it.role === 'rack' || it.role === 'picking_rack';
+    if (!isStorage) return;
+    const cap = it.role === 'pallet' ? 12 : Math.max(1, it.pallets || 12) * 12;
+    totalCapacityBoxes += cap;
+    const lines = typeof getCargoLines === 'function'
+      ? getCargoLines(it)
+      : (it.cargo && Array.isArray(it.cargo.lines) ? it.cargo.lines : (it.cargo && it.cargo.sku && it.cargo.qty > 0 ? [{ sku: it.cargo.sku, qty: Number(it.cargo.qty) }] : []));
+    lines.forEach(l => {
+      const q = Number(l.qty) || 0;
+      if (!l.sku || q <= 0) return;
+      totalStoredBoxes += q;
+      if (!summary[l.sku]) {
+        const p = (wh.catalog || []).find(x => x.sku === l.sku);
+        summary[l.sku] = { sku: l.sku, name: p ? p.name : 'Producto sin catálogo', qty: 0, locs: [] };
+      }
+      summary[l.sku].qty += q;
+      summary[l.sku].locs.push(`${it.label} (${q})`);
+    });
+  });
+
+  // Incluir también productos del catálogo en 0 existencias para control de stock
+  (wh.catalog || []).forEach(p => {
+    if (!summary[p.sku]) summary[p.sku] = { sku: p.sku, name: p.name, qty: 0, locs: ['Sin stock en piso/rack'] };
+  });
+
+  let csv = 'Empresa,Aprendiz,SKU,Producto,Cajas_Almacenadas,Ubicaciones,Capacidad_Total_Cajas\n';
+  const emp = (wh.company?.name || 'Bodega CEDI').replace(/"/g, '""');
+  const apr = (owner?.name || 'Aprendiz').replace(/"/g, '""');
+  Object.values(summary).forEach(r => {
+    csv += `"${emp}","${apr}","${r.sku}","${r.name.replace(/"/g, '""')}",${r.qty},"${r.locs.join(' | ').replace(/"/g, '""')}",${totalCapacityBoxes}\n`;
+  });
+  csv += `"${emp}","${apr}","TOTAL","Inventario Consolidado",${totalStoredBoxes},"Ocupación: ${totalCapacityBoxes ? Math.round((totalStoredBoxes / totalCapacityBoxes) * 100) : 0}%",${totalCapacityBoxes}\n`;
+
+  const slug = (wh.company?.name || 'Bodega').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
+  downloadCSV(csv, `Inventario_${slug}_${todayISO()}.csv`);
+  showToast(`Inventario CSV exportado (${totalStoredBoxes} cajas registradas).`, 'success');
+}
