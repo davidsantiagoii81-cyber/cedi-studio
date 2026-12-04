@@ -1,0 +1,202 @@
+rules_version = '2';
+
+// =============================================================================
+// CEDI Studio 5.0 — Reglas de seguridad de Firestore
+// -----------------------------------------------------------------------------
+// Todo permiso se decide AQUÍ, en el servidor. La interfaz solo oculta botones.
+// Identidad: Firebase Authentication (correo + contraseña).
+//   lms_accounts/{authUid} = { userId, role }  vincula la cuenta con su perfil.
+// Super Admin: el correo de CREATOR con email verificado (no un campo editable).
+// Si cambias el correo del creador, cámbialo también en js/00-config.js.
+// =============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /artifacts/{appId}/public/data {
+
+      // ------------------------------------------------------------ utilidades
+      function d(col, id) { return /databases/$(database)/documents/artifacts/$(appId)/public/data/$(col)/$(id); }
+      function signedIn() { return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+      function isCreator() {
+        return signedIn()
+          && request.auth.token.email == 'instructordscm@gmail.com'
+          && request.auth.token.email_verified == true;
+      }
+      function hasAcct() { return signedIn() && exists(d('lms_accounts', request.auth.uid)); }
+      function acct() { return get(d('lms_accounts', request.auth.uid)).data; }
+      function myId() { return acct().userId; }
+      function me() { return get(d('lms_users', myId())).data; }
+      function isInstructor() {
+        return hasAcct() && acct().role == 'instructor'
+          && request.auth.token.email_verified == true
+          && me().approved == true;
+      }
+      function isApprentice() { return hasAcct() && acct().role == 'apprentice'; }
+      function incoming() { return request.resource.data; }
+      function changed() { return incoming().diff(resource.data).affectedKeys(); }
+      function str(v, max) { return v is string && v.size() <= max; }
+      function noPass() { return !('pass' in incoming()); }
+      // Estado DESPUÉS de la escritura en lote (para crear perfil + vínculo a la vez)
+      function acctAfter() { return getAfter(d('lms_accounts', request.auth.uid)).data; }
+      function userAfter(id) { return getAfter(d('lms_users', id)).data; }
+      function instructorOf(userId) { return get(d('lms_users', userId)).data.instructorId; }
+
+      // El código de invitación debe existir y coincidir con ficha, colegio e instructor
+      function validInvite(data) {
+        return data.inviteCode is string
+          && exists(d('lms_invites', data.inviteCode))
+          && get(d('lms_invites', data.inviteCode)).data.fichaId == data.fichaId
+          && get(d('lms_invites', data.inviteCode)).data.schoolId == data.schoolId
+          && get(d('lms_invites', data.inviteCode)).data.instructorId == data.instructorId;
+      }
+
+      // --------------------------------------------- vínculo cuenta ↔ perfil
+      match /lms_accounts/{authUid} {
+        allow get: if (signedIn() && request.auth.uid == authUid) || isCreator()
+          || (isInstructor() && resource.data.role == 'apprentice' && instructorOf(resource.data.userId) == myId());
+        allow list: if isCreator();
+        allow create: if isCreator()
+          // Registro propio: solo con mi propio uid y el mismo rol que el perfil creado en el lote
+          || (signedIn() && request.auth.uid == authUid
+              && incoming().keys().hasOnly(['userId', 'role'])
+              && incoming().userId == authUid
+              && incoming().role in ['instructor', 'apprentice']
+              && userAfter(authUid).role == incoming().role)
+          // Restablecer acceso: el instructor vincula una cuenta nueva a SU aprendiz
+          || (isInstructor() && incoming().keys().hasOnly(['userId', 'role'])
+              && incoming().role == 'apprentice' && instructorOf(incoming().userId) == myId());
+        allow update: if isCreator();
+        allow delete: if isCreator()
+          || (isInstructor() && resource.data.role == 'apprentice' && instructorOf(resource.data.userId) == myId());
+      }
+
+      // ------------------------------------------------------------- perfiles
+      match /lms_users/{userId} {
+        allow get: if isCreator() || (hasAcct() && myId() == userId)
+          || (isInstructor() && resource.data.instructorId == myId());
+        allow list: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+
+        allow create: if isCreator()
+          // Instructor que se registra: queda pendiente de aprobación
+          || (signedIn() && request.auth.uid == userId && noPass()
+              && incoming().id == userId && incoming().authUid == request.auth.uid
+              && incoming().role == 'instructor' && incoming().approved == false && incoming().isSuperAdmin == false
+              && incoming().email == request.auth.token.email
+              && str(incoming().name, 120) && str(incoming().spec, 120)
+              && acctAfter().userId == userId)
+          // Aprendiz que se une con código de ficha (o inscrito por su instructor)
+          || (signedIn() && request.auth.uid == userId && noPass()
+              && incoming().id == userId && incoming().authUid == request.auth.uid
+              && incoming().role == 'apprentice' && validInvite(incoming())
+              && str(incoming().name, 120) && str(incoming().doc, 40)
+              && acctAfter().userId == userId);
+
+        allow update: if isCreator()
+          // Cada quien edita su nombre (y puede borrar su clave antigua), nunca rol, aprobación ni grupo
+          || (hasAcct() && myId() == userId && noPass()
+              && changed().hasOnly(['name', 'spec', 'pass']) && str(incoming().name, 120))
+          // El instructor edita datos básicos de SUS aprendices y les restablece el acceso
+          || (isInstructor() && resource.data.role == 'apprentice'
+              && resource.data.instructorId == myId() && noPass()
+              && changed().hasOnly(['name', 'email', 'authUid', 'pass', 'needsReset']));
+        allow delete: if isCreator()
+          || (isInstructor() && resource.data.role == 'apprentice' && resource.data.instructorId == myId());
+      }
+
+      // ------------------------------------------- búsqueda documento → cuenta
+      // Permite iniciar sesión con el número de documento. Solo lectura puntual (no listar).
+      match /lms_logins/{docNum} {
+        allow get: if true;
+        allow list: if isCreator();
+        allow create: if isCreator()
+          || (signedIn() && incoming().keys().hasOnly(['email', 'userId'])
+              && incoming().email == request.auth.token.email
+              && incoming().userId == acctAfter().userId)
+          || (isInstructor() && incoming().keys().hasOnly(['email', 'userId']) && instructorOf(incoming().userId) == myId());
+        allow update: if isCreator()
+          || (isInstructor() && incoming().keys().hasOnly(['email', 'userId'])
+              && instructorOf(resource.data.userId) == myId() && instructorOf(incoming().userId) == myId());
+        allow delete: if isCreator();
+      }
+
+      // ------------------------------------------------- códigos de invitación
+      match /lms_invites/{code} {
+        allow get: if signedIn();
+        allow list: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+        allow create, update: if isCreator()
+          || (isInstructor() && incoming().keys().hasOnly(['fichaId', 'schoolId', 'instructorId'])
+              && incoming().instructorId == myId()
+              && get(d('lms_fichas', incoming().fichaId)).data.instructorId == myId()
+              && (resource == null || resource.data.instructorId == myId()));
+        allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+      }
+
+      // ------------------------------------------------------ colegios y fichas
+      match /lms_schools/{schoolId} {
+        allow read: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId())
+          || (isApprentice() && me().schoolId == schoolId);
+        allow create: if isCreator() || (isInstructor() && incoming().instructorId == myId() && str(incoming().name, 160));
+        allow update: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId());
+        allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+      }
+
+      match /lms_fichas/{fichaId} {
+        allow read: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId())
+          || (isApprentice() && me().fichaId == fichaId);
+        allow create: if isCreator()
+          || (isInstructor() && incoming().instructorId == myId()
+              && get(d('lms_schools', incoming().schoolId)).data.instructorId == myId());
+        allow update: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId());
+        allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+      }
+
+      // ------------------------------------------------------------- bodegas 3D
+      // id del documento = id del aprendiz dueño
+      match /lms_warehouses/{ownerId} {
+        allow read: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId())
+          || (hasAcct() && myId() == ownerId);
+        allow create: if isCreator()
+          || (signedIn() && acctAfter().userId == ownerId && incoming().ownerId == ownerId
+              && incoming().instructorId == userAfter(ownerId).instructorId)
+          || (isInstructor() && incoming().instructorId == myId() && instructorOf(ownerId) == myId());
+        allow update: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId())
+          // El aprendiz diseña su bodega, pero no toca la nota/observación docente ni los permisos de zonas
+          || (hasAcct() && myId() == ownerId
+              && !changed().hasAny(['teacherObs', 'unlockedZones', 'instructorId', 'ownerId', 'id']));
+        allow delete: if isCreator();
+      }
+
+      // --------------------------------------------------------------- órdenes
+      match /lms_orders/{orderId} {
+        allow read: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId())
+          || (hasAcct() && resource.data.studentId == myId());
+        allow create: if isCreator()
+          || (isInstructor() && incoming().instructorId == myId() && instructorOf(incoming().studentId) == myId());
+        allow update: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId())
+          // El aprendiz solo cierra SU orden pendiente; el servidor hace cumplir el SLA con su propio reloj
+          || (hasAcct() && resource.data.studentId == myId()
+              && resource.data.status == 'pendiente'
+              && changed().hasOnly(['status', 'grade', 'feedback'])
+              && incoming().grade is number && incoming().grade >= 1.0 && incoming().grade <= 5.0
+              && str(incoming().feedback, 300)
+              && ((incoming().status == 'vencida' && request.time.toMillis() > resource.data.deadlineAt && incoming().grade == 1.0)
+                  || (incoming().status == 'completada'
+                      && (request.time.toMillis() <= resource.data.deadlineAt || incoming().grade == 1.0))));
+        allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+      }
+    }
+
+    // Todo lo demás queda cerrado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

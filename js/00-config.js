@@ -12,10 +12,22 @@ const MANUAL_FIREBASE_CONFIG = {
   appId: "1:492324521662:web:94135c362649fa292e00ef"
 };
 
-// Correo exclusivo del Instructor Creador (Super Admin).
-// Únicamente esta cuenta entra con permisos globales de Creador desde el login de Instructor.
+// Correo del Instructor Creador (Super Admin).
+// IMPORTANTE: este valor solo decide qué botones muestra la interfaz.
+// El permiso real lo hacen cumplir las reglas de Firestore (firestore.rules),
+// que exigen este mismo correo Y que esté verificado en Firebase Authentication.
+// Si lo cambias aquí, cámbialo también en firestore.rules.
 const CREATOR_EMAIL = 'instructordscm@gmail.com';
 
-// Código especial obligatorio para registrar nuevas cuentas de Instructor.
-// Solo quien conozca este código puede crear una cuenta de Instructor desde el formulario público.
-const INSTRUCTOR_REG_CODE = 'CEDI-INST-2026';
+// Dominio técnico para las cuentas de aprendices (inician sesión con su documento).
+// No se envían correos a este dominio; solo identifica la cuenta en Firebase Authentication.
+const APPRENTICE_EMAIL_DOMAIN = 'aprendices.cedi-tiol.firebaseapp.com';
+
+// Migración desde la versión anterior (contraseñas guardadas en Firestore).
+// Déjalo en true SOLO mientras migras las cuentas antiguas; luego ponlo en false
+// y publica las reglas de firestore.rules. Ver SEGURIDAD.md.
+const LEGACY_MIGRATION = true;
+
+// Ya no existe "código especial de registro de instructor": era visible para cualquiera
+// en el código fuente. Ahora los instructores nuevos quedan "pendientes" hasta que el
+// Instructor Creador los aprueba en Control Global (lo verifican las reglas del servidor).

@@ -13,99 +13,144 @@ const $on = (id, evt, fn) => {
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'cedi-studio-lms-3d';
 const COLLECTIONS = ['lms_users', 'lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders'];
-const LOCAL_DB_KEY = 'cedi_studio_v5_db';
-const SESSION_KEY = 'cedi_session_uid';
+const MAP_KEY = { lms_users: 'users', lms_schools: 'schools', lms_fichas: 'fichas', lms_warehouses: 'warehouses', lms_orders: 'orders' };
+// Limpieza de la versión anterior, que guardaba TODA la base (con contraseñas) en localStorage
+try { localStorage.removeItem('cedi_studio_v5_db'); localStorage.removeItem('cedi_session_uid'); } catch (e) {}
 
-let FB = {}, db = null, auth = null, fbUser = null, cloudReady = false, uiTimer = null;
-let _resolveCloudUsers = null;
-const cloudUsersReady = new Promise(r => { _resolveCloudUsers = r; });
+let FB = {}, fbApp = null, db = null, auth = null, fbUser = null, cloudReady = false, uiTimer = null, fbConfig = null;
+let _resolveCloud = null;
+const cloudInitDone = new Promise(r => { _resolveCloud = r; });
 const DB = { users: [], schools: [], fichas: [], warehouses: [], orders: [] };
-const Session = { currentUser: null, instNav: 'dashboard', aprPage: 1, aprPageSize: 15, studioMode: 'architect', activeWarehouseOwnerId: null, activeOrderId: null, tempLogoDataUrl: '' };
+const Session = { currentUser: null, account: null, instNav: 'dashboard', aprPage: 1, aprPageSize: 15, studioMode: 'architect', activeWarehouseOwnerId: null, activeOrderId: null, tempLogoDataUrl: '' };
 
 function isCreatorEmail(email) {
   return !!(email && typeof CREATOR_EMAIL === 'string' && email.trim().toLowerCase() === CREATOR_EMAIL.trim().toLowerCase());
 }
+// Solo para la interfaz: el permiso real lo verifica firestore.rules (correo + email_verified)
+function isCreatorSession() { return !!(fbUser && fbUser.emailVerified && isCreatorEmail(fbUser.email)); }
 
-function ensureCreatorAccount() {
-  // Limpia cualquier registro demo/bootstrap residual
-  ['users', 'schools', 'fichas', 'warehouses', 'orders'].forEach(k => {
-    DB[k] = DB[k].filter(x => x && x.id !== 'inst_super_creator' && (!x.id || !String(x.id).includes('_demo_')));
-  });
-  // Únicamente CREATOR_EMAIL recibe rol de Instructor Creador (Super Admin)
-  DB.users.forEach(u => {
-    if (u.role === 'instructor') {
-      u.isSuperAdmin = isCreatorEmail(u.email);
-    }
-  });
-}
-function saveLocal() { try { localStorage.setItem(LOCAL_DB_KEY, JSON.stringify(DB)); } catch (e) {} }
-function loadLocal() {
-  try {
-    const raw = localStorage.getItem(LOCAL_DB_KEY);
-    if (!raw) return;
-    const p = JSON.parse(raw);
-    ['users', 'schools', 'fichas', 'warehouses', 'orders'].forEach(k => {
-      if (Array.isArray(p[k])) {
-        DB[k] = p[k].filter(x => x && x.id !== 'inst_super_creator' && (!x.id || !String(x.id).includes('_demo_')));
-      }
-    });
-  } catch (e) {}
-}
 function updateCloudBadges(ok) {
-  const t = ok ? '☁️ Nube Sincronizada' : '⚡ Modo Local';
+  const t = ok ? '☁️ Nube Segura' : '⛔ Sin conexión';
   ['auth-cloud-badge', 'topbar-cloud-pill', 'apr-cloud-pill'].forEach(id => { const el = $id(id); if (el) el.textContent = t; });
 }
-// JSON.parse(JSON.stringify()) elimina valores undefined, que Firestore rechaza
+
+// Rutas Firestore (se mantiene la estructura existente: artifacts/{appId}/public/data/{colección})
+const colRef = (name, dbi = db) => FB.collection(dbi, 'artifacts', appId, 'public', 'data', name);
+const docRef = (name, id, dbi = db) => FB.doc(dbi, 'artifacts', appId, 'public', 'data', name, id);
+// JSON.parse(JSON.stringify()) elimina valores undefined, que Firestore rechaza. Nunca se guardan contraseñas.
+const cleanDoc = data => { const o = JSON.parse(JSON.stringify(data)); delete o.pass; return o; };
+
 async function saveDocCloud(colName, id, data) {
-  saveLocal();
-  if (!cloudReady || !fbUser || !db) return;
-  try { await FB.setDoc(FB.doc(db, 'artifacts', appId, 'public', 'data', colName, id), JSON.parse(JSON.stringify(data))); } catch (e) { console.warn('Firestore write:', e); }
+  if (!cloudReady || !fbUser || !db) { showToast('Sin conexión con la nube: el cambio no se guardó.', 'error'); return false; }
+  try { await FB.setDoc(docRef(colName, id), cleanDoc(data)); return true; }
+  catch (e) {
+    console.warn('Firestore write:', colName, id, e);
+    showToast(e.code === 'permission-denied' ? 'El servidor rechazó el cambio: no tienes permiso para esta acción.' : 'No se pudo guardar en la nube.', 'error');
+    return false;
+  }
 }
 
 async function initCloudNonBlocking() {
-  let cfg = null;
-  try {
-    if (MANUAL_FIREBASE_CONFIG.apiKey) cfg = MANUAL_FIREBASE_CONFIG;
-    else if (typeof __firebase_config !== 'undefined' && __firebase_config) cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
-  } catch (e) {}
-  if (!cfg || !cfg.apiKey) { updateCloudBadges(false); if (_resolveCloudUsers) _resolveCloudUsers(); return; }
+  fbConfig = (typeof MANUAL_FIREBASE_CONFIG !== 'undefined' && MANUAL_FIREBASE_CONFIG.apiKey) ? MANUAL_FIREBASE_CONFIG : null;
+  if (!fbConfig) { updateCloudBadges(false); showToast('Falta la configuración de Firebase (js/00-config.js).', 'error'); _resolveCloud(); return; }
   try {
     const V = '11.6.1', G = 'https://www.gstatic.com/firebasejs/' + V + '/';
     const [A, Au, Fs] = await Promise.all([import(G + 'firebase-app.js'), import(G + 'firebase-auth.js'), import(G + 'firebase-firestore.js')]);
-    FB = { initializeApp: A.initializeApp, getAuth: Au.getAuth, signInAnonymously: Au.signInAnonymously, signInWithCustomToken: Au.signInWithCustomToken, getFirestore: Fs.getFirestore, collection: Fs.collection, doc: Fs.doc, setDoc: Fs.setDoc, onSnapshot: Fs.onSnapshot };
-    const app = FB.initializeApp(cfg);
-    auth = FB.getAuth(app); db = FB.getFirestore(app);
-    fbUser = (typeof __initial_auth_token !== 'undefined' && __initial_auth_token)
-      ? (await FB.signInWithCustomToken(auth, __initial_auth_token)).user
-      : (await FB.signInAnonymously(auth)).user;
+    FB = {
+      initializeApp: A.initializeApp, deleteApp: A.deleteApp,
+      getAuth: Au.getAuth, initializeAuth: Au.initializeAuth, inMemoryPersistence: Au.inMemoryPersistence, browserSessionPersistence: Au.browserSessionPersistence,
+      setPersistence: Au.setPersistence, onAuthStateChanged: Au.onAuthStateChanged,
+      signInWithEmailAndPassword: Au.signInWithEmailAndPassword, createUserWithEmailAndPassword: Au.createUserWithEmailAndPassword,
+      signInAnonymously: Au.signInAnonymously, signOut: Au.signOut, sendEmailVerification: Au.sendEmailVerification,
+      sendPasswordResetEmail: Au.sendPasswordResetEmail, updatePassword: Au.updatePassword, reauthenticateWithCredential: Au.reauthenticateWithCredential,
+      EmailAuthProvider: Au.EmailAuthProvider, connectAuthEmulator: Au.connectAuthEmulator,
+      getFirestore: Fs.getFirestore, connectFirestoreEmulator: Fs.connectFirestoreEmulator, collection: Fs.collection, doc: Fs.doc,
+      setDoc: Fs.setDoc, getDoc: Fs.getDoc, getDocs: Fs.getDocs, updateDoc: Fs.updateDoc, deleteDoc: Fs.deleteDoc, onSnapshot: Fs.onSnapshot,
+      query: Fs.query, where: Fs.where, writeBatch: Fs.writeBatch, deleteField: Fs.deleteField
+    };
+    fbApp = FB.initializeApp(fbConfig);
+    auth = FB.getAuth(fbApp); db = FB.getFirestore(fbApp);
+    useEmulatorsIfLocal(auth, db);
+    // La sesión vive solo mientras la pestaña esté abierta (no queda un token permanente en el navegador)
+    await FB.setPersistence(auth, FB.browserSessionPersistence);
     cloudReady = true; updateCloudBadges(true);
-    const mapKey = { lms_users: 'users', lms_schools: 'schools', lms_fichas: 'fichas', lms_warehouses: 'warehouses', lms_orders: 'orders' };
-    COLLECTIONS.forEach(colName => {
-      FB.onSnapshot(FB.collection(db, 'artifacts', appId, 'public', 'data', colName), snap => {
-        const key = mapKey[colName];
-        const cloudItems = []; snap.forEach(d => cloudItems.push(d.data()));
-        DB[key] = cloudItems;
-        if (colName === 'lms_users') {
-          ensureCreatorAccount();
-          if (_resolveCloudUsers) { _resolveCloudUsers(); _resolveCloudUsers = null; }
-        }
-        saveLocal();
-        clearTimeout(uiTimer);
-        uiTimer = setTimeout(() => {
-          if (!Session.currentUser) restoreSessionIfSaved();
-          else if (Session.currentUser.role === 'instructor' && !$id('view-instructor').classList.contains('hidden')) renderActiveInstructorView();
-          else if (Session.currentUser.role === 'apprentice' && !$id('view-apprentice').classList.contains('hidden')) renderApprenticePortal();
-        }, 200);
-      }, err => {
-        console.warn('onSnapshot:', colName, err);
-        if (colName === 'lms_users' && _resolveCloudUsers) { _resolveCloudUsers(); _resolveCloudUsers = null; }
-      });
-    });
+    FB.onAuthStateChanged(auth, user => { fbUser = user; onAuthChanged(user); });
   } catch (e) {
-    console.warn('Cloud init fallback:', e);
+    console.warn('Cloud init:', e);
     cloudReady = false; updateCloudBadges(false);
-    if (_resolveCloudUsers) { _resolveCloudUsers(); _resolveCloudUsers = null; }
+    showToast('No se pudo conectar con Firebase. Revisa tu conexión a internet.', 'error');
   }
+  _resolveCloud();
+}
+
+// Pruebas locales: http://localhost/...?emulator=1 usa los emuladores de Firebase (nunca en producción)
+function useEmulatorsIfLocal(a, d) {
+  const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+  if (!local || !new URLSearchParams(location.search).has('emulator')) return false;
+  FB.connectAuthEmulator(a, 'http://127.0.0.1:9099', { disableWarnings: true });
+  FB.connectFirestoreEmulator(d, '127.0.0.1', 8080);
+  return true;
+}
+
+// App secundaria para crear cuentas de aprendices sin cerrar la sesión del instructor
+async function withProvisioningApp(fn) {
+  const name = 'provision-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const app2 = FB.initializeApp(fbConfig, name);
+  const auth2 = FB.initializeAuth(app2, { persistence: FB.inMemoryPersistence });
+  const db2 = FB.getFirestore(app2);
+  useEmulatorsIfLocal(auth2, db2);
+  try { return await fn(auth2, db2); }
+  finally { try { await FB.signOut(auth2); } catch (e) {} try { await FB.deleteApp(app2); } catch (e) {} }
+}
+
+// ---- Suscripciones según el rol (consultas que coinciden con firestore.rules) ----
+let _unsubs = [];
+const _parts = {};
+function stopListeners() { _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders'].forEach(k => { DB[k] = []; }); }
+function setPart(key, part, items) {
+  _parts[key] = _parts[key] || {};
+  _parts[key][part] = items;
+  const byId = {};
+  Object.values(_parts[key]).forEach(list => list.forEach(x => { if (x && x.id) byId[x.id] = x; }));
+  DB[key] = Object.values(byId);
+  clearTimeout(uiTimer);
+  uiTimer = setTimeout(refreshActiveView, 150);
+}
+function listenQuery(colName, part, constraints) {
+  const key = MAP_KEY[colName];
+  const q = constraints && constraints.length ? FB.query(colRef(colName), ...constraints) : colRef(colName);
+  _unsubs.push(FB.onSnapshot(q, snap => { const items = []; snap.forEach(d => items.push({ ...d.data(), id: d.data().id || d.id })); setPart(key, part, items); },
+    err => console.warn('onSnapshot', colName, part, err.code || err)));
+}
+function listenDoc(colName, part, id) {
+  const key = MAP_KEY[colName];
+  _unsubs.push(FB.onSnapshot(docRef(colName, id), d => setPart(key, part, d.exists() ? [{ ...d.data(), id: d.data().id || d.id }] : []),
+    err => console.warn('onSnapshot', colName, part, err.code || err)));
+}
+function startListenersForRole(user) {
+  stopListeners();
+  const me = user.id;
+  if (isCreatorSession()) {
+    COLLECTIONS.forEach(c => listenQuery(c, 'all', []));
+  } else if (user.role === 'instructor') {
+    listenDoc('lms_users', 'me', me);
+    listenQuery('lms_users', 'mine', [FB.where('instructorId', '==', me)]);
+    ['lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders'].forEach(c => listenQuery(c, 'mine', [FB.where('instructorId', '==', me)]));
+  } else {
+    listenDoc('lms_users', 'me', me);
+    listenDoc('lms_warehouses', 'me', me);
+    if (user.schoolId) listenDoc('lms_schools', 'me', user.schoolId);
+    if (user.fichaId) listenDoc('lms_fichas', 'me', user.fichaId);
+    listenQuery('lms_orders', 'mine', [FB.where('studentId', '==', me)]);
+  }
+}
+function refreshActiveView() {
+  const u = Session.currentUser;
+  if (!u) return;
+  const fresh = DB.users.find(x => x.id === u.id);
+  if (fresh) Session.currentUser = fresh;
+  if (u.role === 'instructor' && !$id('view-instructor').classList.contains('hidden')) renderActiveInstructorView();
+  else if (u.role === 'apprentice' && !$id('view-apprentice').classList.contains('hidden')) renderApprenticePortal();
 }
 
 // Utilidades & Presets

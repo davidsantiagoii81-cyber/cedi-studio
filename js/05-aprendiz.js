@@ -40,7 +40,7 @@ function renderApprenticePortal() {
       <div class="flex items-center gap-3 shrink-0">
         ${o.status === 'pendiente'
           ? `<div class="text-right"><div class="text-[10px] text-slate-500 uppercase">Tiempo SLA</div><div data-sla-deadline="${o.deadlineAt}" class="font-mono text-sm font-extrabold text-amber-600">--:--</div></div>
-             <button onclick="window.CEDI.startOrderSim('${o.id}')" class="px-4 py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">▶ Ejecutar en 3D</button>`
+             <button data-act="startOrderSim" data-a1="${esc(o.id)}" class="px-4 py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">▶ Ejecutar en 3D</button>`
           : `<div class="text-right"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${o.status === 'completada' ? 'bg-[#e7f7e1] text-[#144d14]' : 'bg-red-100 text-red-800'}">${esc(o.status)}</span><div class="font-mono font-extrabold text-base mt-0.5">${(o.grade || 1.0).toFixed(1)}/5.0</div></div>`}
       </div>
     </div>`;

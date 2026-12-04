@@ -709,7 +709,6 @@ window.CEDI = {
     const st = DB.users.find(u => u.id === studentId); if (!st) return;
     $id('edit-st-id').value = st.id;
     $id('edit-st-info').textContent = `${st.name} • Documento: ${st.doc}`;
-    $id('edit-st-pass').value = st.pass;
     $id('modal-student-pass').classList.remove('hidden');
   },
   openMasterInstModal: instId => {
@@ -718,7 +717,9 @@ window.CEDI = {
     $id('m-inst-name').value = inst ? inst.name : '';
     $id('m-inst-spec').value = inst ? inst.spec : 'INTEGRACIÓN DE OPERACIONES LOGÍSTICAS';
     $id('m-inst-email').value = inst ? inst.email : '';
-    $id('m-inst-pass').value = inst ? inst.pass : '';
+    $id('m-inst-email').readOnly = !!inst; // el correo es la identidad en Firebase Authentication
+    $id('m-inst-approved').checked = inst ? !!inst.approved || isCreatorEmail(inst.email) : true;
+    $id('btn-m-inst-reset').classList.toggle('hidden', !inst);
     $id('modal-master-inst').classList.remove('hidden');
   },
   setAttendance: async (fichaId, studentId, status) => {
@@ -763,11 +764,22 @@ window.CEDI = {
   }
 };
 
+// Delegación de clics: reemplaza los onclick="..." en línea (permite una CSP estricta sin 'unsafe-inline')
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = window.CEDI[el.dataset.act];
+  if (typeof fn !== 'function') return;
+  const args = [];
+  for (let i = 1; el.dataset['a' + i] !== undefined; i++) {
+    const v = el.dataset['a' + i];
+    args.push(v === 'true' ? true : v === 'false' ? false : v);
+  }
+  fn(...args);
+});
+
 setInterval(() => {
   if (Session.currentUser?.role === 'apprentice' && !$id('view-apprentice').classList.contains('hidden')) updateLiveSLATimers();
 }, 1000);
 
-loadLocal();
-ensureCreatorAccount();
-restoreSessionIfSaved();
 initCloudNonBlocking();

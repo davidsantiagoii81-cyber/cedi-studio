@@ -87,7 +87,7 @@ function renderDashboard() {
         </div>
         <div class="flex items-center gap-2">
           <span class="px-3 py-1 rounded-full bg-[#e7f7e1] text-[#144d14] text-xs font-bold">👥 ${count} estudiantes</span>
-          <button onclick="window.CEDI.viewFichaStudents('${f.id}')" class="px-3.5 py-1.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold">👁 Ver detalle</button>
+          <button data-act="viewFichaStudents" data-a1="${esc(f.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold">👁 Ver detalle</button>
         </div>
       </div>`;
   }).join('');
@@ -118,7 +118,7 @@ function renderGroups() {
                 <div class="text-xs text-slate-600">Aprendices: <strong>${cnt}</strong></div>
                 <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-[#bce4b0]">
                   <span class="font-mono font-extrabold text-xs text-[#1b5e20]">${esc(f.inviteCode)}</span>
-                  <button onclick="window.CEDI.copyCode('${f.inviteCode}')" class="text-[11px] font-bold text-[#39a900] hover:underline">Copiar Código</button>
+                  <button data-act="copyCode" data-a1="${esc(f.inviteCode)}" class="text-[11px] font-bold text-[#39a900] hover:underline">Copiar Código</button>
                 </div>
               </div>`;
           }).join('') || '<div class="text-xs text-slate-400">Sin fichas aún.</div>'}
@@ -163,16 +163,16 @@ function renderApprentices() {
     const stats = getStudentStats(st.id);
     return `
       <tr class="hover:bg-slate-50">
-        <td class="p-3"><div class="font-bold text-slate-900">${esc(st.name)}</div><div class="font-mono text-[10px] text-slate-500">CC: ${esc(st.doc)}</div></td>
+        <td class="p-3"><div class="font-bold text-slate-900">${esc(st.name)}</div><div class="font-mono text-[10px] text-slate-500">CC: ${esc(st.doc)}${st.needsReset ? ' <span class="px-1.5 rounded bg-red-100 text-red-700 font-bold" title="Su cuenta antigua no se pudo migrar: usa 🔑 Acceso">restablecer acceso</span>' : ''}</div></td>
         <td class="p-3"><div class="text-slate-700 truncate max-w-[160px]">${sc ? esc(sc.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20] font-bold">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
         <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${esc(stats.wh.company.name)}</div><div class="text-[10px] font-mono text-[#39a900]">${stats.wh.catalog.length} SKUs</div></td>
         <td class="p-3 font-mono font-bold text-slate-800">${stats.layoutGrade.toFixed(1)}</td>
         <td class="p-3 font-mono"><span class="text-emerald-700 font-bold">${stats.completedCount}</span>/<span class="text-amber-600 font-bold">${stats.pendingCount}</span>/<span class="text-red-600 font-bold">${stats.overdueCount}</span></td>
         <td class="p-3 font-mono font-extrabold ${stats.passed ? 'text-[#1b5e20]' : 'text-red-600'}">${stats.finalAvg.toFixed(1)}</td>
         <td class="p-3 text-right whitespace-nowrap space-x-1">
-          <button onclick="window.CEDI.inspectWarehouse('${st.id}')" class="px-2 py-1 rounded-lg bg-[#e7f7e1] hover:bg-[#39a900] text-[#144d14] hover:text-white font-bold">🏗️ 3D</button>
-          <button onclick="window.CEDI.openStudentPassModal('${st.id}')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">🔑 Clave</button>
-          <button onclick="window.CEDI.openOrderForStudent('${st.id}')" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-400 text-amber-900 font-bold">📦 Orden</button>
+          <button data-act="inspectWarehouse" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-[#e7f7e1] hover:bg-[#39a900] text-[#144d14] hover:text-white font-bold">🏗️ 3D</button>
+          <button data-act="openStudentPassModal" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" title="Restablecer acceso del aprendiz">🔑 Acceso</button>
+          <button data-act="openOrderForStudent" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-400 text-amber-900 font-bold">📦 Orden</button>
         </td>
       </tr>`;
   }).join('');
@@ -214,7 +214,7 @@ function renderOrders() {
         <td class="p-3"><div class="font-mono font-semibold">${getOrderItemsSummary(o)}</div>${o.hasDamage ? '<span class="text-[10px] text-red-600 font-bold">⚠️ Con Avería QC</span>' : ''}</td>
         <td class="p-3 font-mono">${o.status === 'pendiente' ? `${minL} min` : 'Cerrada'}</td>
         <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span> ${typeof o.grade === 'number' ? `<strong class="font-mono ml-1">${o.grade.toFixed(1)}</strong>` : ''}</td>
-        <td class="p-3 text-right">${o.status === 'vencida' ? `<button onclick="window.CEDI.extendOrder('${o.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">Prórroga +2h</button>` : '--'}</td>
+        <td class="p-3 text-right">${o.status === 'vencida' ? `<button data-act="extendOrder" data-a1="${esc(o.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">Prórroga +2h</button>` : '--'}</td>
       </tr>`;
   }).join('');
 }
@@ -249,9 +249,9 @@ function renderMaster() {
       <tr>
         <td class="p-3 font-bold text-slate-900">${esc(i.name)}</td>
         <td class="p-3 font-mono text-slate-600">${esc(i.email)}</td>
-        <td class="p-3">${i.isSuperAdmin ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">👑 Creador</span>' : 'Instructor'}</td>
+        <td class="p-3">${isCreatorEmail(i.email) ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">👑 Creador</span>' : i.approved ? 'Instructor ✔' : '<span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">⏳ Pendiente</span>'}${i.pass && !i.authUid ? ' <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold" title="Aún usa el sistema antiguo">sin migrar</span>' : ''}</td>
         <td class="p-3 text-center font-mono font-bold">${colC} / ${ficC} / ${aprC}</td>
-        <td class="p-3 text-right"><button onclick="window.CEDI.openMasterInstModal('${i.id}')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold">✏️ Editar / Clave</button></td>
+        <td class="p-3 text-right"><button data-act="openMasterInstModal" data-a1="${esc(i.id)}" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold">✏️ Editar / Aprobar</button></td>
       </tr>`;
   }).join('');
   $id('master-reassign-school').innerHTML = DB.schools.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');

@@ -29,11 +29,33 @@ $on('btn-open-new-ficha', 'click', () => {
 $on('form-new-ficha', 'submit', async e => {
   e.preventDefault();
   const sc = DB.schools.find(s => s.id === $id('inp-ficha-school').value);
-  const fc = { id: uid('fic'), instructorId: sc.instructorId, schoolId: sc.id, code: $id('inp-ficha-code').value.trim(), shift: $id('inp-ficha-shift').value, inviteCode: 'CEDI-' + Math.random().toString(36).slice(2, 6).toUpperCase(), attendance: {} };
+  const fc = { id: uid('fic'), instructorId: sc.instructorId, schoolId: sc.id, code: $id('inp-ficha-code').value.trim(), shift: $id('inp-ficha-shift').value, inviteCode: newInviteCode(), attendance: {} };
+  if (!(await saveDocCloud('lms_fichas', fc.id, fc))) return;
+  await saveDocCloud('lms_invites', fc.inviteCode, inviteFor(fc));
   DB.fichas.push(fc);
-  await saveDocCloud('lms_fichas', fc.id, fc);
   closeModals(); e.target.reset(); renderGroups(); showToast(`Ficha ${fc.code} creada (${fc.inviteCode}).`, 'success');
 });
+
+// Código de invitación aleatorio (8 caracteres, generador criptográfico)
+function newInviteCode() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8));
+  return 'CEDI-' + Array.from(r, x => abc[x % abc.length]).join('');
+}
+const inviteFor = f => ({ fichaId: f.id, schoolId: f.schoolId, instructorId: f.instructorId });
+
+// Inscribe un aprendiz desde el panel del instructor: crea su cuenta en Firebase Authentication
+// (en una app secundaria, sin cerrar tu sesión) con la clave inicial = número de documento.
+async function enrollApprentice(fc, name, docNum, email) {
+  const d = normDoc(docNum);
+  if (d.length < 6) throw { code: 'weak-password', message: `Documento ${docNum}: mínimo 6 caracteres (es la clave inicial).` };
+  return withProvisioningApp(async (auth2, db2) => {
+    const em = apprenticeEmail(d);
+    const cred = await FB.createUserWithEmailAndPassword(auth2, em, d);
+    const res = await createApprenticeProfile(db2, cred.user.uid, em, { name, doc: d, email }, inviteFor(fc), fc.inviteCode, DB.warehouses.length);
+    DB.users.push(res.st); DB.warehouses.push(res.wh);
+    return res;
+  });
+}
 
 // Invitar aprendices
 $on('btn-open-invite-modal', () => {
@@ -57,45 +79,51 @@ document.querySelectorAll('.inv-tab-btn').forEach(b => b.addEventListener('click
 $on('inv-panel-single', 'submit', async e => {
   e.preventDefault();
   const fc = DB.fichas.find(f => f.id === $id('inv-ficha-select').value);
-  const docNum = $id('inv-s-doc').value.trim();
-  if (DB.users.some(u => u.role === 'apprentice' && u.doc === docNum)) return showToast('Documento ya registrado.', 'warn');
-  const st = { id: uid('apr'), role: 'apprentice', name: $id('inv-s-name').value.trim(), doc: docNum, email: $id('inv-s-email').value.trim(), pass: docNum, instructorId: fc.instructorId, schoolId: fc.schoolId, fichaId: fc.id };
-  const wh = createDefaultWarehouseData(st.id, 3.8, DB.warehouses.length);
-  DB.users.push(st); DB.warehouses.push(wh);
-  await Promise.all([saveDocCloud('lms_users', st.id, st), saveDocCloud('lms_warehouses', wh.id, wh)]);
-  closeModals(); e.target.reset(); renderApprentices(); showToast('Aprendiz inscrito (clave = documento).', 'success');
+  try {
+    await enrollApprentice(fc, $id('inv-s-name').value.trim(), $id('inv-s-doc').value, $id('inv-s-email').value.trim());
+    closeModals(); e.target.reset(); renderApprentices(); showToast('Aprendiz inscrito (clave inicial = documento).', 'success');
+  } catch (err) { showToast(err.message && !err.code?.startsWith('auth/') ? err.message : authErrorEs(err), 'error'); }
 });
 
 $on('inv-panel-bulk', 'submit', async e => {
   e.preventDefault();
   const fc = DB.fichas.find(f => f.id === $id('inv-ficha-select').value);
   const lines = $id('inv-bulk-text').value.split('\n').map(l => l.trim()).filter(Boolean);
-  let ok = 0;
+  let ok = 0; const fails = [];
+  showToast(`Inscribiendo ${lines.length} aprendices...`, 'info');
   for (const ln of lines) {
     const [name, docNum, email] = ln.split(',').map(p => (p || '').trim());
-    if (!name || !docNum || DB.users.some(u => u.role === 'apprentice' && u.doc === docNum)) continue;
-    const st = { id: uid('apr'), role: 'apprentice', name, doc: docNum, email: email || '', pass: docNum, instructorId: fc.instructorId, schoolId: fc.schoolId, fichaId: fc.id };
-    const wh = createDefaultWarehouseData(st.id, 3.8, DB.warehouses.length);
-    DB.users.push(st); DB.warehouses.push(wh);
-    saveDocCloud('lms_users', st.id, st); saveDocCloud('lms_warehouses', wh.id, wh);
-    ok++;
+    if (!name || !docNum) { fails.push(ln); continue; }
+    try { await enrollApprentice(fc, name, docNum, email || ''); ok++; }
+    catch (err) { fails.push(`${docNum}: ${err.code === 'auth/email-already-in-use' ? 'ya registrado' : (err.message || err.code)}`); }
   }
-  closeModals(); e.target.reset(); renderApprentices(); showToast(`${ok} aprendices importados.`, 'success');
+  closeModals(); e.target.reset(); renderApprentices();
+  showToast(`${ok} aprendices importados.${fails.length ? ' Fallaron ' + fails.length + ' (ver consola).' : ''}`, fails.length ? 'warn' : 'success');
+  if (fails.length) console.warn('Importación - no inscritos:', fails);
 });
 
-// Cambiar clave de aprendiz
-$on('btn-reset-pass-doc', 'click', () => {
-  const st = DB.users.find(u => u.id === $id('edit-st-id').value);
-  if (st) $id('edit-st-pass').value = st.doc;
-});
+// Restablecer acceso de un aprendiz (olvidó su clave). Sin servidor propio no se puede cambiar
+// la clave de otra cuenta, así que se crea una cuenta nueva con clave = documento y se vincula
+// al mismo perfil; la cuenta anterior queda sin acceso (las reglas exigen el vínculo en lms_accounts).
 $on('form-edit-student', 'submit', async e => {
   e.preventDefault();
   const st = DB.users.find(u => u.id === $id('edit-st-id').value);
   if (!st) return;
-  st.pass = $id('edit-st-pass').value.trim();
-  await saveDocCloud('lms_users', st.id, st);
-  closeModals();
-  showToast(`Contraseña actualizada para ${st.name}.`, 'success');
+  const d = normDoc(st.doc);
+  if (d.length < 6) return showToast('El documento debe tener al menos 6 caracteres para usarse como clave.', 'warn');
+  try {
+    const em = apprenticeEmail(d, Date.now().toString(36));
+    const newUid = await withProvisioningApp(async auth2 => (await FB.createUserWithEmailAndPassword(auth2, em, d)).user.uid);
+    const b = FB.writeBatch(db);
+    b.set(docRef('lms_accounts', newUid), { userId: st.id, role: 'apprentice' });
+    if (st.authUid) b.delete(docRef('lms_accounts', st.authUid));
+    b.update(docRef('lms_users', st.id), { authUid: newUid, needsReset: FB.deleteField() });
+    b.set(docRef('lms_logins', d), { email: em, userId: st.id });
+    await b.commit();
+    st.authUid = newUid;
+    closeModals();
+    showToast(`Acceso restablecido: ${st.name} entra con su documento como clave.`, 'success');
+  } catch (err) { showToast(authErrorEs(err), 'error'); }
 });
 
 // Control Global Super Admin
@@ -103,22 +131,37 @@ $on('btn-master-new-inst', () => window.CEDI.openMasterInstModal(null));
 $on('form-master-inst', 'submit', async e => {
   e.preventDefault();
   const id = $id('m-inst-id').value;
+  const name = $id('m-inst-name').value.trim().toUpperCase(), spec = $id('m-inst-spec').value.trim().toUpperCase();
+  const approved = $id('m-inst-approved').checked;
   if (id) {
     const inst = DB.users.find(u => u.id === id);
-    if (inst) {
-      inst.name = $id('m-inst-name').value.trim().toUpperCase();
-      inst.spec = $id('m-inst-spec').value.trim().toUpperCase();
-      inst.email = $id('m-inst-email').value.trim().toLowerCase();
-      inst.pass = $id('m-inst-pass').value.trim();
-      inst.isSuperAdmin = isCreatorEmail(inst.email);
-      await saveDocCloud('lms_users', inst.id, inst);
-    }
+    if (inst) { Object.assign(inst, { name, spec, approved }); await saveDocCloud('lms_users', inst.id, inst); }
   } else {
-    const inst = { id: uid('inst'), role: 'instructor', name: $id('m-inst-name').value.trim().toUpperCase(), spec: $id('m-inst-spec').value.trim().toUpperCase(), email: $id('m-inst-email').value.trim().toLowerCase(), pass: $id('m-inst-pass').value.trim(), isSuperAdmin: isCreatorEmail($id('m-inst-email').value.trim().toLowerCase()) };
-    DB.users.push(inst);
-    await saveDocCloud('lms_users', inst.id, inst);
+    // Instructor nuevo: se crea su cuenta y se le envía un correo para que defina su propia contraseña
+    const email = $id('m-inst-email').value.trim().toLowerCase();
+    try {
+      const tmp = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => b.toString(16).padStart(2, '0')).join('');
+      const newUid = await withProvisioningApp(async (auth2, db2) => {
+        const cred = await FB.createUserWithEmailAndPassword(auth2, email, tmp);
+        const b = FB.writeBatch(db2);
+        b.set(docRef('lms_users', cred.user.uid, db2), { id: cred.user.uid, authUid: cred.user.uid, role: 'instructor', approved: false, isSuperAdmin: false, name, spec, email });
+        b.set(docRef('lms_accounts', cred.user.uid, db2), { userId: cred.user.uid, role: 'instructor' });
+        await b.commit();
+        try { await FB.sendEmailVerification(cred.user); } catch (x) {}
+        return cred.user.uid;
+      });
+      if (approved) await FB.updateDoc(docRef('lms_users', newUid), { approved: true });
+      await FB.sendPasswordResetEmail(auth, email);
+      showToast('Instructor creado. Le llegarán correos para verificar su cuenta y crear su contraseña.', 'success');
+    } catch (err) { return showToast(authErrorEs(err), 'error'); }
   }
   closeModals(); renderMaster(); showToast('Instructor actualizado.', 'success');
+});
+$on('btn-m-inst-reset', 'click', async () => {
+  const email = $id('m-inst-email').value.trim().toLowerCase();
+  if (!email) return;
+  try { await FB.sendPasswordResetEmail(auth, email); showToast(`Correo de restablecimiento enviado a ${email}.`, 'success'); }
+  catch (err) { showToast(authErrorEs(err), 'error'); }
 });
 
 $on('btn-master-reassign-school', async () => {
@@ -128,7 +171,8 @@ $on('btn-master-reassign-school', async () => {
   sc.instructorId = newInstId;
   await saveDocCloud('lms_schools', sc.id, sc);
   DB.fichas.filter(f => f.schoolId === sc.id).forEach(f => { f.instructorId = newInstId; saveDocCloud('lms_fichas', f.id, f); });
-  DB.users.filter(u => u.role === 'apprentice' && u.schoolId === sc.id).forEach(u => { u.instructorId = newInstId; saveDocCloud('lms_users', u.id, u); });
+  DB.fichas.filter(f => f.schoolId === sc.id && f.inviteCode).forEach(f => saveDocCloud('lms_invites', f.inviteCode, inviteFor(f)));
+  DB.users.filter(u => u.role === 'apprentice' && u.schoolId === sc.id).forEach(u => transferApprentice(u, newInstId));
   renderMaster(); showToast('Colegio, fichas y aprendices transferidos.', 'success');
 });
 
@@ -138,8 +182,54 @@ $on('btn-master-reassign-ficha', async () => {
   if (!fc || !newInstId) return;
   fc.instructorId = newInstId;
   await saveDocCloud('lms_fichas', fc.id, fc);
-  DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fc.id).forEach(u => { u.instructorId = newInstId; saveDocCloud('lms_users', u.id, u); });
+  if (fc.inviteCode) saveDocCloud('lms_invites', fc.inviteCode, inviteFor(fc));
+  DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fc.id).forEach(u => transferApprentice(u, newInstId));
   renderMaster(); showToast('Ficha y aprendices transferidos.', 'success');
+});
+// Mueve al aprendiz y sus datos (bodega y órdenes) al nuevo instructor: las reglas usan instructorId
+function transferApprentice(u, newInstId) {
+  u.instructorId = newInstId; saveDocCloud('lms_users', u.id, u);
+  DB.warehouses.filter(w => w.ownerId === u.id).forEach(w => { w.instructorId = newInstId; saveDocCloud('lms_warehouses', w.id, w); });
+  DB.orders.filter(o => o.studentId === u.id).forEach(o => { o.instructorId = newInstId; saveDocCloud('lms_orders', o.id, o); });
+}
+
+// Migración masiva (Instructor Creador): crea en Firebase Authentication las cuentas que aún
+// tienen la contraseña guardada en Firestore, con esa misma contraseña, y luego la borra.
+$on('btn-master-migrate', async () => {
+  if (!isSuperAdmin()) return;
+  if (!confirm('¿Migrar todas las cuentas antiguas a Firebase Authentication? Cada usuario conservará su contraseña actual.')) return;
+  const report = { ok: 0, skip: [] };
+  for (const u of DB.users.filter(x => x.pass && !x.authUid)) {
+    try {
+      if (String(u.pass).length < 6) throw { code: 'clave-corta' };
+      const email = u.role === 'instructor' ? String(u.email || '').toLowerCase() : apprenticeEmail(u.doc);
+      if (u.role === 'apprentice' && normDoc(u.doc).length === 0) throw { code: 'sin-documento' };
+      const newUid = await withProvisioningApp(async auth2 => {
+        const cred = await FB.createUserWithEmailAndPassword(auth2, email, u.pass);
+        if (u.role === 'instructor') { try { await FB.sendEmailVerification(cred.user); } catch (x) {} }
+        return cred.user.uid;
+      });
+      const b = FB.writeBatch(db);
+      b.set(docRef('lms_accounts', newUid), { userId: u.id, role: u.role });
+      b.update(docRef('lms_users', u.id), { authUid: newUid, pass: FB.deleteField(), ...(u.role === 'instructor' ? { approved: true } : {}) });
+      if (u.role === 'apprentice') b.set(docRef('lms_logins', normDoc(u.doc)), { email, userId: u.id });
+      await b.commit();
+      report.ok++;
+    } catch (err) {
+      report.skip.push(`${u.name} (${u.role}): ${err.code || err.message}`);
+      // Aunque no se pueda migrar, la contraseña en texto plano se elimina; se recupera con "Restablecer acceso"
+      try { await FB.updateDoc(docRef('lms_users', u.id), { pass: FB.deleteField(), needsReset: true }); } catch (x) {}
+    }
+  }
+  // Invitaciones y bodegas: datos que ahora exigen las reglas
+  for (const f of DB.fichas) if (f.inviteCode) await saveDocCloud('lms_invites', f.inviteCode, inviteFor(f));
+  for (const w of DB.warehouses) {
+    const owner = DB.users.find(x => x.id === w.ownerId);
+    if (owner && owner.instructorId && w.instructorId !== owner.instructorId) { w.instructorId = owner.instructorId; await saveDocCloud('lms_warehouses', w.id, w); }
+  }
+  console.warn('Migración - cuentas no migradas:', report.skip);
+  alert(`Migración terminada.\n✔ Cuentas migradas: ${report.ok}\n✖ No migradas: ${report.skip.length}${report.skip.length ? '\n\n' + report.skip.slice(0, 15).join('\n') + '\n\nLos aprendices no migrados se recuperan con "🔑 Restablecer acceso".' : ''}`);
+  renderMaster();
 });
 
 // Despachar órdenes (adaptadas al catálogo propio de cada bodega)
@@ -314,7 +404,7 @@ function renderCatalogModalTable(wh) {
       <td class="p-2 font-mono font-bold">${esc(it.sku)}</td>
       <td class="p-2">${esc(it.name)}</td>
       <td class="p-2"><span class="inline-block w-4 h-4 rounded border" style="background:${esc(it.color)}"></span></td>
-      <td class="p-2 text-right"><button onclick="window.CEDI.removeCatalogItem('${wh.ownerId}',${idx})" class="text-red-600 font-bold">✕</button></td>
+      <td class="p-2 text-right"><button data-act="removeCatalogItem" data-a1="${esc(wh.ownerId)}" data-a2="${esc(idx)}" class="text-red-600 font-bold">✕</button></td>
     </tr>`).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">Sin productos.</td></tr>';
 }
 

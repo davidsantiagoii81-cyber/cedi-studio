@@ -3,14 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Content-Security-Policy: solo se ejecuta JavaScript de este sitio y de los CDN listados (bloquea scripts inyectados por XSS) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com http://127.0.0.1:9099 http://127.0.0.1:8080; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>CEDI Studio 5.0 | Plataforma de Formación Logística</title>
-  <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body class="h-screen w-screen overflow-hidden flex flex-col bg-[#f3f6f4] text-slate-800">
@@ -49,6 +52,7 @@
       <!-- Derecha Formularios -->
       <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 lg:p-8 shadow-xl flex flex-col justify-between">
         <div>
+          <div id="auth-notice" class="hidden"></div>
           <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mb-5">
             <button id="auth-role-instructor" class="py-2.5 rounded-lg text-xs font-bold bg-[#39a900] text-white shadow transition">🎓 Soy Instructor</button>
             <button id="auth-role-apprentice" class="py-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">👷 Soy Aprendiz</button>
@@ -72,8 +76,9 @@
               <input type="password" id="inst-login-pass" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
             </div>
             <button type="submit" class="w-full py-3 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-bold text-sm shadow transition">Ingresar al Panel Instructor</button>
+            <button type="button" id="btn-inst-forgot" class="w-full text-[11px] font-bold text-[#1b5e20] hover:underline">¿Olvidaste tu contraseña?</button>
           </form>
-          <!-- Registro Instructor (requiere código especial) -->
+          <!-- Registro Instructor (queda pendiente hasta que el Instructor Creador lo apruebe) -->
           <form id="form-inst-register" class="hidden space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input type="text" id="inst-reg-name" required placeholder="Nombre Completo" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
@@ -81,13 +86,13 @@
             </div>
             <input type="email" id="inst-reg-email" required placeholder="Correo Electrónico" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             <input type="password" id="inst-reg-pass" required minlength="6" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            <input type="text" id="inst-reg-code" required placeholder="Código especial de registro de instructor" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-sm font-mono" />
+            <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-[11px] text-amber-900">Recibirás un correo para verificar tu cuenta. Después, el Instructor Creador debe aprobarla antes de que puedas gestionar grupos.</div>
             <button type="submit" class="w-full py-3 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white font-bold text-sm shadow transition">Crear Cuenta de Instructor</button>
           </form>
           <!-- Login Aprendiz -->
           <form id="form-apr-login" class="hidden space-y-4">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Documento o Correo</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Número de Documento</label>
               <input type="text" id="apr-login-id" required placeholder="ej. 1013270001" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
             </div>
             <div>
@@ -106,7 +111,7 @@
             <input type="text" id="apr-join-name" required placeholder="Nombre Completo del Aprendiz" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <input type="email" id="apr-join-email" placeholder="Correo (Opcional)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              <input type="password" id="apr-join-pass" required minlength="4" placeholder="Crea tu Contraseña" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+              <input type="password" id="apr-join-pass" required minlength="6" placeholder="Crea tu Contraseña (mín. 6)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
             <button type="submit" class="w-full py-3 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-bold text-sm shadow transition">Vincularme y Crear Mi Bodega 3D</button>
           </form>
@@ -155,6 +160,7 @@
           <span class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-black/20 border border-white/20 font-mono text-[11px] font-semibold">CEDI Studio 5.0</span>
           <span id="topbar-cloud-pill" class="inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
           <span id="topbar-role-badge" class="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#39a900] text-white text-xs font-bold">Instructor</span>
+          <button id="btn-inst-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
           <button id="btn-topbar-logout" class="px-3 py-1.5 rounded-lg bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-bold shadow">Cerrar sesión</button>
         </div>
       </header>
@@ -167,8 +173,8 @@
               <p class="text-xs lg:text-sm text-slate-700 mt-0.5">Monitorea grupos, bodegas 3D y cumplimiento SLA en tiempo real.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button onclick="window.CEDI.switchNav('groups')" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold shadow-sm">🏫 Mis Grupos</button>
-              <button onclick="window.CEDI.openOrderModal()" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white text-xs font-bold shadow-sm">+ Despachar Orden</button>
+              <button data-act="switchNav" data-a1="groups" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold shadow-sm">🏫 Mis Grupos</button>
+              <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white text-xs font-bold shadow-sm">+ Despachar Orden</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -180,7 +186,7 @@
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 class="font-bold text-slate-800 text-sm">👥 Grupos asignados</h3>
-              <button onclick="window.CEDI.switchNav('groups')" class="text-xs font-bold text-[#39a900] hover:underline">Ver todos →</button>
+              <button data-act="switchNav" data-a1="groups" class="text-xs font-bold text-[#39a900] hover:underline">Ver todos →</button>
             </div>
             <div id="dash-groups-list" class="divide-y divide-slate-100"></div>
           </div>
@@ -250,8 +256,8 @@
           <div class="cedi-hero rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div><h2 class="text-xl font-extrabold text-[#1b5e20]">📦 Órdenes y Mercancía WMS</h2><p class="text-xs text-slate-700">Adaptación automática al catálogo propio de cada bodega.</p></div>
             <div class="flex gap-2">
-              <button onclick="window.CEDI.evaluateSLA(false)" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold">⏱️ Evaluar Vencidas</button>
-              <button onclick="window.CEDI.openOrderModal()" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">+ Nueva Orden</button>
+              <button data-act="evaluateSLA" data-a1="false" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold">⏱️ Evaluar Vencidas</button>
+              <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">+ Nueva Orden</button>
             </div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap gap-3">
@@ -279,8 +285,8 @@
         <!-- 7. CONTROL GLOBAL (SUPER ADMIN) -->
         <div id="inst-sec-master" class="hidden space-y-5">
           <div class="bg-gradient-to-r from-amber-100 via-amber-50 to-emerald-50 border border-amber-300 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div><h2 class="text-xl font-extrabold text-amber-900">👑 Control Global (Instructor Creador)</h2><p class="text-xs text-amber-900/80">Gestiona instructores, cambia sus claves y reasigna colegios o fichas.</p></div>
-            <button id="btn-master-new-inst" class="px-4 py-2 rounded-xl bg-[#1b5e20] text-white text-xs font-bold">+ Nuevo Instructor</button>
+            <div><h2 class="text-xl font-extrabold text-amber-900">👑 Control Global (Instructor Creador)</h2><p class="text-xs text-amber-900/80">Aprueba instructores, envía correos de restablecimiento y reasigna colegios o fichas.</p></div>
+            <div class="flex flex-wrap gap-2"><button id="btn-master-migrate" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold" title="Traslada las cuentas antiguas (clave guardada en la base de datos) a Firebase Authentication">🔐 Migrar cuentas antiguas</button><button id="btn-master-new-inst" class="px-4 py-2 rounded-xl bg-[#1b5e20] text-white text-xs font-bold">+ Nuevo Instructor</button></div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden overflow-x-auto">
             <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b"><tr><th class="p-3">Instructor</th><th class="p-3">Correo</th><th class="p-3">Nivel</th><th class="p-3 text-center">Col / Fic / Apr</th><th class="p-3 text-right">Acciones</th></tr></thead><tbody id="table-master-instructors" class="divide-y divide-slate-100"></tbody></table>
@@ -317,6 +323,7 @@
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <span id="apr-cloud-pill" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
+        <button id="btn-apr-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
         <button id="btn-apr-logout" class="px-3 py-1.5 rounded-lg bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-bold">Cerrar sesión</button>
       </div>
     </header>
@@ -547,31 +554,31 @@
   <!-- ========================================================================= -->
   <div id="modal-school" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🏫 Nuevo Colegio</h3><button onclick="window.CEDI.closeModals()">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🏫 Nuevo Colegio</h3><button data-act="closeModals">✕</button></div>
       <form id="form-new-school" class="space-y-3 text-xs">
         <input type="text" id="inp-school-name" required placeholder="Nombre del Colegio" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <input type="text" id="inp-school-city" required placeholder="Ciudad / Sede" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <div id="inp-school-inst-wrap" class="hidden"><label class="block font-bold text-amber-800 mb-1">👑 Instructor</label><select id="inp-school-inst" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-sm"></select></div>
-        <div class="flex justify-end gap-2"><button type="button" onclick="window.CEDI.closeModals()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar</button></div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar</button></div>
       </form>
     </div>
   </div>
   <div id="modal-ficha" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📂 Nueva Ficha</h3><button onclick="window.CEDI.closeModals()">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📂 Nueva Ficha</h3><button data-act="closeModals">✕</button></div>
       <form id="form-new-ficha" class="space-y-3 text-xs">
         <select id="inp-ficha-school" required class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm"></select>
         <div class="grid grid-cols-2 gap-3">
           <input type="text" id="inp-ficha-code" required placeholder="Código Ficha" class="bg-slate-50 border rounded-xl px-3 py-2 text-sm font-mono" />
           <select id="inp-ficha-shift" class="bg-slate-50 border rounded-xl px-3 py-2 text-sm"><option value="MAÑANA">MAÑANA</option><option value="TARDE">TARDE</option><option value="ÚNICA">ÚNICA</option></select>
         </div>
-        <div class="flex justify-end gap-2"><button type="button" onclick="window.CEDI.closeModals()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-bold">Crear Ficha</button></div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-bold">Crear Ficha</button></div>
       </form>
     </div>
   </div>
   <div id="modal-invite" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">👥 Invitar / Importar Aprendices</h3><button onclick="window.CEDI.closeModals()">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">👥 Invitar / Importar Aprendices</h3><button data-act="closeModals">✕</button></div>
       <select id="inv-ficha-select" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-xs"></select>
       <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
         <button data-inv-tab="code" class="inv-tab-btn py-1.5 rounded-lg bg-[#39a900] text-white">1. Código</button>
@@ -595,33 +602,33 @@
   </div>
   <div id="modal-student-pass" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🔑 Cambiar Clave del Aprendiz</h3><button onclick="window.CEDI.closeModals()">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🔑 Restablecer Acceso del Aprendiz</h3><button data-act="closeModals">✕</button></div>
       <form id="form-edit-student" class="space-y-3 text-xs">
         <input type="hidden" id="edit-st-id" />
         <div id="edit-st-info" class="bg-slate-50 border rounded-xl p-3 font-semibold text-slate-700"></div>
-        <input type="text" id="edit-st-pass" required minlength="4" placeholder="Nueva contraseña" class="w-full bg-amber-50 border border-amber-400 rounded-xl px-3 py-2 text-sm font-mono font-bold" />
-        <button type="button" id="btn-reset-pass-doc" class="text-[11px] font-bold text-[#1b5e20] hover:underline">↺ Usar número de documento como clave</button>
-        <div class="flex justify-end gap-2"><button type="button" onclick="window.CEDI.closeModals()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar Clave</button></div>
+        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-900">Las contraseñas ya no se guardan ni se pueden ver. Si el aprendiz olvidó la suya, restablece su acceso: podrá entrar con su <strong>número de documento como contraseña</strong> y luego cambiarla con el botón 🔒 Clave de su portal.</div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-bold">Restablecer acceso</button></div>
       </form>
     </div>
   </div>
   <div id="modal-master-inst" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 id="modal-master-inst-title" class="font-extrabold text-[#1b5e20]">👑 Gestionar Instructor</h3><button onclick="window.CEDI.closeModals()">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 id="modal-master-inst-title" class="font-extrabold text-[#1b5e20]">👑 Gestionar Instructor</h3><button data-act="closeModals">✕</button></div>
       <form id="form-master-inst" class="space-y-3 text-xs">
         <input type="hidden" id="m-inst-id" />
         <input type="text" id="m-inst-name" required placeholder="Nombre Completo" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <input type="text" id="m-inst-spec" required value="INTEGRACIÓN DE OPERACIONES LOGÍSTICAS" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <input type="email" id="m-inst-email" required placeholder="Correo" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
-        <input type="text" id="m-inst-pass" required minlength="4" placeholder="Contraseña" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm font-mono" />
-        <div class="flex justify-end gap-2"><button type="button" onclick="window.CEDI.closeModals()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar</button></div>
+        <label class="flex items-center gap-2 bg-slate-50 border rounded-xl px-3 py-2 font-semibold"><input type="checkbox" id="m-inst-approved" /> Cuenta aprobada (puede gestionar grupos)</label>
+        <button type="button" id="btn-m-inst-reset" class="text-[11px] font-bold text-[#1b5e20] hover:underline">✉️ Enviar correo para restablecer su contraseña</button>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar</button></div>
       </form>
     </div>
   </div>
   <!-- Modal Mi Empresa y Catálogo Propio -->
   <div id="modal-company" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-auto">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🏢 Mi Empresa y Catálogo de Productos</h3><button onclick="window.CEDI.closeModals()">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🏢 Mi Empresa y Catálogo de Productos</h3><button data-act="closeModals">✕</button></div>
       <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
         <button id="comp-tab-identity" class="py-2 rounded-lg bg-[#39a900] text-white">1. Logo, Misión y Visión</button>
         <button id="comp-tab-catalog" class="py-2 rounded-lg text-slate-600">2. Catálogo Propio</button>
@@ -659,7 +666,7 @@
   <!-- Modal Despachar Orden -->
   <div id="modal-order" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 my-auto">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📦 Despachar Orden / Llegada de Mercancía</h3><button onclick="window.CEDI.closeModals()">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📦 Despachar Orden / Llegada de Mercancía</h3><button data-act="closeModals">✕</button></div>
       <form id="form-new-order" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <select id="ord-scope" class="bg-slate-50 border rounded-xl px-3 py-2"><option value="ficha">Toda una Ficha</option><option value="student">Un Aprendiz</option><option value="school">Un Colegio</option><option value="all">Todos los Aprendices</option></select>
@@ -683,7 +690,7 @@
           </div>
           <div id="ord-lines-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
         </div>
-        <div class="flex justify-end gap-2"><button type="button" onclick="window.CEDI.closeModals()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-extrabold">Despachar</button></div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-extrabold">Despachar</button></div>
       </form>
     </div>
   </div>
@@ -709,7 +716,7 @@
           <h3 class="font-extrabold text-base text-[#1b5e20]">🧭 Guía Rápida — ¿Qué hacer y cómo manejar tu CEDI 3D?</h3>
           <p class="text-[11px] text-slate-500">Manual práctico para diseñar tu centro de distribución y ejecutar órdenes WMS.</p>
         </div>
-        <button onclick="window.CEDI.close3DGuide()" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
+        <button data-act="close3DGuide" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
       </div>
       <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
         <button data-guide-tab="arch" class="guide-tab-btn py-2 rounded-lg bg-[#39a900] text-white">1. Diseñar Bodega</button>
@@ -735,7 +742,7 @@
         <div class="bg-slate-50 border rounded-xl p-3"><strong>✏️ Atajos Editor:</strong> <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Ctrl+Z</kbd> Deshacer · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Ctrl+Y</kbd> Rehacer · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Ctrl+D</kbd> Duplicar · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">R</kbd> Girar · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Supr</kbd> Borrar.</div>
       </div>
       <div class="flex justify-end pt-2 border-t">
-        <button onclick="window.CEDI.close3DGuide()" class="px-5 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">¡Entendido!</button>
+        <button data-act="close3DGuide" class="px-5 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">¡Entendido!</button>
       </div>
     </div>
   </div>

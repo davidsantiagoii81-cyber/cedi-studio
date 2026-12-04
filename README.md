@@ -21,5 +21,29 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Versión 5.1: seguridad y correcciones (diciembre 2026)
+- **Autenticación real con Firebase Authentication.** Ya no se guardan contraseñas en la base de datos. Hay reglas de servidor en `firestore.rules`, verificación de correo para instructores, aprobación de instructores nuevos por el Creador y límite de intentos.
+- **Guía de despliegue y migración** de las cuentas existentes en **`SEGURIDAD.md`**. Léela antes de publicar.
+- **Corregido:**
+  - La vista 3D y los modales estaban anidados dentro del portal del aprendiz (pantalla en blanco al abrir el 3D desde el panel del instructor).
+  - XSS en nombres, empresas y SKU.
+  - Mapa de entorno PBR que nunca se aplicaba.
+  - La talanquera se duplicaba en cada redibujado.
+  - Arrastrar la cámara hacía caminar al operario.
+  - La cámara arrancaba fuera de la bodega.
+  - La inspección docente mostraba la nota y la observación del aprendiz anterior.
+  - `renderAttendance` no existía.
+  - "undefined" en el paso de recepción.
+  - SKU borrados que reaparecían al guardar.
+  - CSV sin tildes en Excel.
+- **Agregado:** tarjeta **Mi Registro de Asistencia** en el portal del aprendiz y botón **🔒 Clave** para que cada usuario cambie su contraseña.
+- **Tailwind compilado** (`css/tailwind.css`) en lugar del CDN de desarrollo. Si cambias clases, recompila con `npm run build:css`.
+
 ## Conexión a Firebase (CEDI-TIOL)
-`js/00-config.js` ya está conectado a tu proyecto `cedi-tiol` y configurado con `instructordscm@gmail.com` como único Instructor Creador (Super Admin), sin botones de Acceso Rápido/Demo. Las 5 colecciones están alineadas con Firestore: `lms_users`, `lms_schools`, `lms_fichas`, `lms_warehouses` y `lms_orders`.
+`js/00-config.js` está conectado a tu proyecto `cedi-tiol`. El Instructor Creador es `instructordscm@gmail.com`; el mismo correo figura en `firestore.rules`.
+
+Colecciones en `artifacts/{appId}/public/data/`:
+- `lms_users`, `lms_schools`, `lms_fichas`, `lms_warehouses`, `lms_orders`
+- `lms_accounts` (vincula la cuenta de Firebase Authentication con el perfil)
+- `lms_invites` (códigos de ficha)
+- `lms_logins` (inicio de sesión con número de documento)
