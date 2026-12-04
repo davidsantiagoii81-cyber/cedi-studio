@@ -245,24 +245,24 @@ service cloud.firestore {
           || (hasAcct() && resource.data.studentId == myId());
         allow create: if isCreator()
           || (isInstructor() && incoming().instructorId == myId() && instructorOf(incoming().studentId) == myId()
-              // La orden nace pendiente, sin nota, con 1 a 50 productos y un plazo razonable
-              && incoming().status == 'pendiente' && incoming().grade == null
+              // La orden nace pendiente, sin calificación, con 1 a 50 productos y un plazo razonable
+              && incoming().status == 'pendiente' && (!('grade' in incoming()) || incoming().grade == null)
               && incoming().items is list && incoming().items.size() >= 1 && incoming().items.size() <= 50
               && (!('partner' in incoming()) || str(incoming().partner, 120))
               && incoming().deadlineAt is int && incoming().deadlineAt > request.time.toMillis()
               && incoming().deadlineAt <= request.time.toMillis() + 259200000);
         allow update: if isCreator()
           || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId())
-          // El aprendiz solo cierra SU orden pendiente; el servidor hace cumplir el SLA con su propio reloj
+          // El aprendiz solo cierra SU orden pendiente (sin notas); el servidor decide con su propio reloj
+          // si quedó completada (a tiempo) o vencida (fuera del tiempo límite)
           || (hasAcct() && resource.data.studentId == myId()
               && resource.data.status == 'pendiente'
-              && changed().hasOnly(['status', 'grade', 'feedback', 'vehicle'])
+              && changed().hasOnly(['status', 'feedback', 'vehicle', 'grade'])
+              && !('grade' in incoming())
               && (!('vehicle' in incoming()) || str(incoming().vehicle, 80))
-              && incoming().grade is number && incoming().grade >= 1.0 && incoming().grade <= 5.0
               && str(incoming().feedback, 300)
-              && ((incoming().status == 'vencida' && request.time.toMillis() > resource.data.deadlineAt && incoming().grade == 1.0)
-                  || (incoming().status == 'completada'
-                      && (request.time.toMillis() <= resource.data.deadlineAt || incoming().grade == 1.0))));
+              && ((incoming().status == 'vencida' && request.time.toMillis() > resource.data.deadlineAt)
+                  || (incoming().status == 'completada' && request.time.toMillis() <= resource.data.deadlineAt)));
         allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
       }
     }

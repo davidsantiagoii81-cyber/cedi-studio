@@ -2,9 +2,9 @@
 // =========================================================================
 // MÓDULOS DE GUÍAS — lógica (aprendiz e instructor)
 //   ficha.guias        = ['g00', 'g03', ...]   guías habilitadas por el instructor
-//   lms_progress/{id}  = { guias: { g03: { quiz, practica, intentos, at } } }  avance del aprendiz
+//   lms_progress/{id}  = { guias: { g03: { practica: true, repaso: true, intentos, at } } }  avance del aprendiz
+//   Sin notas: solo se registra qué partes trabajó (las versiones anteriores guardaban un número, que cuenta como hecha)
 // =========================================================================
-const notaDe = ratio => Math.round((1 + 4 * Math.max(0, Math.min(1, ratio))) * 10) / 10;
 const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -13,31 +13,36 @@ const fmtN = (n, d = 1) => Number(n).toLocaleString('es-CO', { maximumFractionDi
 
 function fichaGuias(f) { return Array.isArray(f && f.guias) ? f.guias.filter(id => GUIA_IDS.includes(id)) : []; }
 function progresoDe(studentId) { const p = DB.progress.find(x => x.id === studentId); return (p && p.guias) || {}; }
-function notaGuia(r) {
-  if (!r) return null;
-  const n = [r.quiz, r.practica].filter(v => typeof v === 'number');
-  return n.length ? n.reduce((a, b) => a + b, 0) / n.length : null;
-}
+const hizoPractica = r => !!r && (r.practica === true || typeof r.practica === 'number');
+const hizoRepaso = r => !!r && (r.repaso === true || typeof r.quiz === 'number');
+// 0 = sin iniciar, 1 = una parte, 2 = práctica y repaso
+const partesGuia = r => (hizoPractica(r) ? 1 : 0) + (hizoRepaso(r) ? 1 : 0);
 function estadoGuia(r) {
-  if (!r || (r.quiz == null && r.practica == null)) return ['Sin iniciar', 'bg-slate-100 text-slate-600'];
-  if (r.quiz != null && r.practica != null) return notaGuia(r) >= 3 ? ['Aprobada', 'bg-[#e7f7e1] text-[#144d14]'] : ['Por mejorar', 'bg-red-100 text-red-800'];
-  return ['En curso', 'bg-amber-100 text-amber-900'];
+  const n = partesGuia(r);
+  if (n === 2) return ['Trabajada ✓', 'bg-[#e7f7e1] text-[#144d14]'];
+  if (n === 1) return ['En curso', 'bg-amber-100 text-amber-900'];
+  return ['Sin iniciar', 'bg-slate-100 text-slate-600'];
+}
+// Guías trabajadas (práctica y repaso) sobre las habilitadas en su ficha
+function resumenGuias(studentId, fc) {
+  const on = fichaGuias(fc), prog = progresoDe(studentId);
+  return { hechas: on.filter(id => partesGuia(prog[id]) === 2).length, habilitadas: on.length };
 }
 
 // ----------------------------------------------------------- APRENDIZ: tarjetas
 function renderApprenticeGuias(u, fc) {
   const grid = $id('apr-guias-grid'); if (!grid) return;
   const on = fichaGuias(fc), prog = progresoDe(u.id);
-  const done = on.filter(id => estadoGuia(prog[id])[0] === 'Aprobada').length;
-  $id('apr-guias-summary').textContent = on.length ? `${done}/${on.length} aprobadas` : 'Ninguna habilitada';
+  const done = on.filter(id => partesGuia(prog[id]) === 2).length;
+  $id('apr-guias-summary').textContent = on.length ? `${done}/${on.length} trabajadas` : 'Ninguna habilitada';
   grid.innerHTML = GUIAS.map(g => {
-    const habil = on.includes(g.id), r = prog[g.id], [est, cls] = estadoGuia(r), n = notaGuia(r);
+    const habil = on.includes(g.id), r = prog[g.id], [est, cls] = estadoGuia(r);
     return habil
       ? `<button data-act="openGuia" data-a1="${g.id}" class="text-left bg-white border-2 border-[#bce4b0] hover:border-[#39a900] hover:shadow-md rounded-xl p-3 transition space-y-1.5">
           <div class="flex items-center justify-between"><span class="text-2xl">${g.icon}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}">${est}</span></div>
           <div class="text-[10px] font-mono font-bold text-[#39a900]">GUÍA ${g.num}</div>
           <div class="text-xs font-extrabold text-slate-900 leading-tight">${esc(g.titulo)}</div>
-          <div class="text-[11px] font-mono text-slate-600">${n != null ? 'Nota ' + n.toFixed(1) + ' / 5.0' : 'Abrir módulo →'}</div>
+          <div class="text-[11px] font-mono text-slate-600">${r ? `${hizoPractica(r) ? '✔' : '○'} Práctica · ${hizoRepaso(r) ? '✔' : '○'} Repaso` : 'Abrir módulo →'}</div>
         </button>`
       : `<div class="bg-slate-50 border border-dashed border-slate-300 rounded-xl p-3 space-y-1.5 opacity-70" title="Tu instructor la habilita cuando llegue el momento">
           <div class="flex items-center justify-between"><span class="text-2xl grayscale">${g.icon}</span><span class="text-[10px] font-bold text-slate-500">🔒 Bloqueada</span></div>
@@ -75,8 +80,8 @@ function guiaTab(tab) {
       <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">🏭 <strong>En tu CEDI:</strong> ${esc(g.cedi)}</div>
       ${g.id === 'g10' ? kpiPropios() : ''}
       <div class="grid grid-cols-2 gap-2 text-xs">
-        <div class="p-3 rounded-xl border bg-slate-50"><div class="text-slate-500">Práctica</div><div class="font-mono font-extrabold text-lg">${r.practica != null ? r.practica.toFixed(1) : '—'}</div></div>
-        <div class="p-3 rounded-xl border bg-slate-50"><div class="text-slate-500">Evaluación</div><div class="font-mono font-extrabold text-lg">${r.quiz != null ? r.quiz.toFixed(1) : '—'}</div></div>
+        <div class="p-3 rounded-xl border bg-slate-50"><div class="text-slate-500">Práctica</div><div class="font-extrabold text-sm">${hizoPractica(r) ? '✔ Hecha' : 'Pendiente'}</div></div>
+        <div class="p-3 rounded-xl border bg-slate-50"><div class="text-slate-500">Repaso</div><div class="font-extrabold text-sm">${hizoRepaso(r) ? '✔ Hecho' : 'Pendiente'}</div></div>
       </div>`;
   } else if (tab === 'conceptos') {
     body.innerHTML = `<p class="text-xs text-slate-500">Toca una tarjeta para ver la definición.</p>
@@ -93,19 +98,21 @@ function guiaTab(tab) {
   }
 }
 
+// Indicadores con sus propias órdenes cerradas (las del historial cargado)
 function kpiPropios() {
   const u = Session.currentUser;
+  if (typeof OrderHist !== 'undefined' && !OrderHist.loaded) loadOrderHistory().then(() => { if (GuiaUI.g && GuiaUI.g.id === 'g10' && GuiaUI.tab === 'temas') guiaTab('temas'); });
   const ords = DB.orders.filter(o => o.studentId === u.id && o.status !== 'pendiente');
   if (!ords.length) return '<div class="p-3 rounded-xl border bg-slate-50 text-xs text-slate-500">Aún no tienes órdenes terminadas para calcular tus indicadores.</div>';
   const ok = ords.filter(o => o.status === 'completada');
-  const prom = ok.length ? ok.reduce((a, o) => a + (o.grade || 0), 0) / ok.length : 0;
-  const perfectas = ok.filter(o => (o.grade || 0) >= 4.5).length;
+  const perfectas = ok.filter(o => /Sin errores de escaneo/.test(o.feedback || '') && /Vehículo adecuado/.test(o.feedback || '') && !/No reportó/.test(o.feedback || '')).length;
+  const conVeh = ords.filter(o => o.vehicle).length;
   const tile = (k, v, s) => `<div class="p-3 rounded-xl border bg-white"><div class="text-[10px] uppercase font-bold text-slate-500">${k}</div><div class="font-mono font-extrabold text-lg text-slate-900">${v}</div><div class="text-[10px] text-slate-500">${s}</div></div>`;
   return `<div class="grid grid-cols-3 gap-2">
     ${tile('Entregas a tiempo', fmtN(ok.length / ords.length * 100) + ' %', `${ok.length} de ${ords.length} órdenes`)}
-    ${tile('Pedidos perfectos', fmtN(perfectas / ords.length * 100) + ' %', 'nota ≥ 4.5')}
-    ${tile('Calidad promedio', prom.toFixed(1), 'de 5.0')}
-  </div>`;
+    ${tile('Pedidos perfectos', fmtN(perfectas / ords.length * 100) + ' %', 'a tiempo, sin errores')}
+    ${tile('Vehículo elegido', fmtN(conVeh / ords.length * 100) + ' %', 'de las órdenes')}
+  </div><p class="text-[10px] text-slate-400">Calculado con tus últimas ${ords.length} órdenes cerradas.</p>`;
 }
 
 // ----------------------------------------------------------- prácticas
@@ -140,7 +147,7 @@ function renderPractica(body) {
   }
   html += `<div id="practica-result"></div>
     <div class="flex justify-between gap-2 pt-1"><button type="button" id="btn-practica-nueva" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🔄 Otro intento</button>
-    <button type="button" id="btn-practica-revisar" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Revisar y guardar nota</button></div>`;
+    <button type="button" id="btn-practica-revisar" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Revisar respuestas</button></div>`;
   body.innerHTML = html;
   if (p.tipo === 'costos') body.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => { $id('costos-total').textContent = `${fmtCOP(totalCostos(p, body).total)} / ${fmtCOP(p.presupuesto)}`; });
   $id('btn-practica-nueva').onclick = () => { GuiaUI.practica = null; renderPractica(body); };
@@ -205,24 +212,24 @@ function totalCostos(p, body) {
 
 async function revisarPractica(body) {
   const p = GuiaUI.g.practica, st = GuiaUI.practica, res = $id('practica-result');
-  let nota, detalle = '';
+  let detalle = '', ok = true;
   if (p.tipo === 'clasificar') {
     const sels = [...body.querySelectorAll('select[data-ans]')];
     if (sels.some(s => s.value === '')) { showToast('Responde todos los casos antes de revisar.', 'warn'); return; }
-    let ok = 0;
+    let bien_n = 0;
     sels.forEach((s, i) => {
-      const bien = Number(s.value) === st.items[i][1]; if (bien) ok++;
+      const bien = Number(s.value) === st.items[i][1]; if (bien) bien_n++;
       const row = body.querySelector(`[data-row="${i}"]`);
       row.className = row.className.replace(/bg-\S+|border-\S+-\d+/g, '') + (bien ? ' bg-[#f3f9f1] border-[#39a900]' : ' bg-red-50 border-red-300');
       if (!bien && !row.querySelector('[data-fix]')) row.insertAdjacentHTML('beforeend', `<span data-fix class="text-[11px] font-bold text-red-700">→ ${esc(p.categorias[st.items[i][1]])}</span>`);
       s.disabled = true;
     });
-    nota = notaDe(ok / sels.length); detalle = `${ok} de ${sels.length} correctas.`;
+    ok = bien_n === sels.length; detalle = `${bien_n} de ${sels.length} correctas.`;
   } else if (p.tipo === 'costos') {
     const t = totalCostos(p, body);
     if (!t.completas) { showToast('Elige una opción en cada decisión.', 'warn'); return; }
     const dentro = t.total <= p.presupuesto;
-    nota = dentro ? Math.max(2, 5 - 1.5 * t.riesgos.length) : 2;
+    ok = dentro && !t.riesgos.length;
     detalle = `Total ${fmtCOP(t.total)}: ${dentro ? 'dentro del presupuesto' : 'te pasaste del presupuesto por ' + fmtCOP(t.total - p.presupuesto)}.` +
       (t.riesgos.length ? ' ' + t.riesgos.map(r => p.riesgos[r]).join(' ') : dentro ? ' Protegiste la carga y cuidaste el dinero: esa es la decisión logística.' : '') +
       ' Recuerda: el más barato no siempre es el de menor costo total.';
@@ -231,29 +238,29 @@ async function revisarPractica(body) {
     const items = p.tipo === 'cubicaje' ? st.caso.preguntas.map(q => ({ valor: q[1] })) : st.problemas;
     const ins = [...body.querySelectorAll('input[data-num]')];
     if (ins.some(i => i.value === '')) { showToast('Completa todas las respuestas.', 'warn'); return; }
-    let ok = 0;
+    let bien_n = 0;
     ins.forEach((inp, i) => {
       const v = Number(inp.value), exp = items[i].valor;
       const bien = p.tipo === 'cubicaje' ? v === exp : Math.abs(v - exp) <= Math.max(0.15, Math.abs(exp) * 0.01);
-      if (bien) ok++;
+      if (bien) bien_n++;
       inp.className = inp.className.replace(/ ?(border-\S+|bg-\S+)/g, '') + (bien ? ' border-[#39a900] bg-[#f3f9f1]' : ' border-red-400 bg-red-50');
       inp.disabled = true;
       if (p.tipo === 'calculo') inp.parentElement.insertAdjacentHTML('afterend', `<span class="block text-[11px] ${bien ? 'text-[#144d14]' : 'text-red-700'}">${bien ? '✔' : '✘'} ${items[i].formula} = <strong>${fmtN(exp, 2)}</strong></span>`);
     });
-    nota = notaDe(ok / ins.length);
-    detalle = `${ok} de ${ins.length} correctas.` + (p.tipo === 'cubicaje' ? ' ' + st.caso.solucion : '');
+    ok = bien_n === ins.length;
+    detalle = `${bien_n} de ${ins.length} correctas.` + (p.tipo === 'cubicaje' ? ' ' + st.caso.solucion : '');
   }
   $id('btn-practica-revisar').disabled = true; $id('btn-practica-revisar').classList.add('opacity-50');
-  const guardada = await guardarProgreso(GuiaUI.g.id, 'practica', nota);
-  res.innerHTML = resultadoHTML(nota, detalle, guardada);
+  const guardada = await guardarProgreso(GuiaUI.g.id, 'practica');
+  res.innerHTML = resultadoHTML(ok, detalle, guardada);
 }
 
-// ----------------------------------------------------------- evaluación
+// ----------------------------------------------------------- repaso
 function renderQuiz(body) {
   const g = GuiaUI.g;
   if (!GuiaUI.quiz) GuiaUI.quiz = shuffle(g.quiz.map((q, i) => i));
-  body.innerHTML = `<h4 class="font-extrabold text-[#1b5e20] text-sm">📝 Evaluación de la guía ${g.num}</h4>
-    <p class="text-xs text-slate-500">${g.quiz.length} preguntas. Puedes repetirla: se guarda tu mejor nota.</p>
+  body.innerHTML = `<h4 class="font-extrabold text-[#1b5e20] text-sm">📝 Repaso de la guía ${g.num}</h4>
+    <p class="text-xs text-slate-500">${g.quiz.length} preguntas para repasar. No tiene nota: revisa cuáles fallaste y repítelo cuantas veces quieras.</p>
     ${GuiaUI.quiz.map((qi, n) => { const [q, ops] = g.quiz[qi]; return `
       <fieldset class="p-3 rounded-xl border bg-white space-y-1" data-q="${qi}"><legend class="px-1 text-xs font-extrabold text-slate-800">${n + 1}. ${esc(q)}</legend>
         ${ops.map((o, k) => `<label class="flex items-start gap-2 text-xs py-0.5 cursor-pointer" data-op="${k}"><input type="radio" name="q${qi}" value="${k}" class="mt-0.5 accent-[#39a900]"><span>${esc(o)}</span></label>`).join('')}
@@ -274,37 +281,38 @@ function renderQuiz(body) {
       f.querySelectorAll('input').forEach(i => i.disabled = true);
     });
     $id('btn-quiz-enviar').disabled = true; $id('btn-quiz-enviar').classList.add('opacity-50');
-    const nota = notaDe(ok / sets.length);
-    const guardada = await guardarProgreso(g.id, 'quiz', nota);
-    $id('quiz-result').innerHTML = resultadoHTML(nota, `${ok} de ${sets.length} respuestas correctas.`, guardada);
+    const guardada = await guardarProgreso(g.id, 'repaso');
+    $id('quiz-result').innerHTML = resultadoHTML(ok === sets.length, `${ok} de ${sets.length} respuestas correctas.${ok < sets.length ? ' Lee de nuevo los conceptos de las que fallaste.' : ''}`, guardada);
   };
 }
 
-function resultadoHTML(nota, detalle, guardada) {
-  const ok = nota >= 3;
-  return `<div class="p-3 rounded-xl border-2 ${ok ? 'border-[#39a900] bg-[#f3f9f1]' : 'border-red-300 bg-red-50'} text-xs space-y-1">
-    <div class="font-extrabold text-sm ${ok ? 'text-[#144d14]' : 'text-red-800'}">Nota: ${nota.toFixed(1)} / 5.0 ${ok ? '✅' : '— repásala y vuelve a intentarlo'}</div>
+function resultadoHTML(todoBien, detalle, guardada) {
+  return `<div class="p-3 rounded-xl border-2 ${todoBien ? 'border-[#39a900] bg-[#f3f9f1]' : 'border-amber-300 bg-amber-50'} text-xs space-y-1">
+    <div class="font-extrabold text-sm ${todoBien ? 'text-[#144d14]' : 'text-amber-900'}">${todoBien ? '✅ ¡Todo correcto!' : '💡 Revisa lo marcado y vuelve a intentarlo'}</div>
     <div class="text-slate-700">${esc(detalle)}</div>
-    <div class="text-[11px] text-slate-500">${guardada === 'mejor' ? 'Guardada como tu mejor nota.' : guardada === 'igual' ? 'Tu mejor nota anterior se mantiene.' : 'No se pudo guardar en la nube.'}</div>
+    <div class="text-[11px] text-slate-500">${guardada ? 'Quedó registrado que la trabajaste.' : 'No se pudo registrar en la nube.'}</div>
   </div>`;
 }
 
-// Guarda la mejor nota de cada parte. Las reglas solo aceptan guías habilitadas en la ficha.
-async function guardarProgreso(gid, campo, nota) {
+// Registra que el aprendiz trabajó la parte (sin nota). Las reglas solo aceptan guías habilitadas en la ficha.
+async function guardarProgreso(gid, campo) {
   const u = Session.currentUser;
   const prev = DB.progress.find(x => x.id === u.id);
   const doc = prev ? JSON.parse(JSON.stringify(prev)) : { id: u.id, ownerId: u.id, instructorId: u.instructorId, fichaId: u.fichaId, guias: {} };
   doc.instructorId = u.instructorId; doc.fichaId = u.fichaId; doc.guias = doc.guias || {};
   const r = doc.guias[gid] || { intentos: 0 };
-  const mejor = r[campo] == null || nota > r[campo];
-  if (mejor) r[campo] = nota;
+  // Se pasa al formato sin notas: las versiones anteriores guardaban 'quiz' y 'practica' numéricos
+  if (hizoRepaso(r)) r.repaso = true;
+  if (hizoPractica(r)) r.practica = true;
+  delete r.quiz;
+  r[campo] = true;
   r.intentos = Math.min(999, (r.intentos || 0) + 1); r.at = Date.now();
   doc.guias[gid] = r;
   const ok = await saveDocCloud('lms_progress', u.id, doc);
-  if (!ok) return 'error';
+  if (!ok) return false;
   const i = DB.progress.findIndex(x => x.id === u.id);
   if (i >= 0) DB.progress[i] = doc; else DB.progress.push(doc);
-  return mejor ? 'mejor' : 'igual';
+  return true;
 }
 
 // ----------------------------------------------------------- INSTRUCTOR
@@ -321,14 +329,13 @@ function openGuiasFicha(fichaId) {
     </label>`).join('');
   const cols = GUIAS.filter(g => on.includes(g.id));
   $id('guias-ficha-progress').innerHTML = !studs.length ? '<p class="p-3 text-xs text-slate-400">La ficha no tiene aprendices.</p>' : !cols.length ? '<p class="p-3 text-xs text-slate-400">Habilita al menos una guía para ver el avance.</p>' : `
-    <table class="w-full text-[11px]"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-2 text-left">Aprendiz</th>${cols.map(g => `<th class="p-2 font-mono" title="${esc(g.titulo)}">${g.icon}${g.num}</th>`).join('')}<th class="p-2">Prom.</th></tr></thead>
+    <table class="w-full text-[11px]"><thead class="bg-slate-50 text-slate-600"><tr><th class="p-2 text-left">Aprendiz</th>${cols.map(g => `<th class="p-2 font-mono" title="${esc(g.titulo)}">${g.icon}${g.num}</th>`).join('')}<th class="p-2">Total</th></tr></thead>
     <tbody class="divide-y">${studs.map(st => {
-      const pr = progresoDe(st.id), notas = cols.map(g => notaGuia(pr[g.id]));
-      const val = notas.filter(n => n != null), prom = val.length ? val.reduce((a, b) => a + b, 0) / val.length : null;
-      return `<tr><td class="p-2 font-bold text-slate-800 whitespace-nowrap">${esc(st.name)}</td>${notas.map((n, k) => {
+      const pr = progresoDe(st.id), partes = cols.map(g => partesGuia(pr[g.id]));
+      return `<tr><td class="p-2 font-bold text-slate-800 whitespace-nowrap">${esc(st.name)}</td>${partes.map((n, k) => {
         const r = pr[cols[k].id];
-        return `<td class="p-2 text-center font-mono ${n == null ? 'text-slate-300' : n >= 3 ? 'text-[#144d14] font-bold' : 'text-red-700 font-bold'}" title="${r ? `Práctica ${r.practica != null ? r.practica.toFixed(1) : '—'} · Evaluación ${r.quiz != null ? r.quiz.toFixed(1) : '—'} · ${r.intentos || 0} intentos` : 'Sin iniciar'}">${n == null ? '—' : n.toFixed(1)}</td>`;
-      }).join('')}<td class="p-2 text-center font-mono font-extrabold">${prom == null ? '—' : prom.toFixed(1)}</td></tr>`;
+        return `<td class="p-2 text-center font-bold ${n === 2 ? 'text-[#144d14]' : n === 1 ? 'text-amber-700' : 'text-slate-300'}" title="${r ? `Práctica ${hizoPractica(r) ? 'hecha' : 'pendiente'} · Repaso ${hizoRepaso(r) ? 'hecho' : 'pendiente'} · ${r.intentos || 0} intentos` : 'Sin iniciar'}">${n === 2 ? '✔' : n === 1 ? '½' : '—'}</td>`;
+      }).join('')}<td class="p-2 text-center font-mono font-extrabold">${partes.filter(n => n === 2).length}/${cols.length}</td></tr>`;
     }).join('')}</tbody></table>`;
   $id('modal-guias-ficha').classList.remove('hidden');
 }

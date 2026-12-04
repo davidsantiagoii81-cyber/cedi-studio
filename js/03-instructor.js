@@ -2,7 +2,7 @@
 // =========================================================================
 function switchNav(sec) {
   Session.instNav = sec;
-  ['dashboard', 'groups', 'apprentices', 'orders', 'grades', 'master'].forEach(s => {
+  ['dashboard', 'groups', 'apprentices', 'orders', 'master'].forEach(s => {
     const el = $id(`inst-sec-${s}`);
     if (el) el.classList.toggle('hidden', s !== sec);
   });
@@ -26,7 +26,6 @@ function renderActiveInstructorView() {
   else if (s === 'groups') renderGroups();
   else if (s === 'apprentices') renderApprentices();
   else if (s === 'orders') renderOrders();
-  else if (s === 'grades') renderGrades();
   else if (s === 'master' && isSuperAdmin()) renderMaster();
 }
 
@@ -40,15 +39,15 @@ function populateCascadingFilters() {
     selI.innerHTML = '<option value="all">Todos los Instructores</option>' + insts.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
     selI.value = insts.some(i => i.id === curI) ? curI : 'all';
   }
-  ['filter-apr-school', 'filter-grade-school'].forEach(id => {
+  ['filter-apr-school'].forEach(id => {
     const el = $id(id);
     const cur = el.value || 'all';
     el.innerHTML = '<option value="all">Todos los Colegios</option>' + schools.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
     el.value = schools.some(s => s.id === cur) ? cur : 'all';
   });
-  ['filter-apr-ficha', 'filter-grade-ficha'].forEach(id => {
+  ['filter-apr-ficha'].forEach(id => {
     const el = $id(id);
-    const scVal = id === 'filter-apr-ficha' ? $id('filter-apr-school').value : $id('filter-grade-school').value;
+    const scVal = $id('filter-apr-school').value;
     const filteredF = scVal === 'all' ? fichas : fichas.filter(f => f.schoolId === scVal);
     const cur = el.value || 'all';
     el.innerHTML = '<option value="all">Todas las Fichas</option>' + filteredF.map(f => `<option value="${esc(f.id)}">Ficha ${esc(f.code)} (${esc(f.shift)})</option>`).join('');
@@ -59,14 +58,14 @@ function populateCascadingFilters() {
 function renderDashboard() {
   const schools = getVisibleSchools(), fichas = getVisibleFichas(), students = getVisibleStudents(), orders = getVisibleOrders();
   const pending = orders.filter(o => o.status === 'pendiente').length;
-  const overdue = orders.filter(o => o.status === 'vencida').length;
-  const avgs = students.map(s => getStudentStats(s.id).finalAvg).filter(v => v > 0);
-  const avg = avgs.length ? (avgs.reduce((a, b) => a + b, 0) / avgs.length).toFixed(2) : '0.00';
+  // Avance en guías: trabajadas (práctica y repaso) sobre las habilitadas, de todos los aprendices visibles
+  let hechas = 0, habil = 0;
+  students.forEach(st => { const r = resumenGuias(st.id, DB.fichas.find(f => f.id === st.fichaId)); hechas += r.hechas; habil += r.habilitadas; });
 
   $id('kpi-dash-groups').textContent = `${schools.length} / ${fichas.length}`;
   $id('kpi-dash-students').textContent = students.length;
-  $id('kpi-dash-orders').textContent = `${pending} / ${overdue}`;
-  $id('kpi-dash-avg').textContent = avg;
+  $id('kpi-dash-orders').textContent = pending;
+  $id('kpi-dash-avg').textContent = habil ? `${Math.round(hechas / habil * 100)} %` : '—';
 
   const box = $id('dash-groups-list');
   if (!fichas.length) {
@@ -147,9 +146,8 @@ function renderApprentices() {
     const stats = getStudentStats(st.id);
     const compName = (stats.wh.company?.name || '').toLowerCase();
     if (q && !String(st.name || '').toLowerCase().includes(q) && !String(st.doc || '').includes(q) && !compName.includes(q)) return false;
-    if (fStatus === 'ok' && !stats.passed) return false;
     if (fStatus === 'pending' && stats.pendingCount === 0) return false;
-    if (fStatus === 'overdue' && stats.overdueCount === 0 && stats.passed) return false;
+    if (fStatus === 'free' && stats.pendingCount > 0) return false;
     return true;
   });
 
@@ -166,15 +164,15 @@ function renderApprentices() {
   $id('table-apprentices-body').innerHTML = items.map(st => {
     const sc = DB.schools.find(s => s.id === st.schoolId);
     const fc = DB.fichas.find(f => f.id === st.fichaId);
-    const stats = getStudentStats(st.id);
+    const stats = getStudentStats(st.id), gu = resumenGuias(st.id, fc);
     return `
       <tr class="hover:bg-slate-50">
         <td class="p-3"><div class="font-bold text-slate-900">${esc(st.name)}</div><div class="font-mono text-[10px] text-slate-500">CC: ${esc(st.doc)}${st.needsReset ? ' <span class="px-1.5 rounded bg-red-100 text-red-700 font-bold" title="Su cuenta antigua no se pudo migrar: usa 🔑 Acceso">restablecer acceso</span>' : ''}</div></td>
         <td class="p-3"><div class="text-slate-700 truncate max-w-[160px]">${sc ? esc(sc.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20] font-bold">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
         <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${esc(stats.wh.company.name)}</div><div class="text-[10px] font-mono text-[#39a900]">${stats.wh.catalog.length} SKUs</div></td>
-        <td class="p-3 font-mono font-bold text-slate-800">${stats.layoutGrade.toFixed(1)}</td>
-        <td class="p-3 font-mono"><span class="text-emerald-700 font-bold">${stats.completedCount}</span>/<span class="text-amber-600 font-bold">${stats.pendingCount}</span>/<span class="text-red-600 font-bold">${stats.overdueCount}</span></td>
-        <td class="p-3 font-mono font-extrabold ${stats.passed ? 'text-[#1b5e20]' : 'text-red-600'}">${stats.finalAvg.toFixed(1)}</td>
+        <td class="p-3 font-mono font-bold text-slate-800">${stats.elements} <span class="text-[10px] font-sans font-normal text-slate-500">elementos</span>${stats.wh.teacherObs ? ' <span title="Tiene retroalimentación tuya">💬</span>' : ''}</td>
+        <td class="p-3 font-mono font-bold ${stats.pendingCount ? 'text-amber-600' : 'text-slate-400'}">${stats.pendingCount}</td>
+        <td class="p-3 font-mono font-bold text-[#1b5e20]">${gu.habilitadas ? `${gu.hechas}/${gu.habilitadas}` : '—'}</td>
         <td class="p-3 text-right whitespace-nowrap space-x-1">
           <button data-act="inspectWarehouse" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-[#e7f7e1] hover:bg-[#39a900] text-[#144d14] hover:text-white font-bold">🏗️ 3D</button>
           <button data-act="openStudentPassModal" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" title="Restablecer acceso del aprendiz">🔑 Acceso</button>
@@ -205,7 +203,7 @@ function getOrderItemsSummary(o) {
 
 function renderOrders() {
   const fSt = $id('filter-ord-status').value, fTp = $id('filter-ord-type').value;
-  const orders = getVisibleOrders().filter(o => (fSt === 'all' || o.status === fSt) && (fTp === 'all' || o.type === fTp)).sort((a, b) => b.createdAt - a.createdAt).slice(0, 80);
+  const orders = getVisibleOrders().filter(o => (fSt === 'all' || o.status === fSt) && (fTp === 'all' || o.type === fTp)).sort((a, b) => b.createdAt - a.createdAt);
   $id('table-orders-body').innerHTML = orders.map(o => {
     const st = DB.users.find(u => u.id === o.studentId);
     const fc = DB.fichas.find(f => f.id === o.fichaId);
@@ -219,30 +217,19 @@ function renderOrders() {
         <td class="p-3"><div class="font-bold text-slate-800">${st ? esc(st.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20]">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
         <td class="p-3"><div class="font-mono font-semibold">${getOrderItemsSummary(o)}</div>${o.hasDamage ? '<span class="text-[10px] text-red-600 font-bold">⚠️ Con avería</span>' : ''}${o.vehicle ? `<div class="text-[10px] text-sky-700 font-semibold">🚚 ${esc(o.vehicle)}</div>` : ''}</td>
         <td class="p-3 font-mono">${o.status === 'pendiente' ? `${minL} min` : 'Cerrada'}</td>
-        <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span> ${typeof o.grade === 'number' ? `<strong class="font-mono ml-1">${o.grade.toFixed(1)}</strong>` : ''}</td>
+        <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span>${o.feedback && o.status !== 'pendiente' ? `<div class="text-[10px] text-slate-500 mt-0.5 max-w-[220px]">${esc(o.feedback)}</div>` : ''}</td>
         <td class="p-3 text-right">${o.status === 'vencida' ? `<button data-act="extendOrder" data-a1="${esc(o.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">Prórroga +2h</button>` : '--'}</td>
       </tr>`;
-  }).join('');
+  }).join('') + ordersHistoryFooter(orders.length);
 }
 
-function renderGrades() {
-  const fSc = $id('filter-grade-school').value, fFc = $id('filter-grade-ficha').value;
-  const students = getVisibleStudents().filter(st => (fSc === 'all' || st.schoolId === fSc) && (fFc === 'all' || st.fichaId === fFc));
-  $id('table-grades-body').innerHTML = students.map(st => {
-    const sc = DB.schools.find(s => s.id === st.schoolId), fc = DB.fichas.find(f => f.id === st.fichaId);
-    const s = getStudentStats(st.id);
-    return `
-      <tr class="hover:bg-slate-50">
-        <td class="p-3 font-mono text-slate-500">${esc(st.doc)}</td>
-        <td class="p-3 font-bold text-slate-900">${esc(st.name)}</td>
-        <td class="p-3 text-slate-600">${sc ? esc(sc.name) : ''} • F${fc ? esc(fc.code) : ''}</td>
-        <td class="p-3 text-center font-mono">${s.layoutGrade.toFixed(1)}</td>
-        <td class="p-3 text-center font-mono">${s.ordersAvg.toFixed(1)}</td>
-        <td class="p-3 text-center font-mono text-red-600 font-bold">${s.overdueCount}</td>
-        <td class="p-3 text-center font-mono font-extrabold ${s.passed ? 'text-[#1b5e20]' : 'text-red-600'}">${s.finalAvg.toFixed(2)}</td>
-        <td class="p-3 text-center"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${s.passed ? 'bg-[#e7f7e1] text-[#144d14]' : 'bg-red-100 text-red-800'}">${s.passed ? 'APROBADO' : 'REPROBADO'}</span></td>
-      </tr>`;
-  }).join('');
+// Pie de la tabla: las cerradas no llegan en vivo, se piden por páginas
+function ordersHistoryFooter(n) {
+  const btn = (txt, more) => `<button data-act="loadOrderHistory" data-a1="${more}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">${txt}</button>`;
+  const msg = !OrderHist.loaded
+    ? `Se muestran las órdenes pendientes. ${btn('📜 Ver historial (últimas 50)', 'false')}`
+    : OrderHist.done ? `Historial completo cargado (${OrderHist.items.length} cerradas).` : `${OrderHist.items.length} cerradas cargadas. ${btn('Cargar 50 más', 'true')}`;
+  return `<tr><td colspan="6" class="p-3 text-center text-[11px] text-slate-500">${n ? '' : 'Sin órdenes para este filtro. '}${msg}</td></tr>`;
 }
 
 function renderMaster() {
@@ -272,15 +259,6 @@ function downloadCSV(csv, filename) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-$on('btn-export-grades-csv', 'click', () => {
-  let csv = 'Documento,Aprendiz,Colegio,Ficha,Diseno,Ordenes,Vencidas,Definitiva,Estado\n';
-  getVisibleStudents().forEach(st => {
-    const sc = DB.schools.find(s => s.id === st.schoolId), fc = DB.fichas.find(f => f.id === st.fichaId), s = getStudentStats(st.id);
-    csv += `${csvCell(st.doc)},${csvCell(st.name)},${csvCell(sc ? sc.name : '')},${csvCell(fc ? fc.code : '')},${s.layoutGrade},${s.ordersAvg},${s.overdueCount},${s.finalAvg},"${s.passed ? 'APROBADO' : 'REPROBADO'}"\n`;
-  });
-  downloadCSV(csv, `Planilla_CEDI_Studio_${todayISO()}.csv`);
-});
-
 // Listeners filtros instructor
 ['filter-apr-inst', 'filter-apr-school', 'filter-apr-ficha', 'filter-apr-status', 'filter-apr-search'].forEach(id => {
   $on(id, 'input', () => {
@@ -292,7 +270,6 @@ $on('btn-export-grades-csv', 'click', () => {
 $on('btn-apr-prev', 'click', () => { if (Session.aprPage > 1) { Session.aprPage--; renderApprentices(); } });
 $on('btn-apr-next', 'click', () => { Session.aprPage++; renderApprentices(); });
 ['filter-ord-status', 'filter-ord-type'].forEach(id => $on(id, 'change', renderOrders));
-['filter-grade-school', 'filter-grade-ficha'].forEach(id => $on(id, 'change', () => { if (id === 'filter-grade-school') populateCascadingFilters(); renderGrades(); }));
 
 // =========================================================================
 // MODALES: COLEGIO, FICHA, INVITACIÓN, CLAVE APRENDIZ, SUPER ADMIN, ORDEN

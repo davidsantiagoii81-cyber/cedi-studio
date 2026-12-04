@@ -527,18 +527,17 @@ $on('btn-cargo-empty', 'click', () => {
 });
 
 function run3DValidator() {
-  let grade = 5.0;
   const alerts = [];
   const zones = S3D.items.filter(i => i.category === 'zone');
   const assets = S3D.items.filter(i => i.category === 'asset');
   const pallets = assets.reduce((a, b) => a + (b.pallets || 0), 0);
   const wh = ensureWarehouse(Session.activeWarehouseOwnerId);
 
-  if (!zones.some(z => z.role === 'recepcion')) { grade -= 0.7; alerts.push('🚨 Falta Zona de Recepción IN'); }
-  if (!assets.some(a => a.role === 'rack')) { grade -= 0.8; alerts.push('🚨 Faltan Racks de Almacenamiento'); }
-  if (!zones.some(z => z.role === 'packing')) { grade -= 0.6; alerts.push('⚠️ Falta Zona de Packing'); }
-  if (!zones.some(z => z.role === 'despacho')) { grade -= 0.7; alerts.push('🚨 Falta Zona de Despacho OUT'); }
-  if (!assets.some(a => a.role === 'mezzanine')) { grade -= 0.2; alerts.push('ℹ️ Sugerencia: agrega un Mezanine 2do Nivel'); }
+  if (!zones.some(z => z.role === 'recepcion')) alerts.push('🚨 Falta Zona de Recepción IN');
+  if (!assets.some(a => a.role === 'rack')) alerts.push('🚨 Faltan Racks de Almacenamiento');
+  if (!zones.some(z => z.role === 'packing')) alerts.push('⚠️ Falta Zona de Packing');
+  if (!zones.some(z => z.role === 'despacho')) alerts.push('🚨 Falta Zona de Despacho OUT');
+  if (!assets.some(a => a.role === 'mezzanine')) alerts.push('ℹ️ Sugerencia: agrega un Mezanine 2do Nivel');
   const coldEnabled = zoneUnlocked(wh, 'cold_room');
   const handEnabled = zoneUnlocked(wh, 'handling_room');
   if (!coldEnabled) alerts.push('🔒 Cuarto Frío bloqueado: tu instructor lo activa cuando corresponda.');
@@ -547,10 +546,11 @@ function run3DValidator() {
   else if (!zones.some(z => z.role === 'handling_room')) alerts.push('🚜 Equipos de Manutención habilitado: colócalo en el plano para parquear equipos.');
   if (!alerts.some(a => a.startsWith('🚨'))) alerts.push('✅ Diseño óptimo: flujo logístico y demarcación listos.');
 
-  grade = Math.max(1.0, Number(grade.toFixed(1)));
-  $id('val-grade-pill').textContent = `${grade} / 5.0`;
+  // Sin nota: el validador solo cuenta lo que falta o se puede mejorar
+  const issues = alerts.filter(a => /^(🚨|⚠️|ℹ️)/.test(a)).length;
+  $id('val-grade-pill').textContent = issues ? `${issues} por mejorar` : '✅ Completo';
   $id('val-pallets').textContent = `${pallets} pal`;
   $id('val-zones').textContent = `${zones.length} / ${wh.catalog.length}`;
   $id('val-alerts-list').innerHTML = alerts.map(a => `<div class="p-2 rounded-lg bg-slate-800 border border-slate-700">${esc(a)}</div>`).join('');
-  return { grade, pallets, alerts };
+  return { issues, pallets, alerts };
 }

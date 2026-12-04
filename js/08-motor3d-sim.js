@@ -296,17 +296,22 @@ async function executeWMSStep() {
 
   S3D.wmsStepIdx++;
   if (S3D.wmsStepIdx >= S3D.wmsSteps.length) {
-    let grade = 5.0 - S3D.wmsErrors * 0.25;
-    if (ord.hasDamage && !S3D.wmsDamageReported) grade -= 0.7;
     const veh = evaluateVehicle(ord, S3D.wmsVehicle);
-    grade -= veh.penalty;
-    if (Date.now() > ord.deadlineAt) grade = 1.0;
-    ord.status = 'completada';
-    ord.grade = Math.max(1.0, Math.min(5.0, Number(grade.toFixed(1))));
+    const aTiempo = Date.now() <= ord.deadlineAt;
+    // Práctica sin nota: el cierre deja una retroalimentación concreta para mejorar
+    const notas = [
+      aTiempo ? 'Completada a tiempo en el CEDI 3D.' : 'Terminada fuera del tiempo límite.',
+      S3D.wmsErrors ? `${S3D.wmsErrors} escaneo(s) fuera de lugar.` : 'Sin errores de escaneo.',
+      veh.note,
+      ord.hasDamage ? (S3D.wmsDamageReported ? 'Avería reportada a calidad.' : 'No reportó la avería a calidad.') : ''
+    ];
+    ord.status = aTiempo ? 'completada' : 'vencida';
+    delete ord.grade;
     ord.vehicle = (VEHICLES.find(v => v.id === S3D.wmsVehicle) || {}).name || '';
-    ord.feedback = `Completada en CEDI 3D (${ord.grade}/5.0). ${veh.note} ${ord.hasDamage ? (S3D.wmsDamageReported ? 'Avería QC reportada.' : 'No reportó avería QC.') : ''}`.trim().slice(0, 300);
+    ord.feedback = notas.filter(Boolean).join(' ').slice(0, 300);
     await saveDocCloud('lms_orders', ord.id, ord);
-    showToast(`¡Orden ${ord.code} completada! Nota: ${ord.grade}/5.0`, 'success');
+    moveOrderToHistory(ord);
+    showToast(aTiempo ? `¡Orden ${ord.code} completada a tiempo!` : `Orden ${ord.code} terminada fuera de tiempo.`, aTiempo ? 'success' : 'warn');
     setTimeout(() => { showView('view-apprentice'); renderApprenticePortal(); }, 950);
   } else {
     $id('wms-status-log').textContent = `> Paso completado. Sigue la ruta verde hacia ${S3D.wmsSteps[S3D.wmsStepIdx].target.label}.`;
@@ -328,9 +333,8 @@ function isCatalogItemLocked(it, wh) {
 
 function refreshInspectionValidatorUI(wh) {
   const val = run3DValidator();
-  if ($id('insp-auto-score')) $id('insp-auto-score').textContent = `${val.grade} / 5.0`;
-  // Siempre cargar la nota y observación del aprendiz inspeccionado (antes quedaban las del anterior)
-  if ($id('insp-grade-input')) $id('insp-grade-input').value = wh.layoutGrade || val.grade;
+  if ($id('insp-auto-score')) $id('insp-auto-score').textContent = val.issues ? `${val.issues} por mejorar` : '✅ Completo';
+  // Siempre cargar la observación del aprendiz inspeccionado (antes quedaba la del anterior)
   if ($id('insp-obs-input')) $id('insp-obs-input').value = wh.teacherObs || '';
   if ($id('insp-validator-summary')) $id('insp-validator-summary').innerHTML = val.alerts.map(a => `<div>${esc(a)}</div>`).join('');
 }
@@ -395,17 +399,17 @@ $on('studio-template-select', 'change', e => {
 });
 $on('btn-3d-save-cloud', 'click', async () => {
   const val = run3DValidator(), wh = ensureWarehouse(Session.activeWarehouseOwnerId);
-  wh.w = S3D.w; wh.d = S3D.d; wh.items = JSON.parse(JSON.stringify(S3D.items)); wh.layoutGrade = val.grade; wh.pallets = val.pallets;
+  wh.w = S3D.w; wh.d = S3D.d; wh.items = JSON.parse(JSON.stringify(S3D.items)); delete wh.layoutGrade; wh.pallets = val.pallets;
   await saveDocCloud('lms_warehouses', wh.id, wh);
-  sfx.ok(); showToast(`Bodega guardada (${val.grade}/5.0).`, 'success');
+  sfx.ok(); showToast(val.issues ? `Bodega guardada. El validador sugiere ${val.issues} mejora(s).` : 'Bodega guardada. ✅ Tiene todas las áreas.', 'success');
   if (typeof window.markArchitectSaved === 'function') window.markArchitectSaved();
 });
 $on('btn-save-teacher-eval', 'click', async () => {
   const wh = ensureWarehouse(Session.activeWarehouseOwnerId);
-  wh.layoutGrade = Math.max(1.0, Math.min(5.0, Number($id('insp-grade-input').value) || 4.0));
+  delete wh.layoutGrade;
   wh.teacherObs = $id('insp-obs-input').value.trim();
   await saveDocCloud('lms_warehouses', wh.id, wh);
-  sfx.ok(); showToast('Calificación docente guardada.', 'success');
+  sfx.ok(); showToast('Retroalimentación guardada.', 'success');
 });
 
 function set3DCamMode(m) {
@@ -807,6 +811,11 @@ window.CEDI = {
   exportInventoryCSV: ownerId => exportWarehouseInventoryCSV(ownerId),
   copyCode: copyTextFallback,
   evaluateSLA: evaluateOverdueOrders,
+  loadOrderHistory: async more => {
+    await loadOrderHistory(more === true);
+    if (Session.currentUser?.role === 'instructor') { if (Session.instNav !== 'orders') switchNav('orders'); else renderOrders(); }
+    else renderApprenticePortal();
+  },
   viewFichaStudents: fichaId => { switchNav('apprentices'); $id('filter-apr-ficha').value = fichaId; renderApprentices(); },
   inspectWarehouse: studentId => open3DStudio('inspection', studentId, null),
   openZonesModal: fichaId => openZonesModal(fichaId),
@@ -851,7 +860,7 @@ window.CEDI = {
   },
   extendOrder: async orderId => {
     const o = DB.orders.find(x => x.id === orderId); if (!o) return;
-    o.status = 'pendiente'; o.grade = null; o.deadlineAt = Date.now() + 120 * 60000; o.feedback = 'Prórroga +2h.';
+    dropFromHistory(o.id); o.status = 'pendiente'; delete o.grade; o.deadlineAt = Date.now() + 120 * 60000; o.feedback = 'Prórroga +2h.';
     await saveDocCloud('lms_orders', o.id, o);
     renderOrders(); showToast('Prórroga +2h concedida.', 'success');
   },

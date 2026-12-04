@@ -1,5 +1,5 @@
 'use strict';
-// Permisos, Notas y SLA
+// Permisos, tiempos límite (SLA) e historial de órdenes
 const isSuperAdmin = () => !!(Session.currentUser && Session.currentUser.role === 'instructor' && isCreatorSession());
 const getVisibleSchools = () => isSuperAdmin() ? DB.schools : DB.schools.filter(s => s.instructorId === Session.currentUser.id);
 const getVisibleFichas = () => isSuperAdmin() ? DB.fichas : DB.fichas.filter(f => f.instructorId === Session.currentUser.id);
@@ -9,7 +9,7 @@ const getVisibleOrders = () => isSuperAdmin() ? DB.orders : DB.orders.filter(o =
 function ensureWarehouse(studentId) {
   let wh = DB.warehouses.find(w => w.ownerId === studentId);
   if (!wh) {
-    wh = createDefaultWarehouseData(studentId, 3.8, 0);
+    wh = createDefaultWarehouseData(studentId, 0);
     const st = DB.users.find(u => u.id === studentId);
     if (st && st.instructorId) wh.instructorId = st.instructorId;
     DB.warehouses.push(wh);
@@ -27,27 +27,76 @@ function evaluateOverdueOrders(silent = false) {
     const mine = me && (isSuperAdmin() || o.instructorId === me.id || o.studentId === me.id);
     if (mine && o.status === 'pendiente' && now > o.deadlineAt) {
       o.status = 'vencida';
-      o.grade = 1.0;
-      o.feedback = 'Vencida: fuera del tiempo límite (1.0)';
+      delete o.grade;
+      o.feedback = 'Vencida: no se completó en el tiempo límite.';
       n++;
       saveDocCloud('lms_orders', o.id, o);
+      moveOrderToHistory(o);
     }
   });
-  if (!silent) showToast(n > 0 ? `Se penalizaron ${n} órdenes vencidas con 1.0.` : 'Todas las órdenes están dentro del tiempo límite.', n > 0 ? 'warn' : 'info');
+  if (!silent) showToast(n > 0 ? `${n} orden(es) pasaron a vencidas.` : 'Todas las órdenes están dentro del tiempo límite.', n > 0 ? 'warn' : 'info');
   return n;
 }
 
+// Sin calificaciones: solo conteos para orientar la práctica
 function getStudentStats(studentId) {
   const wh = ensureWarehouse(studentId);
-  const layoutGrade = wh.layoutGrade || 0;
   const myOrders = DB.orders.filter(o => o.studentId === studentId);
-  const completed = myOrders.filter(o => o.status === 'completada');
-  const pending = myOrders.filter(o => o.status === 'pendiente');
-  const overdue = myOrders.filter(o => o.status === 'vencida');
-  const graded = [...completed, ...overdue].filter(o => typeof o.grade === 'number');
-  const ordersAvg = graded.length ? graded.reduce((a, o) => a + o.grade, 0) / graded.length : layoutGrade;
-  const finalAvg = (layoutGrade === 0 && graded.length === 0) ? 0 : Number((layoutGrade * 0.4 + ordersAvg * 0.6).toFixed(2));
-  return { wh, layoutGrade, ordersAvg: Number(ordersAvg.toFixed(2)), finalAvg, completedCount: completed.length, pendingCount: pending.length, overdueCount: overdue.length, passed: finalAvg >= 3.5 };
+  const count = st => myOrders.filter(o => o.status === st).length;
+  return { wh, elements: Array.isArray(wh.items) ? wh.items.length : 0, pendingCount: count('pendiente'), completedCount: count('completada'), overdueCount: count('vencida') };
+}
+
+// ---- Historial de órdenes a pedido ----
+// En vivo solo llegan las pendientes (pocas lecturas). Las cerradas se piden por páginas,
+// las más recientes primero (índices en firestore.indexes.json). Si el índice aún no existe,
+// se usa una consulta sin orden para no dejar al usuario sin historial.
+const OrderHist = { items: [], last: null, done: false, busy: false, loaded: false, tried: false };
+function resetOrderHistory() { Object.assign(OrderHist, { items: [], last: null, done: false, busy: false, loaded: false, tried: false }); }
+async function loadOrderHistory(more = false, pageSize) {
+  const u = Session.currentUser;
+  if (!u || !FB || !db || OrderHist.busy) return OrderHist.items;
+  if (!more) resetOrderHistory();
+  OrderHist.tried = true;
+  if (OrderHist.done) return OrderHist.items;
+  const size = pageSize || (u.role === 'apprentice' ? 10 : 50);
+  const who = isCreatorSession() ? [] : [FB.where(u.role === 'apprentice' ? 'studentId' : 'instructorId', '==', u.id)];
+  OrderHist.busy = true;
+  try {
+    let snap;
+    try {
+      const c = [...who, FB.orderBy('createdAt', 'desc')];
+      if (OrderHist.last) c.push(FB.startAfter(OrderHist.last));
+      snap = await FB.getDocs(FB.query(colRef('lms_orders'), ...c, FB.limit(size)));
+    } catch (e) {
+      if (e.code !== 'failed-precondition' || OrderHist.last) throw e;
+      console.warn('Falta el índice de historial; uso la consulta simple.', e.message);
+      snap = await FB.getDocs(FB.query(colRef('lms_orders'), ...who, FB.limit(size)));
+      OrderHist.done = true;
+    }
+    const got = [];
+    snap.forEach(d => got.push({ ...d.data(), id: d.data().id || d.id }));
+    if (snap.docs.length) OrderHist.last = snap.docs[snap.docs.length - 1];
+    if (snap.docs.length < size) OrderHist.done = true;
+    // Las pendientes ya llegan en vivo; del historial solo se toman las cerradas
+    const byId = {};
+    [...OrderHist.items, ...got.filter(o => o.status !== 'pendiente')].forEach(o => { byId[o.id] = o; });
+    OrderHist.items = Object.values(byId);
+    OrderHist.loaded = true;
+    setPart('orders', 'hist', OrderHist.items);
+  } catch (e) {
+    console.warn('historial', e.code || e);
+    showToast('No se pudo cargar el historial de órdenes.', 'error');
+  } finally { OrderHist.busy = false; }
+  return OrderHist.items;
+}
+function dropFromHistory(id) {
+  OrderHist.items = OrderHist.items.filter(x => x.id !== id);
+  setPart('orders', 'hist', OrderHist.items);
+}
+// Tras cerrar una orden, la versión cerrada pasa al historial local sin otra lectura
+function moveOrderToHistory(o) {
+  OrderHist.items = [...OrderHist.items.filter(x => x.id !== o.id), { ...o }];
+  setPart('orders', 'hist', OrderHist.items);
 }
 
 // =========================================================================
@@ -269,7 +318,7 @@ $on('form-apr-login', 'submit', async e => {
 async function createApprenticeProfile(dbi, uid, email, data, invite, inviteCode, whIndex) {
   const st = { id: uid, authUid: uid, role: 'apprentice', name: data.name, doc: normDoc(data.doc), email: data.email || '', instructorId: invite.instructorId, schoolId: invite.schoolId, fichaId: invite.fichaId, inviteCode };
   if (data.mustChangePass) st.mustChangePass = true; // inscrito por el instructor: su clave inicial es el documento
-  const wh = createDefaultWarehouseData(uid, 3.8, whIndex || 0);
+  const wh = createDefaultWarehouseData(uid, whIndex || 0);
   wh.instructorId = invite.instructorId;
   const b = FB.writeBatch(dbi);
   b.set(docRef('lms_users', uid, dbi), st);

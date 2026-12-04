@@ -94,7 +94,7 @@ async function initCloudNonBlocking() {
       EmailAuthProvider: Au.EmailAuthProvider, connectAuthEmulator: Au.connectAuthEmulator,
       getFirestore: Fs.getFirestore, connectFirestoreEmulator: Fs.connectFirestoreEmulator, collection: Fs.collection, doc: Fs.doc,
       setDoc: Fs.setDoc, getDoc: Fs.getDoc, getDocs: Fs.getDocs, updateDoc: Fs.updateDoc, deleteDoc: Fs.deleteDoc, onSnapshot: Fs.onSnapshot,
-      query: Fs.query, where: Fs.where, writeBatch: Fs.writeBatch, deleteField: Fs.deleteField, serverTimestamp: Fs.serverTimestamp
+      query: Fs.query, where: Fs.where, orderBy: Fs.orderBy, limit: Fs.limit, startAfter: Fs.startAfter, writeBatch: Fs.writeBatch, deleteField: Fs.deleteField, serverTimestamp: Fs.serverTimestamp
     };
     fbApp = FB.initializeApp(fbConfig);
     auth = FB.getAuth(fbApp); db = FB.getFirestore(fbApp);
@@ -134,12 +134,13 @@ async function withProvisioningApp(fn) {
 // ---- Suscripciones según el rol (consultas que coinciden con firestore.rules) ----
 let _unsubs = [];
 const _parts = {};
-function stopListeners() { _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress'].forEach(k => { DB[k] = []; }); }
+function stopListeners() { if (typeof resetOrderHistory === 'function') resetOrderHistory(); _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress'].forEach(k => { DB[k] = []; }); }
 function setPart(key, part, items) {
   _parts[key] = _parts[key] || {};
   _parts[key][part] = items;
   const byId = {};
-  Object.values(_parts[key]).forEach(list => list.forEach(x => { if (x && x.id) byId[x.id] = x; }));
+  // El historial cargado a pedido ('hist') va primero: lo que llega en vivo siempre gana
+  Object.keys(_parts[key]).sort((a, b) => (b === 'hist') - (a === 'hist')).map(k => _parts[key][k]).forEach(list => list.forEach(x => { if (x && x.id) byId[x.id] = x; }));
   DB[key] = Object.values(byId);
   clearTimeout(uiTimer);
   uiTimer = setTimeout(refreshActiveView, 150);
@@ -159,18 +160,21 @@ function startListenersForRole(user) {
   stopListeners();
   const me = user.id;
   if (isCreatorSession()) {
-    COLLECTIONS.forEach(c => listenQuery(c, 'all', []));
+    // Solo las órdenes pendientes llegan en vivo; el historial se pide con loadOrderHistory()
+    COLLECTIONS.filter(c => c !== 'lms_orders').forEach(c => listenQuery(c, 'all', []));
+    listenQuery('lms_orders', 'live', [FB.where('status', '==', 'pendiente')]);
   } else if (user.role === 'instructor') {
     listenDoc('lms_users', 'me', me);
     listenQuery('lms_users', 'mine', [FB.where('instructorId', '==', me)]);
-    ['lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders', 'lms_progress'].forEach(c => listenQuery(c, 'mine', [FB.where('instructorId', '==', me)]));
+    ['lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_progress'].forEach(c => listenQuery(c, 'mine', [FB.where('instructorId', '==', me)]));
+    listenQuery('lms_orders', 'live', [FB.where('instructorId', '==', me), FB.where('status', '==', 'pendiente')]);
   } else {
     listenDoc('lms_users', 'me', me);
     listenDoc('lms_warehouses', 'me', me);
     listenDoc('lms_progress', 'me', me);
     if (user.schoolId) listenDoc('lms_schools', 'me', user.schoolId);
     if (user.fichaId) listenDoc('lms_fichas', 'me', user.fichaId);
-    listenQuery('lms_orders', 'mine', [FB.where('studentId', '==', me)]);
+    listenQuery('lms_orders', 'live', [FB.where('studentId', '==', me), FB.where('status', '==', 'pendiente')]);
   }
 }
 function refreshActiveView() {
@@ -233,10 +237,10 @@ function setSpecialZone(wh, role, enabled) {
   return wh;
 }
 
-function createDefaultWarehouseData(ownerId, layoutGrade = 4.3, idx = 0) {
+function createDefaultWarehouseData(ownerId, idx = 0) {
   const p = PRESETS[idx % PRESETS.length];
   return {
-    id: ownerId, ownerId, w: 44, d: 32, layoutGrade, pallets: 61, teacherObs: '',
+    id: ownerId, ownerId, w: 44, d: 32, pallets: 61, teacherObs: '',
     unlockedZones: { cold_room: false, handling_room: false },
     company: JSON.parse(JSON.stringify(p.company)), catalog: JSON.parse(JSON.stringify(p.catalog)),
     items: [

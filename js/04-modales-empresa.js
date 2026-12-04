@@ -209,7 +209,10 @@ $on('btn-master-reassign-ficha', async () => {
 function transferApprentice(u, newInstId) {
   u.instructorId = newInstId; saveDocCloud('lms_users', u.id, u);
   DB.warehouses.filter(w => w.ownerId === u.id).forEach(w => { w.instructorId = newInstId; saveDocCloud('lms_warehouses', w.id, w); });
-  DB.orders.filter(o => o.studentId === u.id).forEach(o => { o.instructorId = newInstId; saveDocCloud('lms_orders', o.id, o); });
+  // Solo las pendientes están en memoria: se piden todas las del aprendiz para moverlas
+  FB.getDocs(FB.query(colRef('lms_orders'), FB.where('studentId', '==', u.id)))
+    .then(snap => snap.forEach(d => { const o = { ...d.data(), id: d.data().id || d.id }; o.instructorId = newInstId; saveDocCloud('lms_orders', o.id, o); }))
+    .catch(e => { console.warn('transferir órdenes', e.code || e); showToast('No se pudieron mover las órdenes del aprendiz.', 'error'); });
 }
 
 // Migración masiva (Instructor Creador): crea en Firebase Authentication las cuentas que aún
@@ -365,7 +368,7 @@ $on('form-new-order', 'submit', async e => {
       skuName: itemsForStudent.map(i => `${i.skuName} (${i.qty})`).join(', '),
       skuQty: totalQty,
       hasDamage: $id('ord-has-damage').checked, createdAt: now, deadlineAt: now + slaMin * 60000,
-      status: 'pendiente', grade: null, feedback: ''
+      status: 'pendiente', feedback: ''
     };
     DB.orders.push(ord);
     saveDocCloud('lms_orders', ord.id, ord);

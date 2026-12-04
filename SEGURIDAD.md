@@ -24,7 +24,7 @@
    - El Instructor Creador se reconoce por su correo **verificado** en el token de Firebase Authentication, no por un campo editable.
    - Los instructores nuevos quedan *pendientes* hasta que el creador los aprueba.
    - Cada instructor ve únicamente sus colegios, fichas, aprendices, bodegas y órdenes.
-   - Un aprendiz no puede cambiar su rol, su ficha, la nota docente ni el plazo de sus órdenes. El servidor aplica el SLA con su propio reloj.
+   - Un aprendiz no puede cambiar su rol, su ficha, la retroalimentación docente ni el plazo de sus órdenes. El servidor aplica el SLA con su propio reloj.
 3. **Endpoints sin límite de intentos.**
    - Firebase Authentication bloquea por su cuenta los intentos repetidos (`auth/too-many-requests`).
    - El formulario agrega una espera creciente después de 5 fallos.
@@ -41,7 +41,7 @@
 |---|---|---|
 | 1 | Autenticación sólida | Firebase Authentication. Los instructores verifican su correo y el Creador los aprueba. Las claves nuevas exigen mínimo 8 caracteres con letras y números, sin el documento. Las claves comprometidas (migradas, restablecidas o iguales al documento) **se deben cambiar al entrar**. |
 | 2 | Claves API fuera del código | La `apiKey` web de Firebase es pública por diseño: identifica el proyecto, no da permisos. Los permisos están en `firestore.rules`. **Restríngela** (ver pasos). |
-| 3 | Base de datos protegida | Todo lo decide `firestore.rules`. Cada instructor ve solo lo suyo y el aprendiz solo lo propio. Lo cubren **75 pruebas automáticas** de ataques. |
+| 3 | Base de datos protegida | Todo lo decide `firestore.rules`. Cada instructor ve solo lo suyo y el aprendiz solo lo propio. Lo cubren **78 pruebas automáticas** de ataques. |
 | 4 | HTTPS forzado | Netlify sirve con HTTPS. `_headers` agrega HSTS (2 años) y `upgrade-insecure-requests`. |
 | 5 | Contraseñas con hash | Las guarda Firebase Authentication con hash (scrypt). La base ya no tiene ninguna contraseña. |
 | 6 | Validar en el servidor | Las reglas validan tipos y tamaños: logo ≤ 200 KB y solo PNG/JPG/WEBP, bodega ≤ 600 objetos, órdenes de 1 a 50 líneas con plazo ≤ 3 días que nacen pendientes, códigos de ficha ≤ 2 años, guías conocidas y notas solo de guías habilitadas. |
@@ -57,7 +57,7 @@
 | 16 | Protección CSRF | No aplica: no hay cookies de sesión. Cada petición lleva el token de Firebase en la cabecera. |
 | 17 | Enlaces que caducan | El **número de la ficha no vence**. Lo que vence es el código para unirse (CEDI-XXXXXXXX): dura **2 años**, lo que dura la formación. Si el código se filtra, **🔄 Renovar** crea uno nuevo e invalida el anterior. El servidor rechaza los vencidos. El correo de restablecimiento de Firebase también caduca. |
 | 18 | Límite de archivos | Logo: solo PNG/JPG/WEBP, hasta 5 MB al elegirlo, máximo 8000 px, se comprime a 256 px y el servidor exige ≤ 200 KB. Importación masiva: máximo 200 líneas. |
-| 19 | Precios en el servidor | Equivale a las **notas**. El servidor impide notas fuera de 1.0–5.0, notas en órdenes vencidas, ampliar plazos y órdenes que nacen calificadas. *Límite:* la nota la calcula el navegador (ver abajo). |
+| 19 | Precios en el servidor | Equivale al **cierre de las órdenes**. Ya no hay notas, y el servidor rechaza cualquier nota que se intente escribir. Con su propio reloj decide si la orden quedó *completada* (a tiempo) o *vencida*, e impide ampliar plazos. |
 | 20 | Sin modo depuración | No hay `console.log` de datos ni `debugger`. El modo emulador solo se activa en `localhost` con `?emulator=1`. |
 | 21 | Dependencias al día | Three.js r187 y Firebase 13.4.0. `npm audit --omit=dev` da **0 vulnerabilidades**. Las 20 restantes son de herramientas de desarrollo (firebase-tools) y no se publican. |
 | 22 | Fuera paquetes inútiles | El paquete de Three.js incluye solo los módulos usados (se quitó el bloom). No se carga nada desde un CDN. |
@@ -66,7 +66,7 @@
 | 25 | Revocar claves | Las contraseñas comprometidas quedan marcadas y se cambian obligatoriamente. Si sospechas un abuso de la `apiKey`, se puede rotar en Google Cloud (pasos abajo). |
 
 ### Pasos que debes hacer tú en la consola (5 minutos)
-1. **Publica las reglas nuevas** (`npm run deploy:reglas`). Sin ellas no funcionan el registro de actividad, los códigos que vencen ni el avance en las guías.
+1. **Publica las reglas nuevas** (`npm run deploy:reglas`). Publica también los índices: el comando ya los incluye. Sin las reglas no funcionan el registro de actividad, los códigos que vencen, el avance en las guías ni el cierre de órdenes sin nota.
 2. **Restringe la clave web:** Google Cloud Console → APIs y servicios → Credenciales → la clave *Browser key* del proyecto `cedi-tiol`:
    - Restricción de aplicaciones: *Sitios web (HTTP referrers)* con `https://steady-centaur-f63620.netlify.app/*` y `http://localhost/*`.
    - Restricción de API: *Identity Toolkit API*, *Token Service API* y *Cloud Firestore API*.
@@ -85,7 +85,7 @@
    - Cada usuario queda en Firebase Authentication **con su misma contraseña**, y la contraseña se borra de la base.
    - Las cuentas que no se pueden migrar (por ejemplo, con contraseña de menos de 6 caracteres, el mínimo de Firebase) quedan marcadas con **"restablecer acceso"**. Su instructor lo resuelve con el botón **🔑 Acceso**.
    - Los instructores reciben un correo para verificar su cuenta.
-6. **Publica las reglas nuevas:** `firebase deploy --only firestore:rules`, o copia `firestore.rules` en Firestore → Reglas.
+6. **Publica las reglas e índices nuevos:** `firebase deploy --only firestore:rules,firestore:indexes`, o copia `firestore.rules` en Firestore → Reglas.
 7. **Desactiva el inicio de sesión Anónimo** y pon `LEGACY_MIGRATION = false` en `js/00-config.js`.
 
 ## Cómo inician sesión ahora
@@ -96,8 +96,7 @@
 
 ## Límites que siguen existiendo
 
-- **La nota de una orden la calcula el navegador del aprendiz** durante la simulación. Las reglas impiden ampliar el plazo, poner nota fuera de 1.0–5.0 o puntuar una orden vencida. Aun así, alguien con conocimientos técnicos podría enviar una nota alta en una orden a tiempo sin hacer la simulación. Para impedirlo del todo, la nota tendría que calcularla una Cloud Function.
-- **La nota de diseño 3D** (`layoutGrade`) la recalcula el validador cuando el aprendiz guarda. Eso reemplaza la nota que haya puesto el instructor, igual que en la versión anterior. La observación docente sí está protegida.
+- **El cierre de una orden lo envía el navegador del aprendiz** al terminar la simulación. Como ya no hay notas, lo único que alguien con conocimientos técnicos podría hacer es marcar *completada* una orden a tiempo sin hacer la simulación. El servidor no le deja cambiar el plazo ni marcarla completada fuera de tiempo.
 - **Asistencia:** se guarda dentro de la ficha, así que un aprendiz puede leer la asistencia de sus compañeros de ficha.
 - **`lms_logins` (documento → cuenta)** se puede consultar sin sesión, uno por uno, para permitir el inicio de sesión con documento. Revela si un documento está registrado, pero no expone datos personales.
 
@@ -105,5 +104,5 @@
 
 ```bash
 npm install
-npm run test:reglas   # 75 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:reglas   # 78 pruebas de las reglas en el emulador de Firestore (requiere Java)
 ```

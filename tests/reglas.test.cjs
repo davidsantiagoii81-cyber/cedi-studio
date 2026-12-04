@@ -48,9 +48,10 @@ before(async () => {
     await put('lms_invites', 'CEDI-VENCIDO1', { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: PAST });
     await put('lms_users', 'apr2', { id: 'apr2', role: 'apprentice', name: 'Carla', doc: '4004004', instructorId: 'instA', schoolId: 'schA', fichaId: 'ficA', mustChangePass: true });
     await put('lms_accounts', 'uidS2', { userId: 'apr2', role: 'apprentice' });
-    await put('lms_warehouses', 'apr1', { id: 'apr1', ownerId: 'apr1', instructorId: 'instA', items: [], layoutGrade: 3.8, teacherObs: '' });
-    await put('lms_orders', 'ordOk', { id: 'ordOk', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE, grade: null, feedback: '' });
+    await put('lms_warehouses', 'apr1', { id: 'apr1', ownerId: 'apr1', instructorId: 'instA', items: [], teacherObs: '' });
+    await put('lms_orders', 'ordOk', { id: 'ordOk', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE, feedback: '' });
     await put('lms_orders', 'ordLate', { id: 'ordLate', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: PAST, grade: null, feedback: '' });
+    await put('lms_orders', 'ordLate2', { id: 'ordLate2', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: PAST, feedback: '' });
     await put('lms_logins', '1001001', { email: '1001001@aprendices.test', userId: 'apr1' });
   });
 });
@@ -90,9 +91,10 @@ test('instructor A lista sus aprendices', () => assertSucceeds(getDocs(query(col
 test('instructor A NO lista aprendices de B', () => assertFails(getDocs(query(collection(as.instA(), P('lms_users')), where('instructorId', '==', 'instB')))));
 test('instructor A no crea órdenes para aprendices de B', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o9')), { id: 'o9', studentId: 'aprB', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE })));
 test('instructor A no se apropia de un colegio de B', () => assertFails(setDoc(doc(as.instA(), P('lms_schools', 'schB')), { id: 'schB', instructorId: 'instA', name: 'MIO' })));
-const newOrder = extra => Object.assign({ id: 'o10', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', grade: null, feedback: '', partner: 'Proveedor', items: [{ skuCode: 'ZAP', skuName: 'Zapatos', qty: 20 }, { skuCode: 'SUE', skuName: 'Suelas', qty: 40 }], deadlineAt: FUTURE }, extra);
+const newOrder = extra => Object.assign({ id: 'o10', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', feedback: '', partner: 'Proveedor', items: [{ skuCode: 'ZAP', skuName: 'Zapatos', qty: 20 }, { skuCode: 'SUE', skuName: 'Suelas', qty: 40 }], deadlineAt: FUTURE }, extra);
 test('instructor A crea orden con varios productos para su aprendiz', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_orders', 'o10')), newOrder())));
-test('orden que nace ya calificada es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o11')), newOrder({ id: 'o11', grade: 5, status: 'completada' }))));
+test('orden que nace ya calificada es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o11')), newOrder({ id: 'o11', grade: 5 }))));
+test('orden con grade: null (formato anterior) se acepta', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_orders', 'o14')), newOrder({ id: 'o14', grade: null }))));
 test('orden sin productos es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o12')), newOrder({ id: 'o12', items: [] }))));
 test('orden con plazo de un año es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o13')), newOrder({ id: 'o13', deadlineAt: Date.now() + 365 * 864e5 }))));
 
@@ -119,7 +121,7 @@ test('perfil con campo pass es rechazado', async () => {
 });
 
 // ---- Bodega y notas ----
-test('aprendiz guarda el diseño de su bodega', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { items: [{ id: 'z1' }], layoutGrade: 4.5 })));
+test('aprendiz guarda el diseño de su bodega', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { items: [{ id: 'z1' }], pallets: 10 })));
 test('logo que no es imagen es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'javascript:alert(1)' } })));
 test('logo demasiado grande es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,' + 'A'.repeat(250000) } })));
 test('logo PNG válido es aceptado', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,iVBORw0KGgo=' } })));
@@ -130,12 +132,14 @@ test('instructor activa el cuarto frío a SU aprendiz', () => assertSucceeds(upd
 test('instructor B no activa zonas en bodegas de A', () => assertFails(updateDoc(doc(as.instB(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: false, handling_room: true } })));
 
 // ---- Órdenes y SLA (el servidor usa su propio reloj) ----
-test('aprendiz no se pone 5.0 en una orden vencida', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { status: 'completada', grade: 5.0, feedback: 'ok' })));
+test('aprendiz no marca completada una orden fuera de tiempo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { status: 'completada', feedback: 'ok' })));
+test('aprendiz no se pone nota en su orden', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 5.0, feedback: 'ok' })));
 test('aprendiz no amplía su propio plazo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { deadlineAt: FUTURE + 9e9 })));
-test('aprendiz no marca vencida una orden a tiempo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'vencida', grade: 1.0, feedback: 'x' })));
-test('aprendiz no puede guardar un vehículo inválido', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 4.5, feedback: 'ok', vehicle: 'x'.repeat(200) })));
-test('aprendiz completa su orden a tiempo con el vehículo que eligió', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 4.5, feedback: 'Completada', vehicle: 'Camión sencillo (NPR)' })));
-test('vencida con 1.0 es aceptada', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { status: 'vencida', grade: 1.0, feedback: 'Vencida: fuera del tiempo límite (1.0)' })));
+test('aprendiz no marca vencida una orden a tiempo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'vencida', feedback: 'x' })));
+test('aprendiz no puede guardar un vehículo inválido', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'ok', vehicle: 'x'.repeat(200) })));
+test('aprendiz completa su orden a tiempo con el vehículo que eligió', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'Completada a tiempo en el CEDI 3D.', vehicle: 'Camión sencillo (NPR)' })));
+test('orden fuera de tiempo pasa a vencida sin nota', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate2')), { status: 'vencida', feedback: 'Terminada fuera del tiempo límite.' })));
+test('orden antigua con grade: null se cierra quitando el campo', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { id: 'ordLate', studentId: 'apr1', instructorId: 'instA', status: 'vencida', deadlineAt: PAST, feedback: 'Vencida' })));
 
 // ---- Búsqueda de documento y colecciones desconocidas ----
 // ---- Claves comprometidas: cambio obligatorio ----
@@ -167,10 +171,10 @@ test('instructor A habilita guías en su ficha', () => assertSucceeds(updateDoc(
 test('guía inexistente en la ficha es rechazada', () => assertFails(updateDoc(doc(as.instA(), P('lms_fichas', 'ficA')), { guias: ['g00', 'g99'] })));
 test('instructor B no habilita guías en la ficha de A', () => assertFails(updateDoc(doc(as.instB(), P('lms_fichas', 'ficA')), { guias: ['g01'] })));
 test('aprendiz no se habilita guías a sí mismo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_fichas', 'ficA')), { guias: ['g00', 'g01', 'g02'] })));
-test('aprendiz no registra nota de una guía NO habilitada', () => assertFails(setDoc(doc(as.apr1(), P('lms_progress', 'apr1')), prog({ g05: { quiz: 5 } }))));
-test('aprendiz registra su avance en una guía habilitada', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_progress', 'apr1')), prog({ g03: { quiz: 4.3, intentos: 1, at: 1 } }))));
-test('aprendiz actualiza su avance en otra guía habilitada', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_progress', 'apr1')), { 'guias.g00': { practica: 5, intentos: 1, at: 2 } })));
-test('aprendiz no escribe el avance de otro aprendiz', () => assertFails(setDoc(doc(as.apr1(), P('lms_progress', 'apr2')), prog({ g03: { quiz: 5 } }, { id: 'apr2', ownerId: 'apr2' }))));
+test('aprendiz no registra avance de una guía NO habilitada', () => assertFails(setDoc(doc(as.apr1(), P('lms_progress', 'apr1')), prog({ g05: { repaso: true } }))));
+test('aprendiz registra su avance en una guía habilitada', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_progress', 'apr1')), prog({ g03: { repaso: true, intentos: 1, at: 1 } }))));
+test('aprendiz actualiza su avance en otra guía habilitada', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_progress', 'apr1')), { 'guias.g00': { practica: true, intentos: 1, at: 2 } })));
+test('aprendiz no escribe el avance de otro aprendiz', () => assertFails(setDoc(doc(as.apr1(), P('lms_progress', 'apr2')), prog({ g03: { repaso: true } }, { id: 'apr2', ownerId: 'apr2' }))));
 test('aprendiz no cambia el instructor de su avance', () => assertFails(updateDoc(doc(as.apr1(), P('lms_progress', 'apr1')), { instructorId: 'instB' })));
 test('avance con campos extra es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_progress', 'apr1')), { definitiva: 5 })));
 test('instructor A ve el avance de su ficha', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_progress')), where('instructorId', '==', 'instA')))));

@@ -6,7 +6,7 @@
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify",
     "test:reglas": "firebase emulators:exec --project cedi-rules-test --only firestore \"node --test tests/reglas.test.cjs\"",
-    "deploy:reglas": "firebase deploy --only firestore:rules --project cedi-tiol",
+    "deploy:reglas": "firebase deploy --only firestore:rules,firestore:indexes --project cedi-tiol",
     "vendor": "node scripts/vendor.mjs"
   },
   "devDependencies": {

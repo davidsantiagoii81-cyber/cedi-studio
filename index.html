@@ -139,7 +139,6 @@
         <button data-inst-nav="apprentices" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>🎓</span> Aprendices y Bodegas</button>
         
         <button data-inst-nav="orders" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>📦</span> Órdenes y Mercancía</button>
-        <button data-inst-nav="grades" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>📊</span> Planilla de Notas</button>
         <div id="nav-creator-section" class="hidden pt-3">
           <div class="pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-amber-300">CREADOR</div>
           <button data-inst-nav="master" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-amber-200 hover:bg-amber-400/20 border border-amber-400/30"><span>👑</span> Control Global</button>
@@ -178,8 +177,8 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">COLEGIOS / GRUPOS</div><div id="kpi-dash-groups" class="text-3xl font-extrabold text-slate-900 mt-1">0 / 0</div></div>
             <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">ESTUDIANTES</div><div id="kpi-dash-students" class="text-3xl font-extrabold text-slate-900 mt-1">0</div></div>
-            <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">PENDIENTES / VENCIDAS</div><div id="kpi-dash-orders" class="text-3xl font-extrabold text-slate-900 mt-1">0 / 0</div></div>
-            <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">PROMEDIO GLOBAL</div><div id="kpi-dash-avg" class="text-3xl font-extrabold text-slate-900 mt-1">0.0</div></div>
+            <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">ÓRDENES PENDIENTES</div><div id="kpi-dash-orders" class="text-3xl font-extrabold text-slate-900 mt-1">0 / 0</div></div>
+            <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">GUÍAS TRABAJADAS</div><div id="kpi-dash-avg" class="text-3xl font-extrabold text-slate-900 mt-1">0 %</div></div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
@@ -226,7 +225,7 @@
             <div class="md:col-span-2">
               <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">ESTADO</label>
               <select id="filter-apr-status" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs">
-                <option value="all">Todos</option><option value="ok">Aprobado</option><option value="pending">Pendientes</option><option value="overdue">Vencidas/Reprob</option>
+                <option value="all">Todos</option><option value="pending">Con órdenes pendientes</option><option value="free">Sin órdenes pendientes</option>
               </select>
             </div>
           </div>
@@ -234,7 +233,7 @@
             <div class="overflow-x-auto">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b">
-                  <tr><th class="p-3">Aprendiz / Doc</th><th class="p-3">Colegio / Ficha</th><th class="p-3">Empresa / SKUs</th><th class="p-3">Diseño</th><th class="p-3">Órdenes</th><th class="p-3">Prom</th><th class="p-3 text-right">Acciones</th></tr>
+                  <tr><th class="p-3">Aprendiz / Doc</th><th class="p-3">Colegio / Ficha</th><th class="p-3">Empresa / SKUs</th><th class="p-3">Bodega 3D</th><th class="p-3">Pendientes</th><th class="p-3">Guías</th><th class="p-3 text-right">Acciones</th></tr>
                 </thead>
                 <tbody id="table-apprentices-body" class="divide-y divide-slate-100"></tbody>
               </table>
@@ -254,32 +253,21 @@
           <div class="cedi-hero rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div><h2 class="text-xl font-extrabold text-[#1b5e20]">📦 Órdenes y Mercancía WMS</h2><p class="text-xs text-slate-700">Adaptación automática al catálogo propio de cada bodega.</p></div>
             <div class="flex gap-2">
+              <button data-act="loadOrderHistory" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold" title="Las órdenes cerradas se cargan solo cuando las pides, para ahorrar lecturas">📜 Historial</button>
               <button data-act="evaluateSLA" data-a1="false" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold">⏱️ Evaluar Vencidas</button>
               <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">+ Nueva Orden</button>
             </div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap gap-3">
-            <select id="filter-ord-status" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"><option value="all">Todos los Estados</option><option value="pendiente">Pendientes</option><option value="completada">Completadas</option><option value="vencida">Vencidas (1.0)</option></select>
+            <select id="filter-ord-status" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"><option value="all">Todos los Estados</option><option value="pendiente">Pendientes</option><option value="completada">Completadas</option><option value="vencida">Vencidas</option></select>
             <select id="filter-ord-type" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs"><option value="all">Todos los Tipos</option><option value="inbound">Llegada de mercancía</option><option value="outbound">Despacho de pedido</option><option value="integral">Integral + 2.º nivel</option></select>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden overflow-x-auto">
-            <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b"><tr><th class="p-3">Orden / Tipo</th><th class="p-3">Aprendiz / Ficha</th><th class="p-3">Producto</th><th class="p-3">Tiempo restante</th><th class="p-3">Estado / Nota</th><th class="p-3 text-right">Gestión</th></tr></thead><tbody id="table-orders-body" class="divide-y divide-slate-100"></tbody></table>
+            <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b"><tr><th class="p-3">Orden / Tipo</th><th class="p-3">Aprendiz / Ficha</th><th class="p-3">Producto</th><th class="p-3">Tiempo restante</th><th class="p-3">Estado</th><th class="p-3 text-right">Gestión</th></tr></thead><tbody id="table-orders-body" class="divide-y divide-slate-100"></tbody></table>
           </div>
         </div>
         <!-- 6. PLANILLA DE NOTAS -->
-        <div id="inst-sec-grades" class="hidden space-y-5">
-          <div class="cedi-hero rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div><h2 class="text-xl font-extrabold text-[#1b5e20]">📊 Planilla de Notas</h2><p class="text-xs text-slate-700">Diseño CEDI (40%) + Órdenes WMS (60%).</p></div>
-            <button id="btn-export-grades-csv" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">📥 Exportar CSV</button>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap gap-3">
-            <select id="filter-grade-school" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs min-w-[200px]"></select>
-            <select id="filter-grade-ficha" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs min-w-[200px]"></select>
-          </div>
-          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden overflow-x-auto">
-            <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b"><tr><th class="p-3">Doc</th><th class="p-3">Aprendiz</th><th class="p-3">Colegio / Ficha</th><th class="p-3 text-center">Diseño</th><th class="p-3 text-center">Órdenes</th><th class="p-3 text-center">Venc</th><th class="p-3 text-center">Definitiva</th><th class="p-3 text-center">Estado</th></tr></thead><tbody id="table-grades-body" class="divide-y divide-slate-100"></tbody></table>
-          </div>
-        </div>
+        
         <!-- 7. CONTROL GLOBAL (SUPER ADMIN) -->
         <div id="inst-sec-master" class="hidden space-y-5">
           <div class="bg-gradient-to-r from-amber-100 via-amber-50 to-emerald-50 border border-amber-300 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -341,9 +329,9 @@
       <div id="apr-zones-notice" class="hidden"></div>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MI EMPRESA / CATÁLOGO</div><div id="apr-card-company-name" class="text-sm font-extrabold text-[#1b5e20] mt-1 truncate">--</div><div id="apr-card-catalog-count" class="text-[11px] font-mono font-bold text-[#39a900] mt-1">0 productos</div></div>
-        <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">DISEÑO 3D (40%)</div><div id="apr-card-layout-grade" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0.0 / 5.0</div><p id="apr-card-teacher-obs" class="text-[11px] text-slate-500 truncate mt-1">Sin observaciones.</p></div>
+        <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MI BODEGA 3D</div><div id="apr-card-layout-grade" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0 elementos</div><p id="apr-card-teacher-obs" class="text-[11px] text-slate-500 truncate mt-1">Sin observaciones.</p></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">ÓRDENES PENDIENTES</div><div id="apr-card-pending" class="text-3xl font-extrabold font-mono text-amber-600 mt-1">0</div></div>
-        <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">DEFINITIVA</div><div class="flex items-center gap-2 mt-1"><span id="apr-card-avg" class="text-3xl font-extrabold font-mono text-slate-900">0.0</span><span id="apr-card-status-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e7f7e1] text-[#144d14]">APROBADO</span></div></div>
+        <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MIS GUÍAS</div><div id="apr-card-avg" class="text-3xl font-extrabold font-mono text-slate-900 mt-1">0 / 0</div><p class="text-[11px] text-slate-500 mt-1">trabajadas / habilitadas</p></div>
       </div>
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b flex items-center justify-between"><h3 class="font-bold text-slate-800 text-sm">📚 Mis Guías de Aprendizaje</h3><span id="apr-guias-summary" class="text-[11px] font-mono text-violet-800 bg-violet-50 px-2.5 py-0.5 rounded-full font-semibold">--</span></div>
@@ -525,7 +513,7 @@
         <div id="studio-teacher-panel" class="hidden absolute top-3 right-3 w-80 z-30 glass-dark border border-[#39a900]/50 rounded-2xl p-4 shadow-2xl space-y-3 max-h-[90%] overflow-y-auto dark-scroll">
           <div class="flex items-center justify-between border-b border-slate-700 pb-2">
             <span class="text-xs font-bold text-[#8ef55c] uppercase">🎓 Inspección Docente</span>
-            <span id="insp-auto-score" class="font-mono text-xs font-bold text-emerald-400">4.5 / 5.0</span>
+            <span id="insp-auto-score" class="font-mono text-[10px] font-bold text-emerald-400"></span>
           </div>
           <div id="insp-company-box" class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-[11px] space-y-1"></div>
           <button id="btn-insp-open-company" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-emerald-300">🏢 Ver/Editar Empresa y Catálogo</button>
@@ -543,9 +531,8 @@
           </div>
           <div id="insp-validator-summary" class="text-[11px] text-slate-300 space-y-1"></div>
           <div class="space-y-2 pt-2 border-t border-slate-700">
-            <input type="number" id="insp-grade-input" min="1" max="5" step="0.1" value="4.5" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm font-mono text-white" />
-            <textarea id="insp-obs-input" rows="2" placeholder="Observación docente..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></textarea>
-            <button id="btn-save-teacher-eval" class="w-full py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">Guardar Calificación</button>
+            <textarea id="insp-obs-input" rows="3" placeholder="Retroalimentación para el aprendiz..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></textarea>
+            <button id="btn-save-teacher-eval" class="w-full py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">Guardar retroalimentación</button>
           </div>
         </div>
       </div>
@@ -578,7 +565,7 @@
           </div>
         </div>
         <div class="space-y-2.5">
-          <div class="flex items-center justify-between"><h3 class="text-xs font-bold uppercase text-slate-300">Validador Inteligente</h3><span id="val-grade-pill" class="font-mono text-xs font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">4.5/5.0</span></div>
+          <div class="flex items-center justify-between"><h3 class="text-xs font-bold uppercase text-slate-300">Validador Inteligente</h3><span id="val-grade-pill" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">—</span></div>
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="bg-slate-800 border border-slate-700 rounded-lg p-2"><div class="text-[10px] text-slate-400">Capacidad</div><div id="val-pallets" class="text-sm font-bold font-mono text-sky-400">0 pal</div></div>
             <div class="bg-slate-800 border border-slate-700 rounded-lg p-2"><div class="text-[10px] text-slate-400">Zonas / SKUs</div><div id="val-zones" class="text-sm font-bold font-mono text-amber-400">0 / 0</div></div>
@@ -720,12 +707,12 @@
   <div id="modal-guias-ficha" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <form id="form-guias-ficha" class="bg-white rounded-2xl w-full max-w-3xl p-5 shadow-2xl space-y-3 my-auto">
       <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📚 Guías de aprendizaje · Ficha <span id="guias-ficha-code" class="font-mono"></span></h3><button type="button" data-act="closeModals">✕</button></div>
-      <p class="text-xs text-slate-600">Marca las guías que ya trabajaste en clase. Cada aprendiz de la ficha verá el módulo con sus temas, conceptos, una práctica y una evaluación con nota.</p>
+      <p class="text-xs text-slate-600">Marca las guías que ya trabajaste en clase. Cada aprendiz de la ficha verá el módulo con sus temas, conceptos, una práctica y un repaso (sin nota).</p>
       <div id="guias-ficha-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
       <label class="flex items-center gap-2 text-xs text-sky-900 bg-sky-50 border border-sky-200 rounded-xl p-2.5"><input type="checkbox" id="guias-sync-zonas" checked class="w-4 h-4 accent-sky-600"> Activar también en la bodega 3D las zonas de la guía 02 (Manutención) y 03 (Cuarto Frío)</label>
       <h4 class="font-extrabold text-sm text-slate-800 pt-1">Avance de los aprendices</h4>
       <div id="guias-ficha-progress" class="border rounded-xl overflow-x-auto max-h-72 overflow-y-auto"></div>
-      <p class="text-[11px] text-slate-500">Nota de la guía = promedio de la práctica y la evaluación (mejor intento). Pasa el cursor sobre una nota para ver el detalle.</p>
+      <p class="text-[11px] text-slate-500">✔ = el aprendiz hizo la práctica y el repaso de la guía. ½ = hizo solo una de las dos.</p>
       <div class="flex justify-end gap-2 pt-2 border-t">
         <button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">Cancelar</button>
         <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Guardar guías de la ficha</button>
@@ -743,7 +730,7 @@
         <button type="button" data-act="guiaTab" data-a1="temas" data-tab="temas">📖 Temas</button>
         <button type="button" data-act="guiaTab" data-a1="conceptos" data-tab="conceptos">💡 Conceptos</button>
         <button type="button" data-act="guiaTab" data-a1="practica" data-tab="practica">🛠️ Práctica</button>
-        <button type="button" data-act="guiaTab" data-a1="evaluacion" data-tab="evaluacion">📝 Evaluación</button>
+        <button type="button" data-act="guiaTab" data-a1="evaluacion" data-tab="evaluacion">📝 Repaso</button>
       </div>
       <div id="guia-body" class="p-4 space-y-3 overflow-y-auto"></div>
     </div>

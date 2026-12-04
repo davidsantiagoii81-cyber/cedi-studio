@@ -23,17 +23,17 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
 
 ## Versión 5.3: guías de aprendizaje, recorrido animado y seguridad reforzada (diciembre 2026)
 - **Módulos de las 11 guías del programa** (Técnico en Integración de Operaciones Logísticas, 137136), de la 00 a la 10. Contenido en `js/11-guias-contenido.js` y lógica en `js/11-guias.js`.
-  - **Instructor:** botón **📚 Guías** en cada ficha (Inicio y Mis Grupos). Marca las guías que ya trabajó en clase. En el mismo modal ve una tabla con la nota de cada aprendiz por guía.
+  - **Instructor:** botón **📚 Guías** en cada ficha (Inicio y Mis Grupos). Marca las guías que ya trabajó en clase. En el mismo modal ve una tabla con el avance de cada aprendiz por guía: ✔ hizo la práctica y el repaso, ½ hizo solo una parte.
   - Al habilitar la **Guía 02** aparece el Cuarto de Equipos de Manutención en la bodega 3D de cada aprendiz de la ficha. Con la **Guía 03** aparece el Cuarto Frío. Esto se puede desactivar con la casilla del modal.
-  - **Aprendiz:** sección **📚 Mis Guías de Aprendizaje** con las 11 tarjetas. Las que no están habilitadas aparecen con candado. Cada módulo trae cuatro pestañas: Temas, Conceptos (tarjetas para voltear), Práctica y Evaluación.
+  - **Aprendiz:** sección **📚 Mis Guías de Aprendizaje** con las 11 tarjetas. Las que no están habilitadas aparecen con candado. Cada módulo trae cuatro pestañas: Temas, Conceptos (tarjetas para voltear), Práctica y Repaso.
   - **Prácticas interactivas** que cambian en cada intento:
     - Semáforo de costos con presupuesto (00).
     - Clasificación: PQRS (01), equipo de manutención (02), lecturas del cuarto frío (03), recibir o rechazar (05), documentos del despacho (08) y destino de las devoluciones (09).
     - Cubicaje: pallet americano o europalet (04) y carga de un furgón o contenedor (07).
     - Cálculo de indicadores: picking (06) y KPI del CEDI (10).
   - La guía 10 muestra además los indicadores reales del aprendiz, calculados con sus órdenes.
-  - Nota de la guía = promedio de la práctica y la evaluación. Se guarda el mejor intento en `lms_progress/{idAprendiz}`.
-  - Las reglas solo aceptan notas de guías que el instructor habilitó en la ficha.
+  - **Sin notas:** la práctica y el repaso muestran qué respondió bien y qué debe revisar. Solo se registra que la trabajó, en `lms_progress/{idAprendiz}`.
+  - Las reglas solo aceptan avance en guías que el instructor habilitó en la ficha.
 - **Recorrido del CEDI en secuencia de imágenes** (`js/12-secuencia.js`, `assets/secuencia-cedi/`).
   - Son 97 cuadros WebP de 960×540 (3,5 MB) renderizados con el propio motor 3D. Recorren el muelle de entrada, control de calidad, almacenamiento, cuarto frío, picking, packing y despacho.
   - Se dibujan cuadro a cuadro en un `<canvas>`. Avanzan al desplazar la página, con la barra, con **▶ Recorrer** o tocando una parada.
@@ -45,7 +45,11 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
   - El código para unirse a una ficha dura 2 años y se puede renovar si se filtra. El número de la ficha no vence.
   - Límites de tamaño en logos, bodegas y órdenes, validados en el servidor.
   - Cabeceras HTTP en `_headers` y CSP solo con `'self'`.
-- **Consumo de la base documentado** (lecturas por rol y cómo vigilar la cuota gratuita). Ver *Consumo de la base de datos*.
+- **Sin calificaciones.** Se quitaron las notas de las órdenes, del diseño 3D, la definitiva, la planilla de notas y las notas de las guías. Las órdenes y las guías quedan como práctica con retroalimentación:
+  - Al cerrar una orden queda *Completada* (a tiempo) o *Vencida* (fuera de tiempo), con lo que pasó: escaneos fuera de lugar, vehículo elegido y avería reportada o no.
+  - El validador de la bodega 3D muestra cuántas cosas hay por mejorar en lugar de una nota. El instructor deja su retroalimentación escrita.
+  - En el panel del instructor, *Promedio global* pasa a ser **Guías trabajadas** (%). La tabla de aprendices muestra elementos de la bodega, órdenes pendientes y guías trabajadas.
+- **Solo se descargan las órdenes pendientes.** Las cerradas se cargan cuando se piden (**📜 Historial**, de 50 en 50 para el instructor y de 10 en 10 para el aprendiz). Así la cuota gratuita alcanza de sobra. Ver *Consumo de la base de datos*.
 - **Dependencias al día y sin CDN:** Three.js r187 y Firebase 13.4.0 quedan dentro de `vendor/`. Se quitó el *bloom*, que lavaba la imagen. Ver *Actualizar dependencias*.
 
 ## Consumo de la base de datos (plan gratuito de Firebase)
@@ -53,19 +57,21 @@ El plan gratuito (Spark) permite **50.000 lecturas y 20.000 escrituras al día**
 
 - **Escucha en tiempo real en lugar de volver a consultar.** Cada sesión abre sus suscripciones una sola vez. Moverse entre pantallas no cuesta lecturas y, después de la primera carga, solo se cobra el documento que cambió.
 - **Caché en memoria mientras la pestaña está abierta.** Abrir un modal, cambiar de vista o volver del 3D no vuelve a descargar nada. Recargar la página o entrar de nuevo sí vuelve a leer los documentos.
-  - *Probé* la caché persistente de Firestore (IndexedDB), que también ahorra lecturas al recargar. La descarté porque con la bodega 3D abierta en un equipo lento los guardados quedaban en espera más de 20 segundos, y eso podía hacer perder la nota de una orden.
+  - *Probé* la caché persistente de Firestore (IndexedDB), que también ahorra lecturas al recargar. La descarté porque con la bodega 3D abierta en un equipo lento los guardados quedaban en espera más de 20 segundos, y eso podía hacer perder el cierre de una orden.
 - **Cada rol lee solo lo suyo:** el aprendiz lee sus propios documentos y el instructor solo los de sus fichas.
+- **Solo las órdenes pendientes llegan en vivo.** Las completadas y vencidas, que son la mayoría con el tiempo, se leen solo al pedir el historial, y por páginas. Las consultas del historial usan los índices de `firestore.indexes.json`. Si aún no están publicados, la app usa una consulta más simple y sigue funcionando.
 - **Caché del navegador para lo pesado.** Las librerías de `vendor/` y las imágenes del recorrido (`assets/`) se guardan 7 días (ver `_headers`). El recorrido de 3,5 MB se descarga una vez por equipo y no consume Firestore.
 
 Lecturas aproximadas por inicio de sesión:
 
 | Quién | Lecturas | Ejemplo |
 |---|---|---|
-| Aprendiz | ≈ 7 + sus órdenes | ≈ 17 con 10 órdenes |
-| Instructor | ≈ 4 por aprendiz + todas las órdenes de sus fichas | 90 aprendices con 10 órdenes c/u ≈ 1.300 |
-| Creador | toda la base | crece con todos los instructores |
+| Aprendiz | ≈ 5 + órdenes pendientes + últimas 10 cerradas | ≈ 15–20 |
+| Instructor | ≈ 3 por aprendiz + órdenes pendientes | 90 aprendices ≈ 300 |
+| Ver historial | 50 por página | solo cuando se pide |
+| Creador | todo menos las órdenes cerradas | crece con todos los instructores |
 
-Con esos números, 3 instructores que entran 4 veces al día y 270 aprendices que entran 3 veces suman cerca de 30.000 lecturas diarias.
+Con 10 instructores que entran 3 veces al día (≈ 9.000) y 300 aprendices que entran 2 veces (≈ 11.000), el día queda cerca de **20.000 lecturas**, menos de la mitad del límite. Ya no crece con el tiempo, porque las órdenes cerradas no se descargan al entrar.
 
 Si el uso crece, revisa **Firebase Console → Firestore → Uso**. Si te acercas al límite, pasa al plan Blaze con una **alerta de presupuesto**. Las primeras 50.000 lecturas diarias siguen siendo gratis.
 
@@ -100,13 +106,13 @@ Luego prueba la app y las reglas (`npm run test:reglas`) antes de publicar.
 - **Órdenes con varios productos:**
   - Una línea por producto (por ejemplo, Zapatos 20 + Suelas 40), con el total de unidades.
   - El instructor **no elige vehículo**. El aprendiz lo elige en la terminal WMS según la carga, de 40 unidades por estiba.
-  - La nota descuenta si el vehículo se queda corto, si está sobredimensionado o si rompe la cadena de frío. El vehículo queda registrado en la orden.
+  - La retroalimentación avisa si el vehículo se queda corto, si está sobredimensionado o si rompe la cadena de frío. El vehículo queda registrado en la orden.
 - **Todo en español:** tipos de orden, "tiempo límite" en lugar de SLA, menú "Inicio", terminal WMS y etiquetas del formulario.
 
 ## Publicar en Netlify (gratis)
 1. En Firebase Console, abre **Authentication → Configuración → Dominios autorizados** y agrega `steady-centaur-f63620.netlify.app` (o tu dominio). Sin esto, el inicio de sesión falla.
 2. En Netlify, ve a *Deploys* y arrastra la carpeta **`sitio/`** que viene en la entrega. Solo contiene los archivos de la página, incluido `_headers` con las cabeceras de seguridad.
-3. Las reglas de Firestore se publican aparte, con `npm run deploy:reglas` o copiando `firestore.rules` en la consola.
+3. Las reglas y los índices de Firestore se publican aparte, con `npm run deploy:reglas` (equivale a `firebase deploy --only firestore:rules,firestore:indexes`). Si copias `firestore.rules` en la consola, crea también los dos índices de `firestore.indexes.json` (o abre el enlace que muestra la consola del navegador la primera vez que se pide el historial).
 
 ## Versión 5.1: seguridad y correcciones (diciembre 2026)
 - **Autenticación real con Firebase Authentication.** Ya no se guardan contraseñas en la base de datos. Hay reglas de servidor en `firestore.rules`, verificación de correo para instructores, aprobación de instructores nuevos por el Creador y límite de intentos.
