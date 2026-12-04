@@ -139,7 +139,10 @@ test('aprendiz no se pone nota en su orden', () => assertFails(updateDoc(doc(as.
 test('aprendiz no amplía su propio plazo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { deadlineAt: FUTURE + 9e9 })));
 test('aprendiz no marca vencida una orden a tiempo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'vencida', feedback: 'x' })));
 test('aprendiz no puede guardar un vehículo inválido', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'ok', vehicle: 'x'.repeat(200) })));
-test('aprendiz completa su orden a tiempo con el vehículo que eligió', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'Completada a tiempo en el CEDI 3D.', vehicle: 'Camión sencillo (NPR)' })));
+test('aprendiz no guarda una práctica con campos desconocidos', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'ok', practica: { err: 0, nota: 5 } })));
+test('aprendiz no guarda una práctica con textos demasiado largos', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'ok', practica: { veh: 'x'.repeat(40) } })));
+test('aprendiz no guarda una práctica con tipos equivocados', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'ok', practica: { lifo: 'sí' } })));
+test('aprendiz completa su orden a tiempo con el vehículo y su práctica', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', feedback: 'Completada a tiempo en el CEDI 3D.', vehicle: 'Camión sencillo (NPR)', practica: { err: 0, t: true, veh: 'sencillo', lifo: true, docs1: 4, c29: 0, km: 2.4, costo: 1200, nov: 'averia', novOk: true, dev: 1, placa: 'ABC123', dia: 'lunes' } })));
 test('orden fuera de tiempo pasa a vencida sin nota', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate2')), { status: 'vencida', feedback: 'Terminada fuera del tiempo límite.' })));
 test('orden antigua con grade: null se cierra quitando el campo', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { id: 'ordLate', studentId: 'apr1', instructorId: 'instA', status: 'vencida', deadlineAt: PAST, feedback: 'Vencida' })));
 

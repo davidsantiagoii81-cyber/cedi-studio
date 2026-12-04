@@ -41,7 +41,7 @@
 |---|---|---|
 | 1 | Autenticación sólida | Firebase Authentication. Los instructores verifican su correo y el Creador los aprueba. Las claves nuevas exigen mínimo 8 caracteres con letras y números, sin el documento. Las claves comprometidas (migradas, restablecidas o iguales al documento) **se deben cambiar al entrar**. |
 | 2 | Claves API fuera del código | La `apiKey` web de Firebase es pública por diseño: identifica el proyecto, no da permisos. Los permisos están en `firestore.rules`. **Restríngela** (ver pasos). |
-| 3 | Base de datos protegida | Todo lo decide `firestore.rules`. Cada instructor ve solo lo suyo y el aprendiz solo lo propio. Lo cubren **78 pruebas automáticas** de ataques. |
+| 3 | Base de datos protegida | Todo lo decide `firestore.rules`. Cada instructor ve solo lo suyo y el aprendiz solo lo propio. Lo cubren **83 pruebas automáticas** de ataques. |
 | 4 | HTTPS forzado | Netlify sirve con HTTPS. `_headers` agrega HSTS (2 años) y `upgrade-insecure-requests`. |
 | 5 | Contraseñas con hash | Las guarda Firebase Authentication con hash (scrypt). La base ya no tiene ninguna contraseña. |
 | 6 | Validar en el servidor | Las reglas validan tipos y tamaños: logo ≤ 200 KB y solo PNG/JPG/WEBP, bodega ≤ 600 objetos, órdenes de 1 a 50 líneas con plazo ≤ 3 días que nacen pendientes, códigos de ficha ≤ 2 años, guías conocidas y notas solo de guías habilitadas. |
@@ -98,6 +98,10 @@
 
 La flota se guarda dentro del documento de la bodega (`fleet`), sin lecturas extra. Las reglas limitan la lista a 5 vehículos para que nadie infle el documento. Solo el dueño de la bodega (o su instructor) puede escribirla, igual que el resto de la bodega. Después de actualizar `firestore.rules` hay que publicarlas de nuevo (`npm run deploy:reglas`).
 
+## Resumen de la práctica (versión 5.4 ampliada)
+
+Al cerrar una orden, el navegador del aprendiz guarda `practica`: un mapa plano con números, sí/no y textos cortos (vehículo, placa, día, novedad). Las reglas (`validPractica`) solo aceptan las claves conocidas, revisan el tipo de cada una y limitan el largo de los textos; cualquier otro campo se rechaza. No contiene notas ni datos personales. Como todo lo que envía el navegador, es un registro de la práctica, no una prueba infalsificable. Hay que publicar las reglas de nuevo (`npm run deploy:reglas`).
+
 ## Límites que siguen existiendo
 
 - **El cierre de una orden lo envía el navegador del aprendiz** al terminar la simulación. Como ya no hay notas, lo único que alguien con conocimientos técnicos podría hacer es marcar *completada* una orden a tiempo sin hacer la simulación. El servidor no le deja cambiar el plazo ni marcarla completada fuera de tiempo.
@@ -108,5 +112,5 @@ La flota se guarda dentro del documento de la bodega (`fleet`), sin lecturas ext
 
 ```bash
 npm install
-npm run test:reglas   # 78 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:reglas   # 83 pruebas de las reglas en el emulador de Firestore (requiere Java)
 ```

@@ -37,7 +37,7 @@ function flotaDe(wh) { if (!Array.isArray(wh.fleet)) wh.fleet = []; return wh.fl
 function vehiculoCfg(wh, vid) {
   return flotaDe(wh).find(f => f.veh === vid) || {
     veh: vid, color: '#1d4ed8', placa: '', municipio: 'BOGOTÁ D.C.', servicio: 'publico', rotulo: (wh.company && wh.company.name) || '', logo: true,
-    licencia: '', soat: false, rtm: false, reflectiva: false, cinturon: true, kit: {}
+    licencia: '', soat: false, rtm: false, reflectiva: false, cinturon: true, kit: {}, modelo: 2018
   };
 }
 // Revisión preoperacional: lo que impide salir (bloquea) y lo que solo genera comparendo o recomendación
@@ -172,7 +172,7 @@ function renderFleetModal() {
   const f = fleetForm(), v = VEHICLES.find(x => x.id === FlotaUI.veh), n = NORMA_CO.config[FlotaUI.veh];
   f.color.value = cfg.color || '#1d4ed8'; f.placa.value = cfg.placa || ''; f.municipio.value = cfg.municipio || '';
   f.servicio.value = cfg.servicio || 'publico'; f.rotulo.value = cfg.rotulo || ''; f.logo.checked = cfg.logo !== false;
-  f.licencia.value = cfg.licencia || ''; f.soat.checked = !!cfg.soat; f.rtm.checked = !!cfg.rtm; f.reflectiva.checked = !!cfg.reflectiva;
+  f.licencia.value = cfg.licencia || ''; f.modelo.value = cfg.modelo || 2018; f.soat.checked = !!cfg.soat; f.rtm.checked = !!cfg.rtm; f.reflectiva.checked = !!cfg.reflectiva;
   $id('fleet-kit').innerHTML = NORMA_CO.kit.map(([k, t]) => `<label class="flex items-center gap-2 text-[11px] text-slate-700"><input type="checkbox" name="kit_${k}" ${cfg.kit && cfg.kit[k] ? 'checked' : ''} class="w-4 h-4 accent-[#39a900]">${esc(t)}</label>`).join('');
   $id('fleet-ficha').innerHTML = `<strong>${esc(v.name)}</strong> · configuración <strong>${n.conf}</strong> · carga útil ${fmtKg(v.ton * 1000)} · hasta ${v.pallets} estibas · peso bruto máx. legal ${fmtKg(n.pbvMax)} (Res. 4100/2004)${v.cold ? ' · ❄️ con equipo de frío' : ''}`;
   f.oninput = () => { updateFleetChecks(); drawFleetPreview(); };
@@ -185,7 +185,7 @@ function readFleetForm() {
     veh: FlotaUI.veh, color: /^#[0-9a-f]{6}$/i.test(f.color.value) ? f.color.value : '#1d4ed8',
     placa: f.placa.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6), municipio: f.municipio.value.trim().toUpperCase().slice(0, 24),
     servicio: f.servicio.value === 'particular' ? 'particular' : 'publico', rotulo: f.rotulo.value.trim().slice(0, 40), logo: f.logo.checked,
-    licencia: LICENCIAS.includes(f.licencia.value) ? f.licencia.value : '', soat: f.soat.checked, rtm: f.rtm.checked, reflectiva: f.reflectiva.checked, kit
+    licencia: LICENCIAS.includes(f.licencia.value) ? f.licencia.value : '', modelo: Math.max(1980, Math.min(new Date().getFullYear() + 1, Math.round(Number(f.modelo.value) || 2018))), soat: f.soat.checked, rtm: f.rtm.checked, reflectiva: f.reflectiva.checked, kit
   });
 }
 function updateFleetChecks() {
@@ -243,6 +243,7 @@ function checklistPreoperacional(ord, onOk) {
     ? `<strong class="text-red-700">🚫 El vehículo no puede salir:</strong> corrige ${bloquea.length} requisito(s) en <em>Mi flota</em>.`
     : avisos.length ? `<strong class="text-amber-700">⚠️ Puede salir, pero</strong> un agente de tránsito te pondría un comparendo por lo marcado en amarillo.` : '<strong class="text-[#144d14]">✅ Todo en regla. ¡Buen viaje!</strong>';
   $id('btn-pre-continue').disabled = bloquea.length > 0;
+  if (typeof prepararSalida === 'function') prepararSalida(ord);
   $id('btn-pre-continue').onclick = () => { $id('modal-preop').classList.add('hidden'); onOk(); };
   $id('btn-pre-fleet').onclick = () => { $id('modal-preop').classList.add('hidden'); openFleetModal(Session.activeWarehouseOwnerId, vid, () => checklistPreoperacional(ord, onOk)); };
   $id('modal-preop').classList.remove('hidden');

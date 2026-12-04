@@ -195,7 +195,7 @@ function setupWMSSimulation(orderId) {
     ];
 
   S3D.wmsStepIdx = 0; S3D.wmsDamageReported = false; S3D.wmsErrors = 0; S3D.carryingCargo = false;
-  S3D.cargueLog = null; S3D.preopOk = false; S3D.normaLog = null; S3D.rutaLog = null;
+  S3D.cargueLog = null; S3D.preopOk = false; S3D.normaLog = null; S3D.rutaLog = null; S3D.docsLog = null; S3D.salida = null; S3D.eqLog = S3D.eqLog || [];
   updateWMSUI();
 }
 
@@ -297,6 +297,7 @@ async function executeWMSStep() {
   if (step.isMezzanine && S3D.equip) { sfx.err(); return showToast('Bájate del equipo (F) para subir la escalera del mezanine a pie.', 'warn'); }
   // Despacho: plan de ruta y cargue del camión en el muelle; revisión preoperacional en portería
   if (step.cargue && ord.type === 'outbound' && !S3D.cargueLog && typeof openCargueModal === 'function') { openCargueModal(ord, () => executeWMSStep()); return; }
+  if (step.cargue && ord.type === 'outbound' && !S3D.docsLog && typeof openDocsModal === 'function') { openDocsModal(ord, () => executeWMSStep()); return; }
   if (step.tarea === 'porteria' && ord.type === 'outbound' && !S3D.preopOk && typeof checklistPreoperacional === 'function') { checklistPreoperacional(ord, () => { S3D.preopOk = true; executeWMSStep(); }); return; }
   sfx.ok();
   if (typeof registrarEquipoEnPaso === 'function') registrarEquipoEnPaso(step);
@@ -327,6 +328,7 @@ async function finishWMSOrder(ord) {
       veh.note,
       ord.hasDamage ? (S3D.wmsDamageReported ? 'Avería reportada a calidad.' : 'No reportó la avería a calidad.') : '',
       typeof resumenCargue === 'function' ? resumenCargue() : '',
+      typeof resumenDocs === 'function' ? resumenDocs() : '',
       typeof resumenRuta === 'function' ? resumenRuta() : '',
       typeof resumenNorma === 'function' ? resumenNorma() : '',
       typeof resumenFrio === 'function' ? resumenFrio() : '',
@@ -335,6 +337,7 @@ async function finishWMSOrder(ord) {
     ord.status = aTiempo ? 'completada' : 'vencida';
     delete ord.grade;
     ord.vehicle = (VEHICLES.find(v => v.id === S3D.wmsVehicle) || {}).name || '';
+    if (typeof construirPractica === 'function') ord.practica = construirPractica(ord, aTiempo);
     ord.feedback = notas.filter(Boolean).reduce((fb, n) => (fb + ' ' + n).trim().length <= 300 ? (fb + ' ' + n).trim() : fb, '');
     await saveDocCloud('lms_orders', ord.id, ord);
     moveOrderToHistory(ord);

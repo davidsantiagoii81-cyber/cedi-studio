@@ -42,6 +42,23 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
 
 Los códigos de comparendo (art. 131 de la Ley 769) se muestran como referencia pedagógica; la cinta retrorreflectiva se presenta como buena práctica.
 
+## Versión 5.4 ampliada: documentos, novedades, frío en ruta, restricciones, amarre, costos y panel del instructor
+
+- **Documentos del despacho** (después del cargue): el aprendiz diligencia la **remisión** por parada, la **lista de empaque** por estiba, la **factura** (subtotal, IVA 19 % y total por cliente) y el **manifiesto de carga** (placa, configuración, estibas, peso, peso bruto legal y licencia). Se calculan contra lo que realmente cargó en el camión. Se puede salir con documentos incompletos, pero queda anotado.
+- **Firma de la remisión:** en cada entrega el cliente firma la remisión con lo recibido; si hubo devolución, queda escrita la novedad.
+- **Novedades en la entrega y logística inversa:** cada orden trae una novedad estable: estiba averiada, cliente ausente o vía cerrada por obra. El aprendiz decide qué hacer; la respuesta correcta devuelve la mercancía al CEDI con trazabilidad (guía 09).
+- **Cadena de frío en el furgón:** con carga refrigerada el HUD muestra la temperatura del furgón (consigna 4 °C, máximo 8 °C). Al abrir puertas se calienta; el equipo de frío se enciende con **R**. Si se pasa de 8 °C se rompe la cadena de frío.
+- **Pico y placa y restricción horaria (simulados):** en portería se elige la hora de salida; el día sale de la orden. Camiones de más de 20 años tienen pico y placa por último dígito (5:30–21:00) y los modelos anteriores a 2014 no circulan de 6:00–8:00 ni de 17:00–20:00. La carga perecedera está exenta. Salir en horario prohibido genera el comparendo **C.14** de referencia. La flota tiene ahora el campo **modelo**.
+- **Aseguramiento de la carga:** cintas con trinquete, esquineros, película stretch y barra de bloqueo. Sin amarre, en un frenazo (espacio = freno de emergencia) o choque la carga se corre.
+- **Costo de la ruta en ACPM:** kilómetros recorridos, galones según el rendimiento de cada vehículo y su carga, y costo en pesos frente a la ruta óptima.
+- **Panel del instructor:** cada orden cerrada guarda un resumen de la práctica (`practica`) y en la tabla de órdenes aparece **Ver práctica**, con ejecución, vehículo y normativa, cargue, documentos, ruta, comparendos, novedad, cadena de frío y retroalimentación. El tablero tiene la tarjeta **Despachos del grupo** (LIFO, documentos al primer intento, despachos sin comparendos y temas para reforzar).
+
+**Fuentes de esta ampliación (verifica que sigan vigentes; las restricciones de la ciudad son simuladas e *inspiradas* en estas normas):**
+- Decreto 840 de 2019 (Bogotá), restricción a vehículos de carga: https://bogota.gov.co/mi-ciudad/te-explicamos-el-decreto-840-de-2019-sobre-restricciones-camiones · https://bogota.gov.co/mi-ciudad/restricciones-de-movilidad-para-vehiculos-de-carga-en-bogota
+- Decreto 088 de 2024 (Bogotá), restricción horaria por alerta ambiental: https://bogota.gov.co/mi-ciudad/movilidad/decreto-088-restriccion-para-vehiculos-de-carga-por-alerta-ambiental
+- Comparendo C.14 (Ley 769 de 2002, art. 131): https://leyonline.co/laws/codigo-nacional-de-transito-terrestre/articulo-131-multas · https://www.pulzo.com/economia/multas-transito-colombia-cuanto-cuesta-infraccion-c14-PP3506377
+- Precio del ACPM (referencia, Bogotá $11.616 por galón): https://www.portafolio.co/economia/gasolina-y-acpm-no-subiran-en-diciembre-de-2026-estos-son-los-precios-por-ciudad-en-colombia-507468 · https://cambiocolombia.com/economia/articulo/2026/10/gasolina-y-acpm-no-suben-en-noviembre-estos-son-los-precios-por-ciudad
+
 ## Versión 5.3: guías de aprendizaje, recorrido animado y seguridad reforzada (diciembre 2026)
 - **Módulos de las 11 guías del programa** (Técnico en Integración de Operaciones Logísticas, 137136), de la 00 a la 10. Contenido en `js/11-guias-contenido.js` y lógica en `js/11-guias.js`.
   - **Instructor:** botón **📚 Guías** en cada ficha (Inicio y Mis Grupos). Marca las guías que ya trabajó en clase. En el mismo modal ve una tabla con el avance de cada aprendiz por guía: ✔ hizo la práctica y el repaso, ½ hizo solo una parte.

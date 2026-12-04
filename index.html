@@ -6,7 +6,7 @@
   <!-- Content-Security-Policy: solo se ejecuta JavaScript de este mismo sitio (bloquea scripts inyectados por XSS) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com http://127.0.0.1:9099 http://127.0.0.1:8080; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>CEDI Studio 5.0 | Plataforma de Formación Logística</title>
+  <title>CEDI Studio 5.4 | Plataforma de Formación Logística</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -28,7 +28,7 @@
             <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl">🏭</div>
             <div>
               <h1 class="text-xl font-extrabold tracking-tight">CEDI Studio <span class="text-[#8ef55c]">LMS 3D</span></h1>
-              <p class="text-[11px] font-mono text-emerald-200 uppercase">CEDI Studio 5.0 • Formación Logística</p>
+              <p class="text-[11px] font-mono text-emerald-200 uppercase">CEDI Studio 5.4 • Formación Logística</p>
             </div>
           </div>
           <h2 class="text-2xl font-extrabold leading-snug mb-3">Centros de Distribución 3D y Gestión Multi-Colegio</h2>
@@ -114,8 +114,8 @@
           </form>
         </div>
         <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Escala académica: 1.0 a 5.0 (Aprobatoria 3.5)</span>
-          <span class="font-mono font-bold text-[#1b5e20]">CEDI Studio 5.0</span>
+          <span>Práctica sin notas: retroalimentación concreta en cada orden</span>
+          <span class="font-mono font-bold text-[#1b5e20]">CEDI Studio 5.4</span>
         </div>
       </div>
     </div>
@@ -153,7 +153,7 @@
           <div id="topbar-inst-spec" class="text-[10px] lg:text-[11px] text-emerald-100 uppercase truncate">INTEGRACIÓN DE OPERACIONES LOGÍSTICAS</div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-black/20 border border-white/20 font-mono text-[11px] font-semibold">CEDI Studio 5.0</span>
+          <span class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-black/20 border border-white/20 font-mono text-[11px] font-semibold">CEDI Studio 5.4</span>
           <span id="topbar-cloud-pill" class="inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
           <span id="topbar-role-badge" class="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#39a900] text-white text-xs font-bold">Instructor</span>
           <button id="btn-inst-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
@@ -186,6 +186,10 @@
               <button data-act="switchNav" data-a1="groups" class="text-xs font-bold text-[#39a900] hover:underline">Ver todos →</button>
             </div>
             <div id="dash-groups-list" class="divide-y divide-slate-100"></div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+            <h3 class="font-bold text-slate-800 text-sm mb-3">🚚 Despachos del grupo: cargue, documentos y ruta</h3>
+            <div id="dash-despachos"></div>
           </div>
         </div>
         <!-- 2. MIS GRUPOS Y COLEGIOS -->
@@ -357,7 +361,7 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <button id="btn-3d-back" class="px-3 py-1.5 rounded-lg bg-black/25 hover:bg-black/40 border border-white/20 text-white text-xs font-bold shrink-0">← Volver</button>
         <div class="min-w-0">
-          <div class="flex items-center gap-2"><span class="font-bold text-sm text-white truncate">CEDI Studio 3D Pro 5.0</span><span id="studio-mode-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#39a900] text-white font-bold">ARQUITECTO</span></div>
+          <div class="flex items-center gap-2"><span class="font-bold text-sm text-white truncate">CEDI Studio 3D Pro 5.4</span><span id="studio-mode-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#39a900] text-white font-bold">ARQUITECTO</span></div>
           <div id="studio-owner-label" class="text-[10px] text-emerald-100 truncate">Bodega</div>
         </div>
       </div>
@@ -446,6 +450,8 @@
               <button type="button" data-key="a" class="h-10 rounded-lg bg-white/20 text-white font-bold">◀</button><button type="button" data-key="s" class="h-10 rounded-lg bg-white/20 text-white font-bold">▼</button><button type="button" data-key="d" class="h-10 rounded-lg bg-white/20 text-white font-bold">▶</button>
             </div>
           </div>
+          <div id="city-temp-box" class="hidden absolute top-[92px] left-3 z-30 glass-dark border border-sky-500/50 rounded-xl px-3 py-1.5 text-[11px] text-slate-100 flex items-center gap-2">🌡️ Furgón <span id="city-temp" class="font-mono font-extrabold">4.0 °C</span><button type="button" id="btn-city-frio" class="px-2 py-1 rounded-lg bg-sky-600 text-white font-bold text-[10px]">❄️ Encender (R)</button></div>
+          <div id="city-panel" class="hidden absolute inset-0 m-auto z-40 w-[92%] max-w-md h-fit max-h-[85%] overflow-y-auto bg-white text-slate-800 rounded-2xl shadow-2xl p-5"></div>
           <div id="city-result" class="hidden absolute inset-0 m-auto z-40 w-[92%] max-w-md h-fit bg-white text-slate-800 rounded-2xl shadow-2xl p-5"></div>
         </div>
         <!-- Banner superior central de Misión WMS en vivo -->
@@ -870,6 +876,7 @@
               <select name="servicio" class="w-full border rounded-lg p-2"><option value="publico">Público · placa blanca</option><option value="particular">Particular · placa amarilla</option></select></label>
             <label class="space-y-1"><span class="font-bold">Placa (3 letras y 3 números)</span><input name="placa" maxlength="8" placeholder="SXT482" class="w-full border rounded-lg p-2 font-mono uppercase tracking-widest"></label>
             <label class="space-y-1"><span class="font-bold">Municipio de matrícula</span><input name="municipio" maxlength="24" placeholder="BOGOTÁ D.C." class="w-full border rounded-lg p-2 uppercase"></label>
+            <label class="space-y-1 col-span-2"><span class="font-bold">Año del modelo</span><input name="modelo" type="number" min="1980" max="2030" class="w-full border rounded-lg p-2"><span class="block text-[10px] text-slate-500">Los camiones antiguos tienen restricciones de circulación en la ciudad (pico y placa y horarios).</span></label>
             <label class="space-y-1 col-span-2"><span class="font-bold">Rótulo en la carrocería</span><input name="rotulo" maxlength="40" class="w-full border rounded-lg p-2"></label>
             <label class="flex items-center gap-2 col-span-2"><input type="checkbox" name="logo" class="w-4 h-4 accent-[#39a900]"> Poner el logo de mi empresa en el furgón</label>
             <label class="flex items-center gap-2 col-span-2"><input type="checkbox" name="reflectiva" class="w-4 h-4 accent-[#39a900]"> Cinta retrorreflectiva roja y blanca en la carrocería</label>
@@ -920,10 +927,34 @@
           <div class="relative h-3 bg-gradient-to-r from-amber-200 via-emerald-300 to-amber-200 rounded-full" title="Balance izquierda / derecha"><div id="cargue-lr" class="absolute -top-1 w-1.5 h-5 -ml-0.5 bg-slate-900 rounded"></div></div>
           <div class="flex justify-between text-[9px] text-slate-400 -mt-1"><span>Izquierda</span><span>Derecha</span></div>
           <ul id="cargue-metrics" class="space-y-1.5 text-[11px]"></ul>
+          <div class="rounded-lg border p-2"><div class="font-extrabold text-slate-700 mb-1">🔒 Aseguramiento de la carga</div><div id="cargue-amarre" class="space-y-1"></div></div>
           <button type="button" id="btn-cargue-ok" class="w-full py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold disabled:opacity-40">✅ Confirmar cargue y cerrar el camión</button>
           <p class="text-[10px] text-slate-400">Peso de referencia: 12 kg por unidad + 25 kg de la estiba de madera.</p>
         </div>
       </div>
+    </div>
+  </div>
+  <!-- Modal documentos del despacho -->
+  <div id="modal-docs" class="hidden fixed inset-0 z-[125] bg-slate-900/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
+      <div class="flex justify-between items-center border-b pb-2"><h3 id="docs-title" class="font-extrabold text-[#1b5e20] text-sm"></h3><button type="button" id="btn-docs-cancel" aria-label="Cerrar">✕</button></div>
+      <p class="text-[11px] text-slate-600">Antes de salir, el despacho lleva sus documentos: la <strong>remisión</strong> (el cliente la firma), la <strong>lista de empaque</strong> (qué lleva cada estiba), la <strong>factura</strong> (cobra con IVA del 19 %) y el <strong>manifiesto de carga</strong> (ampara el viaje del camión). Deben coincidir con lo que realmente cargaste.</p>
+      <div id="docs-tabs" class="flex flex-wrap gap-1.5"></div>
+      <div id="docs-body" class="max-h-[50vh] overflow-y-auto pr-1"></div>
+      <div id="docs-result" class="text-[11px]"></div>
+      <div class="flex flex-wrap gap-2 justify-end">
+        <button type="button" id="btn-docs-fleet" class="px-3 py-2 rounded-lg border font-bold">🚚 Mi flota</button>
+        <button type="button" id="btn-docs-force" class="px-3 py-2 rounded-lg border border-red-200 text-red-700 font-bold">Salir con errores</button>
+        <button type="button" id="btn-docs-validate" class="px-3 py-2 rounded-lg bg-sky-600 text-white font-extrabold">🔎 Revisar documentos</button>
+        <button type="button" id="btn-docs-continue" class="px-3 py-2 rounded-lg bg-[#39a900] text-white font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">Continuar a portería →</button>
+      </div>
+    </div>
+  </div>
+  <!-- Modal detalle de la práctica (instructor y aprendiz) -->
+  <div id="modal-practica" class="hidden fixed inset-0 z-[125] bg-slate-900/65 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
+      <div class="flex justify-between items-center border-b pb-2"><h3 id="practica-title" class="font-extrabold text-[#1b5e20] text-sm"></h3><button type="button" id="btn-practica-close" aria-label="Cerrar">✕</button></div>
+      <div id="practica-body" class="grid sm:grid-cols-2 gap-3"></div>
     </div>
   </div>
   <!-- Modal revisión preoperacional antes de salir por portería -->
@@ -931,6 +962,11 @@
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
       <h3 id="pre-title" class="font-extrabold text-[#1b5e20] text-sm"></h3>
       <ul id="pre-list" class="space-y-1.5"></ul>
+      <div class="rounded-lg border p-2 space-y-1">
+        <div class="font-extrabold text-slate-700">🕒 Programación de la salida · día simulado: <span id="pre-dia" class="capitalize"></span></div>
+        <label class="flex items-center gap-2">Hora de salida <select id="pre-hora" class="border rounded px-2 py-1"></select></label>
+        <div id="pre-salida" class="text-[11px]"></div>
+      </div>
       <p id="pre-verdict" class="text-[12px]"></p>
       <div class="flex gap-2 justify-end">
         <button type="button" id="btn-pre-fleet" class="px-3 py-2 rounded-lg border font-bold">🚚 Ir a Mi flota</button>

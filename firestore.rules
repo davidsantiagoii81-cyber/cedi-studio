@@ -66,6 +66,51 @@ service cloud.firestore {
               && (!('name' in w.company) || str(w.company.name, 120))));
       }
 
+      // Resumen de la práctica que el aprendiz guarda al cerrar (sin notas): claves y tipos acotados
+      function validPractica(p) {
+        return p is map && p.keys().hasOnly(['err', 'est', 'carg', 'huecos', 'docs1', 'docs', 'docsInt', 'ent', 'par', 'c29', 'd04', 'c06', 'c14', 'choq', 'reac', 'cuad', 'opt', 'km', 'gal', 'costo', 'corr', 'dev', 'rem', 'tmax', 'normaP', 'hora', 'eqN', 'eqOk', 't', 'vehOk', 'lifo', 'lr', 'cg', 'amarre', 'novOk', 'frio', 'veh', 'nov', 'placa', 'dia'])
+          && (!('err' in p) || p.err is number)
+          && (!('est' in p) || p.est is number)
+          && (!('carg' in p) || p.carg is number)
+          && (!('huecos' in p) || p.huecos is number)
+          && (!('docs1' in p) || p.docs1 is number)
+          && (!('docs' in p) || p.docs is number)
+          && (!('docsInt' in p) || p.docsInt is number)
+          && (!('ent' in p) || p.ent is number)
+          && (!('par' in p) || p.par is number)
+          && (!('c29' in p) || p.c29 is number)
+          && (!('d04' in p) || p.d04 is number)
+          && (!('c06' in p) || p.c06 is number)
+          && (!('c14' in p) || p.c14 is number)
+          && (!('choq' in p) || p.choq is number)
+          && (!('reac' in p) || p.reac is number)
+          && (!('cuad' in p) || p.cuad is number)
+          && (!('opt' in p) || p.opt is number)
+          && (!('km' in p) || p.km is number)
+          && (!('gal' in p) || p.gal is number)
+          && (!('costo' in p) || p.costo is number)
+          && (!('corr' in p) || p.corr is number)
+          && (!('dev' in p) || p.dev is number)
+          && (!('rem' in p) || p.rem is number)
+          && (!('tmax' in p) || p.tmax is number)
+          && (!('normaP' in p) || p.normaP is number)
+          && (!('hora' in p) || p.hora is number)
+          && (!('eqN' in p) || p.eqN is number)
+          && (!('eqOk' in p) || p.eqOk is number)
+          && (!('t' in p) || p.t is bool)
+          && (!('vehOk' in p) || p.vehOk is bool)
+          && (!('lifo' in p) || p.lifo is bool)
+          && (!('lr' in p) || p.lr is bool)
+          && (!('cg' in p) || p.cg is bool)
+          && (!('amarre' in p) || p.amarre is bool)
+          && (!('novOk' in p) || p.novOk is bool)
+          && (!('frio' in p) || p.frio is bool)
+          && (!('veh' in p) || str(p.veh, 12))
+          && (!('nov' in p) || str(p.nov, 10))
+          && (!('placa' in p) || str(p.placa, 8))
+          && (!('dia' in p) || str(p.dia, 10));
+      }
+
       // Guías de aprendizaje habilitadas en una ficha: lista de ids conocidos
       function validFicha(f) {
         return !('guias' in f) || (f.guias is list && f.guias.size() <= 11
@@ -258,8 +303,9 @@ service cloud.firestore {
           // si quedó completada (a tiempo) o vencida (fuera del tiempo límite)
           || (hasAcct() && resource.data.studentId == myId()
               && resource.data.status == 'pendiente'
-              && changed().hasOnly(['status', 'feedback', 'vehicle', 'grade'])
+              && changed().hasOnly(['status', 'feedback', 'vehicle', 'grade', 'practica'])
               && !('grade' in incoming())
+              && (!('practica' in incoming()) || validPractica(incoming().practica))
               && (!('vehicle' in incoming()) || str(incoming().vehicle, 80))
               && str(incoming().feedback, 300)
               && ((incoming().status == 'vencida' && request.time.toMillis() > resource.data.deadlineAt)

@@ -30,8 +30,11 @@ function rutaOptima(stops) {
 }
 const nearLine = c => Math.abs(c - Math.round(c / CITY_B) * CITY_B);
 const EXT = CITY_N * CITY_B + CITY_RW / 2;
+let CITY_CIERRE = null; // tramo cerrado por obra (novedad de la orden)
+function cierrePara(s) { const g = stopGrid(s), i0 = g.i - 0.5; return { x0: i0 * CITY_B + CITY_RW / 2 + 1, x1: (i0 + 0.5) * CITY_B - 6, z0: g.j * CITY_B - CITY_RW / 2 - 1.5, z1: g.j * CITY_B + CITY_RW / 2 + 1.5 }; }
 function enVia(x, z, m = 0) {
   const lim = CITY_RW / 2 + 1.2 + m;
+  if (CITY_CIERRE && x > CITY_CIERRE.x0 && x < CITY_CIERRE.x1 && z > CITY_CIERRE.z0 && z < CITY_CIERRE.z1) return false;
   if (Math.abs(x) <= lim && z >= CITY_N * CITY_B - 2 && z <= CITY_DEPOT.z + 14) return true; // acceso al CEDI
   if (Math.abs(x) <= 22 && z >= CITY_DEPOT.z - 8 && z <= CITY_DEPOT.z + 14) return true; // patio del CEDI
   if (Math.abs(x) > EXT + m || Math.abs(z) > EXT + m) return false;
@@ -150,6 +153,16 @@ function buildCity(stops) {
     bx(g, 0.4, 0.02, CITY_RW / 2, linea, x - CITY_RW / 2 - 0.6, 0.03, z + CITY_RW / 4);
     semaforos.push({ key, x, z, heads });
   });
+  // Vía cerrada por obra
+  if (CITY_CIERRE) {
+    const K = CITY_CIERRE, cx = (K.x0 + K.x1) / 2, cz = (K.z0 + K.z1) / 2;
+    for (let z = K.z0 + 1; z < K.z1; z += 2.2) {
+      const cono = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.9, 12), M3(0xf97316)); cono.position.set(K.x0 + 0.5, 0.45, z); g.add(cono);
+      const c2 = cono.clone(); c2.position.x = K.x1 - 0.5; g.add(c2);
+    }
+    [-1, 1].forEach(sd => { const bar = bx(g, 0.3, 1.1, K.z1 - K.z0 - 2, M3(0xfacc15), cx + sd * (K.x1 - K.x0) / 2.6, 0.9, cz); bar.name = 'barrera'; });
+    const ls = letreroSprite('⛔ VÍA CERRADA · OBRA', '#c2410c', 6); ls.position.set(cx, 4.2, cz); g.add(ls);
+  }
   // Puntos de entrega
   const bahias = stops.map(s => {
     const p = stopBay(s), m = new THREE.Group(); m.position.set(p.x, 0, p.z);
@@ -206,6 +219,8 @@ function moverTrafico(C, dt) {
 function startCityRoute(ord, onDone) {
   const wh = ensureWarehouse(Session.activeWarehouseOwnerId), vid = S3D.wmsVehicle, cfg = vehiculoCfg(wh, vid);
   const log = S3D.cargueLog || { stops: paradasDeOrden(ord), route: paradasDeOrden(ord).map(s => s.id), slots: [], pallets: [] };
+  const nov = novedadOrden(ord, log.stops);
+  CITY_CIERRE = nov && nov.tipo === 'cerrada' ? cierrePara(log.stops.find(x => x.id === nov.stop)) : null;
   const city = buildCity(log.stops);
   const truck = buildTruckModel(vid, cfg, wh), D = truck.userData;
   city.g.add(truck);
@@ -213,7 +228,8 @@ function startCityRoute(ord, onDone) {
     active: true, ord, onDone, t: 0, g: city.g, semaforos: city.semaforos, bahias: city.bahias, cars: crearTrafico(city.g), cam: 'chase',
     truck: { m: truck, x: CITY_DEPOT.x + 3, z: CITY_DEPOT.z - 2, h: Math.PI, v: 0, steer: 0, front: D.bedZ0 + D.bedL / 2 + D.D.cabL + 0.4, rear: D.bedZ0 - D.bedL / 2, w: D.bedW, L: vid === 'tracto' ? 6.5 : vid === 'doble' ? 5.2 : 4 },
     kgCarga: log.kg || 0, cap: (VEHICLES.find(v => v.id === vid) || { ton: 5 }).ton * 1000,
-    cinturon: false, entregadas: [], reacomodos: 0, choques: 0, infracciones: [], odo: 0, inter: null, excesoT: 0, ultimaMulta: {}, log, plan: log.route.slice(), started: Date.now()
+    cinturon: false, entregadas: [], reacomodos: 0, choques: 0, infracciones: [], odo: 0, inter: null, excesoT: 0, ultimaMulta: {}, log, plan: log.route.slice(), started: Date.now(),
+    nov, frio: crearFrio(ord, vid), amarre: log.amarre || { ok: false }, corrida: 0, dev: 0, vPrev: 0, cargaIni: (log.kg || 0) / Math.max(1, (VEHICLES.find(v => v.id === vid) || { ton: 5 }).ton * 1000), vid
   };
   C.hidden = [S3D.shellGroup, S3D.signGroup, S3D.itemsGroup, S3D.simGroup, S3D.scene.getObjectByName('cedi-grid')].filter(Boolean);
   C.hidden.forEach(o => { o.userData._vis = o.visible; o.visible = false; });
@@ -223,10 +239,13 @@ function startCityRoute(ord, onDone) {
   // Flecha guía
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.4, 4), new THREE.MeshBasicMaterial({ color: 0x8ef55c })); arrow.rotation.x = Math.PI / 2;
   C.arrow = new THREE.Group(); C.arrow.add(arrow); city.g.add(C.arrow);
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // que las teclas manejen el camión
   $id('city-hud').classList.remove('hidden');
   ['studio-wms-panel', 'studio-sim-hud', 'guide-mission-banner', 'hud-3d-main', 'btn-3d-context-action'].forEach(id => { const el = $id(id); if (el) { el.dataset.cityHid = el.classList.contains('hidden') ? '1' : ''; el.classList.add('hidden'); } });
+  $id('city-temp-box').classList.toggle('hidden', !C.frio.activo);
   renderCityHUD();
-  showToast('🚚 Sales a la ciudad. Ponte el cinturón (B), respeta 50 km/h y 30 km/h en zona escolar, y para en rojo.', 'info');
+  showToast('🚚 Sales a la ciudad. Ponte el cinturón (B), respeta 50 km/h y 30 km/h en zona escolar, y para en rojo.' + (C.frio.activo ? ' Llevas carga refrigerada: enciende el equipo de frío (R).' : ''), 'info');
+  if (S3D.salida && !S3D.salida.ok) multa('C.14', 'transitar en horas o sitios restringidos: ' + S3D.salida.txt);
   handle3DResize();
 }
 function endCityRoute() {
@@ -236,7 +255,8 @@ function endCityRoute() {
   C.hidden.forEach(o => { o.visible = o.userData._vis !== false; });
   if (S3D.scene.fog && C.fog) S3D.scene.fog.density = C.fog;
   if (S3D.sun) { S3D.sun.position.copy(SUN_DIR).multiplyScalar(66); S3D.sun.target.position.set(0, 0, 0); }
-  $id('city-hud').classList.add('hidden'); $id('city-result').classList.add('hidden');
+  $id('city-hud').classList.add('hidden'); $id('city-result').classList.add('hidden'); $id('city-panel').classList.add('hidden');
+  CITY_CIERRE = null;
   ['studio-wms-panel', 'studio-sim-hud', 'guide-mission-banner', 'hud-3d-main', 'btn-3d-context-action'].forEach(id => { const el = $id(id); if (el && el.dataset.cityHid === '') el.classList.remove('hidden'); });
   S3D.city = null;
 }
@@ -259,11 +279,13 @@ function truckPuntos(T, x, z, h) {
 function updateCity(dt) {
   const C = S3D.city, T = C.truck, K = S3D.keys;
   C.t += dt;
+  actualizarFrio(C, dt);
+  if (C.pausa) { T.v = 0; C.hudT = (C.hudT || 0) + dt; if (C.hudT > 0.25) { C.hudT = 0; renderCityHUD(); } return; }
   // Mandos
   const carga = Math.min(1, C.kgCarga / Math.max(1, C.cap));
   const acel = 3.2 * (1 - 0.45 * carga);
   if (K['w'] || K['arrowup']) T.v += (T.v < 0 ? 9 : acel) * dt;
-  else if (K['s'] || K['arrowdown']) T.v -= (T.v > 0.2 ? 9 : 1.6) * dt;
+  else if (K['s'] || K['arrowdown']) T.v -= (T.v > 0.2 ? 5 : 1.6) * dt; // freno normal; Espacio = freno de emergencia
   else T.v -= Math.sign(T.v) * Math.min(Math.abs(T.v), 0.9 * dt);
   if (K[' ']) T.v -= Math.sign(T.v) * Math.min(Math.abs(T.v), 14 * dt);
   T.v = Math.max(-4, Math.min(25, T.v));
@@ -282,6 +304,15 @@ function updateCity(dt) {
     T.v = -T.v * 0.15;
   } else {
     C.odo += Math.hypot(nx - T.x, nz - T.z); T.x = nx; T.z = nz; T.h = nh;
+  }
+  // Frenazo o choque con la carga sin asegurar: las estibas se corren
+  const decel = (Math.abs(C.vPrev) - Math.abs(T.v)) / Math.max(dt, 1e-3);
+  if ((decel > 6 && Math.abs(C.vPrev) * 3.6 > 25) || (fuera || carro) && Math.abs(C.vPrev) > 4) {
+    if (!C.amarre.ok && C.t - (C.ultimaCorrida || -9) > 4) { C.corrida++; C.ultimaCorrida = C.t; showToast('📦 ¡La carga se corrió en el frenazo! Sin un buen amarre las estibas se golpean.', 'warn'); }
+  }
+  C.vPrev = T.v;
+  if (CITY_CIERRE && !C.avisoCierre && Math.hypot(T.x - (CITY_CIERRE.x0 + CITY_CIERRE.x1) / 2, T.z - (CITY_CIERRE.z0 + CITY_CIERRE.z1) / 2) < 40) {
+    C.avisoCierre = true; showToast('⛔ Novedad: vía cerrada por obra. Busca otra ruta para llegar al cliente.', 'warn');
   }
   T.m.position.set(T.x, 0, T.z); T.m.rotation.y = T.h;
   T.m.userData.wheels.forEach(w => { w.rotation.x += T.v * dt / 0.5; });
@@ -350,13 +381,40 @@ function cityAction() {
     }));
     C.reacomodos += tapan.size;
     C.entregadas.push(b.s.id);
-    C.kgCarga = Math.max(0, C.kgCarga - mias.reduce((a, idx) => a + (L.pallets.find(x => x.id === L.slots[idx]) || { kg: 0 }).kg, 0));
-    sfx.ok();
     const fueraPlan = C.plan.filter(id => !C.entregadas.slice(0, -1).includes(id))[0] !== b.s.id;
-    showToast(mias.length
-      ? `📦 Entregado a ${b.s.n}: ${mias.length} estiba(s).${tapan.size ? ` Tuviste que bajar y volver a subir ${tapan.size} estiba(s) de otros clientes (LIFO).` : ''}${fueraPlan ? ' Ojo: no seguiste tu plan de ruta.' : ''}`
-      : `⚠️ Llegaste a ${b.s.n}, pero su mercancía no se cargó en el camión.`, mias.length && !tapan.size ? 'success' : 'warn');
-    renderCityHUD();
+    const estibas = mias.map(idx => L.pallets.find(x => x.id === L.slots[idx]));
+    const cerrar = (devolver, novedad) => {
+      const dev = estibas.slice(0, devolver), ent = estibas.slice(devolver), entregado = {};
+      Object.keys((S3D.docsLog && S3D.docsLog.rem && S3D.docsLog.rem[b.s.id]) || {}).forEach(k => { entregado[k] = 0; });
+      estibas.forEach(p => { entregado[p.sku] = entregado[p.sku] || 0; });
+      ent.forEach(p => { entregado[p.sku] += p.units; });
+      C.dev += dev.length;
+      C.kgCarga = Math.max(0, C.kgCarga - ent.reduce((a, p) => a + p.kg, 0));
+      const nota = [novedad, C.corrida && !C.notaCorrida ? 'cajas golpeadas porque la carga se corrió en el viaje' : ''].filter(Boolean).join('; ');
+      if (C.corrida) C.notaCorrida = true;
+      sfx.ok();
+      showToast(estibas.length
+        ? `📦 ${b.s.n}: ${ent.length} estiba(s) entregadas${dev.length ? `, ${dev.length} vuelven al CEDI` : ''}.${tapan.size ? ` Tuviste que bajar y volver a subir ${tapan.size} estiba(s) de otros clientes (LIFO).` : ''}${fueraPlan ? ' Ojo: no seguiste tu plan de ruta.' : ''}`
+        : `⚠️ Llegaste a ${b.s.n}, pero su mercancía no se cargó en el camión.`, estibas.length && !tapan.size ? 'success' : 'warn');
+      if (estibas.length && mostrarRemisionFirmada(b.s, entregado, nota)) C.difRem = (C.difRem || 0) + 1;
+      renderCityHUD();
+    };
+    const nv = C.nov;
+    if (nv && nv.stop === b.s.id && NOV_OPCIONES[nv.tipo] && estibas.length) {
+      const O = NOV_OPCIONES[nv.tipo];
+      cityPanel(`<div class="text-base font-extrabold">⚠️ Novedad en la entrega</div><p class="text-[12px] mt-1">${O.titulo}. ¿Qué haces?</p>
+        <div class="space-y-1.5 mt-2">${O.op.map(([k, t]) => `<button type="button" data-cp-ok="${k}" class="w-full text-left p-2 rounded-lg border hover:border-[#39a900] text-[11px]"><strong>${k.toUpperCase()}.</strong> ${esc(t)}</button>`).join('')}</div>`, k => {
+        const ok = O.op.find(o => o[0] === k)[2];
+        nv.resuelta = true; nv.ok = ok; nv.eleccion = k;
+        showToast((ok ? '✅ ' : '❌ ') + O.fb[k], ok ? 'success' : 'warn');
+        const devolver = nv.tipo === 'averia' ? (k === 'b' ? 1 : k === 'c' ? estibas.length : 0) : (k === 'b' ? estibas.length : 0);
+        const novedad = nv.tipo === 'averia' ? (k === 'b' ? '1 estiba devuelta por avería (cajas aplastadas)' : k === 'c' ? 'todo el pedido devuelto' : '') : (k === 'b' ? 'cliente ausente: pedido devuelto al CEDI para reprogramar' : '');
+        setTimeout(() => cerrar(devolver, novedad), 50);
+      });
+    } else {
+      if (nv && nv.stop === b.s.id && nv.tipo === 'cerrada') { nv.resuelta = true; nv.ok = true; }
+      cerrar(0, '');
+    }
     return;
   }
   // En el CEDI: cerrar la ruta si ya entregó todo
@@ -368,12 +426,15 @@ function resumenRuta() {
   const C = S3D.city || S3D.rutaLog; if (!C) return '';
   const r = C.resumen || {};
   const multas = C.infracciones.length ? `${C.infracciones.length} comparendo(s) ${[...new Set(C.infracciones.map(x => x.cod))].join('/')}` : 'sin comparendos';
-  return `Ruta ${C.entregadas.length}/${C.plan.length} entregas, ${multas}${C.choques ? `, ${C.choques} choque(s)` : ''}${C.reacomodos ? `, ${C.reacomodos} reacomodo(s)` : ''}${r.planOk === false ? ', ruta no óptima' : ''}.`;
+  return `Ruta ${C.entregadas.length}/${C.plan.length} entregas, ${multas}${C.choques ? `, ${C.choques} choque(s)` : ''}${C.reacomodos ? `, ${C.reacomodos} reacomodo(s)` : ''}${r.planOk === false ? ', ruta no óptima' : ''}${C.frio && C.frio.roto ? ', cadena de frío rota' : ''}${C.nov && C.nov.ok === false ? ', novedad mal manejada' : ''}.`;
 }
 function finishCityRoute() {
   const C = S3D.city, opt = rutaOptima(C.log.stops), plan = distanciaRuta(C.log.stops, C.plan);
   C.resumen = { planOk: plan <= opt.d + 0.01, plan, opt: opt.d };
   const mins = Math.round((Date.now() - C.started) / 60000 * 10) / 10;
+  const km = C.odo / CITY_B * KM_POR_CUADRA, cost = costoRuta(C.vid, km, C.cargaIni), costPlan = costoRuta(C.vid, plan * KM_POR_CUADRA, C.cargaIni), costOpt = costoRuta(C.vid, opt.d * KM_POR_CUADRA, C.cargaIni);
+  C.costo = cost;
+  const nv = C.nov, novTxt = !nv ? 'ninguna' : nv.tipo === 'cerrada' ? 'vía cerrada por obra: encontraste otra ruta ✔' : nv.resuelta ? `${nv.tipo === 'averia' ? 'estiba averiada' : 'cliente ausente'}: ${nv.ok ? 'bien manejada ✔' : 'mal manejada ✘'}` : 'sin resolver';
   $id('city-result').innerHTML = `
     <div class="text-lg font-extrabold">🏁 Ruta terminada</div>
     <ul class="mt-2 space-y-1 text-[12px]">
@@ -381,12 +442,17 @@ function finishCityRoute() {
       <li>🗺️ Tu plan: <strong>${plan} cuadras</strong> · el más corto: ${opt.d} cuadras${C.resumen.planOk ? ' ✔' : ` (orden sugerido: ${opt.r.map(id => C.plan.indexOf(id) + 1).join(' → ')} de tu lista)`}</li>
       <li>🛣️ Recorrido real: ${(C.odo / 1000).toFixed(2)} km en ${mins} min</li>
       <li>🚓 Comparendos: ${C.infracciones.length ? C.infracciones.map(x => `<strong>${esc(x.cod)}</strong> ${esc(x.txt)}`).join('<br>') : 'ninguno ✔'}</li>
-      <li>💥 Choques: ${C.choques || 'ninguno ✔'}</li>
+      <li>💥 Choques: ${C.choques || 'ninguno ✔'}${C.corrida ? ` · 📦 la carga se corrió ${C.corrida} vez/veces (amarre insuficiente)` : ''}</li>
+      <li>⚠️ Novedad: ${novTxt}${C.dev ? ` · ${C.dev} estiba(s) de regreso al CEDI (logística inversa)` : ''}</li>
+      ${C.frio.activo ? `<li>🌡️ Cadena de frío: máxima ${C.frio.max.toFixed(1)} °C ${C.frio.roto ? '✘ rota (límite 8 °C)' : '✔'}</li>` : ''}
+      <li>⛽ ACPM: ${cost.gal.toFixed(2)} gal ≈ <strong>${fmtCOP(cost.costo)}</strong> (${km.toFixed(1)} km equivalentes) · tu plan: ${fmtCOP(costPlan.costo)} · ruta más corta: ${fmtCOP(costOpt.costo)}</li>
+      ${C.difRem ? `<li>🧾 ${C.difRem} remisión(es) con diferencias frente a lo entregado</li>` : ''}
     </ul>
     <button type="button" id="btn-city-close" class="mt-3 w-full py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">Cerrar la orden</button>`;
   $id('city-result').classList.remove('hidden');
   C.active = false; // detiene la conducción; la escena queda visible detrás del resumen
-  S3D.rutaLog = { entregadas: C.entregadas.slice(), plan: C.plan.slice(), infracciones: C.infracciones.slice(), choques: C.choques, reacomodos: C.reacomodos, resumen: C.resumen };
+  S3D.rutaLog = { entregadas: C.entregadas.slice(), plan: C.plan.slice(), infracciones: C.infracciones.slice(), choques: C.choques, reacomodos: C.reacomodos, resumen: C.resumen,
+    km, gal: cost.gal, costo: cost.costo, corrida: C.corrida, dev: C.dev, nov: C.nov, frio: C.frio, difRem: C.difRem || 0, mins };
   $id('btn-city-close').onclick = () => { const cb = C.onDone; endCityRoute(); if (cb) cb(); };
 }
 
@@ -400,6 +466,12 @@ function renderCityHUD() {
   $id('city-belt').textContent = C.cinturon ? '✅ Cinturón puesto' : '⚠️ Sin cinturón (B)';
   $id('city-belt').className = `text-[11px] font-bold ${C.cinturon ? 'text-emerald-300' : 'text-amber-300 animate-pulse'}`;
   $id('city-next').textContent = obj.label;
+  if (C.frio && C.frio.activo) {
+    const F = C.frio;
+    $id('city-temp').textContent = `${F.temp.toFixed(1)} °C`;
+    $id('city-temp').className = `font-mono font-extrabold ${F.temp > FRIO.MAX ? 'text-red-400' : F.temp > 6 ? 'text-amber-300' : 'text-sky-300'}`;
+    $id('btn-city-frio').textContent = !F.equipo ? 'Sin equipo de frío' : F.on ? '❄️ Equipo ON (R)' : '❄️ Encender (R)';
+  }
   $id('city-stats').textContent = `Entregas ${C.entregadas.length}/${C.plan.length} · Comparendos ${C.infracciones.length} · Choques ${C.choques}`;
   const cv = $id('city-map'); if (!cv) return;
   const x = cv.getContext('2d'), S = cv.width, sc = S / (2 * EXT + 50), ox = S / 2, oz = S / 2 - 22 * sc;
@@ -429,7 +501,8 @@ window.addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'b') { S3D.city.cinturon = !S3D.city.cinturon; sfx.beep(S3D.city.cinturon ? 900 : 400, 0.08, 'triangle'); renderCityHUD(); }
   if (k === 'c') S3D.city.cam = S3D.city.cam === 'cab' ? 'chase' : 'cab';
-  if (k === 'e') cityAction();
+  if (k === 'e' && !S3D.city.pausa) cityAction();
+  if (k === 'r') toggleFrio();
   if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
 }, true);
 document.querySelectorAll('#city-touch [data-key]').forEach(b => {
@@ -439,7 +512,8 @@ document.querySelectorAll('#city-touch [data-key]').forEach(b => {
 });
 $on('btn-city-belt', 'click', () => { if (S3D.city) { S3D.city.cinturon = !S3D.city.cinturon; renderCityHUD(); } });
 $on('btn-city-cam', 'click', () => { if (S3D.city) S3D.city.cam = S3D.city.cam === 'cab' ? 'chase' : 'cab'; });
-$on('btn-city-deliver', 'click', () => { if (S3D.city && S3D.city.active) cityAction(); });
+$on('btn-city-deliver', 'click', () => { if (S3D.city && S3D.city.active && !S3D.city.pausa) cityAction(); });
+$on('btn-city-frio', 'click', () => toggleFrio());
 $on('btn-city-reset', 'click', () => {
   const C = S3D.city; if (!C || !C.active) return;
   const T = C.truck, i = Math.max(-CITY_N, Math.min(CITY_N, Math.round(T.x / CITY_B))), j = Math.max(-CITY_N, Math.min(CITY_N, Math.round(T.z / CITY_B)));

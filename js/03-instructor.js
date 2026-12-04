@@ -66,6 +66,7 @@ function renderDashboard() {
   $id('kpi-dash-students').textContent = students.length;
   $id('kpi-dash-orders').textContent = pending;
   $id('kpi-dash-avg').textContent = habil ? `${Math.round(hechas / habil * 100)} %` : '—';
+  if (typeof renderDespachosGrupo === 'function') renderDespachosGrupo();
 
   const box = $id('dash-groups-list');
   if (!fichas.length) {
@@ -217,7 +218,7 @@ function renderOrders() {
         <td class="p-3"><div class="font-bold text-slate-800">${st ? esc(st.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20]">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
         <td class="p-3"><div class="font-mono font-semibold">${getOrderItemsSummary(o)}</div>${o.hasDamage ? '<span class="text-[10px] text-red-600 font-bold">⚠️ Con avería</span>' : ''}${o.vehicle ? `<div class="text-[10px] text-sky-700 font-semibold">🚚 ${esc(o.vehicle)}</div>` : ''}</td>
         <td class="p-3 font-mono">${o.status === 'pendiente' ? `${minL} min` : 'Cerrada'}</td>
-        <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span>${o.feedback && o.status !== 'pendiente' ? `<div class="text-[10px] text-slate-500 mt-0.5 max-w-[220px]">${esc(o.feedback)}</div>` : ''}</td>
+        <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span>${o.feedback && o.status !== 'pendiente' ? `<div class="text-[10px] text-slate-500 mt-0.5 max-w-[220px]">${esc(o.feedback)}</div>` : ''}${typeof practicaBadges === 'function' ? practicaBadges(o) : ''}</td>
         <td class="p-3 text-right">${o.status === 'vencida' ? `<button data-act="extendOrder" data-a1="${esc(o.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">Prórroga +2h</button>` : '--'}</td>
       </tr>`;
   }).join('') + ordersHistoryFooter(orders.length);

@@ -44,7 +44,7 @@ function renderApprenticePortal() {
       <div class="space-y-0.5">
         <div class="flex items-center gap-2"><span class="font-mono font-extrabold text-xs text-slate-900">${esc(o.code)}</span><span class="text-xs font-bold text-[#1b5e20] uppercase">${typeEs[o.type] || o.type}</span></div>
         <div class="text-xs text-slate-700">${esc(o.partner)} · <strong>${prodSummary}</strong></div>
-        <div class="text-[11px] text-slate-500">${esc(o.feedback || 'Listo para ejecutar en bodega 3D')}</div>
+        <div class="text-[11px] text-slate-500">${esc(o.feedback || 'Listo para ejecutar en bodega 3D')}</div>${typeof practicaBadges === 'function' ? practicaBadges(o) : ''}
       </div>
       <div class="flex items-center gap-3 shrink-0">
         ${o.status === 'pendiente'

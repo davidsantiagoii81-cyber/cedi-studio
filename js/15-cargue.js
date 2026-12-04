@@ -49,6 +49,8 @@ function openCargueModal(ord, onDone) {
   CARGUE.route = CARGUE.stops.map(s => s.id);
   CARGUE.pallets = estibasDeOrden(ord, CARGUE.stops);
   CARGUE.slots = Array(v.pallets).fill(null); // índice = fila*2 + lado; fila 0 = junto a la cabina
+  $id('cargue-amarre').innerHTML = AMARRE.map(([k, t]) => `<label class="flex items-center gap-2 text-[11px]"><input type="checkbox" name="am_${k}" class="w-4 h-4 accent-[#39a900]">${esc(t)}</label>`).join('');
+  $id('cargue-amarre').onchange = () => renderCargue();
   $id('cargue-title').textContent = `Plan de ruta y cargue · ${ord.code} · ${v.name}`;
   $id('modal-cargue').classList.remove('hidden');
   renderCargue();
@@ -72,7 +74,10 @@ function renderCargue() {
   $id('cargue-route').querySelectorAll('[data-rt]').forEach(b => b.onclick = () => {
     const i = Number(b.dataset.rt), j = i + Number(b.dataset.dir), r = CARGUE.route;[r[i], r[j]] = [r[j], r[i]]; renderCargue();
   });
-  $id('cargue-route-km').textContent = typeof distanciaRuta === 'function' ? `Recorrido estimado del plan: ${distanciaRuta(CARGUE.stops, CARGUE.route)} cuadras (salida y regreso al CEDI)` : '';
+  if (typeof distanciaRuta === 'function') {
+    const cu = distanciaRuta(CARGUE.stops, CARGUE.route), c = costoRuta(CARGUE.veh.id, cu * KM_POR_CUADRA, 0.5);
+    $id('cargue-route-km').textContent = `Recorrido estimado del plan: ${cu} cuadras (≈ ${(cu * KM_POR_CUADRA).toFixed(1)} km, ${c.gal.toFixed(2)} gal de ACPM ≈ ${fmtCOP(c.costo)}), con salida y regreso al CEDI.`;
+  }
   // Estibas por cargar
   const placed = new Set(CARGUE.slots.filter(Boolean));
   const pend = CARGUE.pallets.filter(p => !placed.has(p.id));
@@ -132,18 +137,20 @@ function evaluarCargue() {
   items.push({ ok: lrOk, txt: `Balance izquierda/derecha: ${fmtKg(kgL)} / ${fmtKg(kgR)}${lrOk ? '' : ' · demasiado cargado a un lado (riesgo de volcamiento en curvas)'}` });
   const cgOk = !kg || (cgPct >= 25 && cgPct <= 60);
   items.push({ ok: cgOk, txt: `Centro de gravedad al ${Math.round(cgPct)}% de la plataforma desde la cabina${cgOk ? '' : cgPct > 60 ? ' · muy atrás: la dirección pierde agarre' : ' · muy adelante: sobrecarga el eje delantero'}` });
+  const am = evaluarAmarre(leerAmarre(), placed < v.pallets);
+  items.push({ ok: am.ok, txt: `Aseguramiento: ${am.txt}` });
   const n = NORMA_CO.config[v.id], pbv = n.tara + kg;
   items.push({ ok: kg <= v.ton * 1000 && pbv <= n.pbvMax, txt: `Peso: ${fmtKg(kg)} de ${fmtKg(v.ton * 1000)} · peso bruto ${fmtKg(pbv)} de ${fmtKg(n.pbvMax)} legales (${n.conf})` });
-  return { items, placed, total, lifo, huecos, lrOk, cgOk, cgPct, lrPct, kg };
+  return { items, placed, total, lifo, huecos, lrOk, cgOk, cgPct, lrPct, kg, amarre: Object.assign(leerAmarre(), { ok: am.ok }) };
 }
 function resumenCargue() {
   const c = S3D.cargueLog; if (!c) return '';
-  const fallas = [!c.todo && 'faltaron estibas', !c.lifo && 'LIFO roto', c.huecos && 'huecos', !c.lrOk && 'desbalance lateral', !c.cgOk && 'centro de gravedad mal ubicado'].filter(Boolean);
+  const fallas = [!c.todo && 'faltaron estibas', !c.lifo && 'LIFO roto', c.huecos && 'huecos', !c.lrOk && 'desbalance lateral', !c.cgOk && 'centro de gravedad mal ubicado', c.amarre && !c.amarre.ok && 'carga sin asegurar'].filter(Boolean);
   return fallas.length ? `Cargue: ${fallas.join(', ')}.` : 'Cargue LIFO, compacto y balanceado.';
 }
 $on('btn-cargue-ok', 'click', () => {
   const ev = evaluarCargue();
-  S3D.cargueLog = { todo: ev.placed === ev.total, lifo: ev.lifo, huecos: ev.huecos, lrOk: ev.lrOk, cgOk: ev.cgOk, kg: ev.kg, route: CARGUE.route.slice(), stops: CARGUE.stops, slots: CARGUE.slots.slice(), pallets: CARGUE.pallets };
+  S3D.cargueLog = { todo: ev.placed === ev.total, placed: ev.placed, total: ev.total, lifo: ev.lifo, huecos: ev.huecos, lrOk: ev.lrOk, cgOk: ev.cgOk, kg: ev.kg, amarre: ev.amarre, route: CARGUE.route.slice(), stops: CARGUE.stops, slots: CARGUE.slots.slice(), pallets: CARGUE.pallets };
   $id('modal-cargue').classList.add('hidden');
   const cb = CARGUE.onDone; CARGUE.onDone = null; if (cb) cb();
 });
