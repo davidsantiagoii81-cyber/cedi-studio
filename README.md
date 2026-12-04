@@ -45,7 +45,29 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
   - El código para unirse a una ficha dura 2 años y se puede renovar si se filtra. El número de la ficha no vence.
   - Límites de tamaño en logos, bodegas y órdenes, validados en el servidor.
   - Cabeceras HTTP en `_headers` y CSP solo con `'self'`.
+- **Consumo de la base documentado** (lecturas por rol y cómo vigilar la cuota gratuita). Ver *Consumo de la base de datos*.
 - **Dependencias al día y sin CDN:** Three.js r187 y Firebase 13.4.0 quedan dentro de `vendor/`. Se quitó el *bloom*, que lavaba la imagen. Ver *Actualizar dependencias*.
+
+## Consumo de la base de datos (plan gratuito de Firebase)
+El plan gratuito (Spark) permite **50.000 lecturas y 20.000 escrituras al día** y nunca cobra: si se pasa, Firestore deja de responder hasta la medianoche del Pacífico (2–3 a. m. en Colombia). Para no llegar al límite, la app:
+
+- **Escucha en tiempo real en lugar de volver a consultar.** Cada sesión abre sus suscripciones una sola vez. Moverse entre pantallas no cuesta lecturas y, después de la primera carga, solo se cobra el documento que cambió.
+- **Caché en memoria mientras la pestaña está abierta.** Abrir un modal, cambiar de vista o volver del 3D no vuelve a descargar nada. Recargar la página o entrar de nuevo sí vuelve a leer los documentos.
+  - *Probé* la caché persistente de Firestore (IndexedDB), que también ahorra lecturas al recargar. La descarté porque con la bodega 3D abierta en un equipo lento los guardados quedaban en espera más de 20 segundos, y eso podía hacer perder la nota de una orden.
+- **Cada rol lee solo lo suyo:** el aprendiz lee sus propios documentos y el instructor solo los de sus fichas.
+- **Caché del navegador para lo pesado.** Las librerías de `vendor/` y las imágenes del recorrido (`assets/`) se guardan 7 días (ver `_headers`). El recorrido de 3,5 MB se descarga una vez por equipo y no consume Firestore.
+
+Lecturas aproximadas por inicio de sesión:
+
+| Quién | Lecturas | Ejemplo |
+|---|---|---|
+| Aprendiz | ≈ 7 + sus órdenes | ≈ 17 con 10 órdenes |
+| Instructor | ≈ 4 por aprendiz + todas las órdenes de sus fichas | 90 aprendices con 10 órdenes c/u ≈ 1.300 |
+| Creador | toda la base | crece con todos los instructores |
+
+Con esos números, 3 instructores que entran 4 veces al día y 270 aprendices que entran 3 veces suman cerca de 30.000 lecturas diarias.
+
+Si el uso crece, revisa **Firebase Console → Firestore → Uso**. Si te acercas al límite, pasa al plan Blaze con una **alerta de presupuesto**. Las primeras 50.000 lecturas diarias siguen siendo gratis.
 
 ## Actualizar dependencias
 ```bash
