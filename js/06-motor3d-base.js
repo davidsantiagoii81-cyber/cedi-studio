@@ -71,9 +71,9 @@ function buildSkyDome() {
 // ===================== CALIDAD GRÁFICA (Baja → 4K Ultra) =====================
 const QUALITY_PRESETS = {
   baja:  { pr: 1,   shadow: 1024, ao: false, bloom: false, smaa: false },
-  media: { pr: 1.5, shadow: 2048, ao: false, bloom: true,  smaa: true },
-  alta:  { pr: 2,   shadow: 4096, ao: true,  bloom: true,  smaa: true },
-  ultra: { pr: 0,   shadow: 4096, ao: true,  bloom: true,  smaa: true } // pr 0 = ajusta a 3840 px de ancho (4K)
+  media: { pr: 1.5, shadow: 2048, ao: false, bloom: false, smaa: true },
+  alta:  { pr: 2,   shadow: 4096, ao: true,  bloom: false, smaa: true },
+  ultra: { pr: 0,   shadow: 4096, ao: true,  bloom: false, smaa: true } // pr 0 = ajusta a 3840 px de ancho (4K)
 };
 function getQuality() {
   let q = null; try { q = localStorage.getItem('cedi3dQuality'); } catch (e) {}
@@ -103,7 +103,7 @@ function setupPostProcessing() {
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   }
   if (S3D.composer) { S3D.composer.dispose(); S3D.composer = null; }
-  if (!p.ao && !p.bloom && !p.smaa) return; // Baja: render directo, más rápido
+  if (!p.ao && !p.smaa) return; // Baja: render directo, más rápido
   const box = $id('viewport-canvas').parentElement;
   const w = Math.max(box?.clientWidth || 800, 1), h = Math.max(box?.clientHeight || 600, 1);
   const c = new THREE.EffectComposer(S3D.renderer);
@@ -114,9 +114,9 @@ function setupPostProcessing() {
     ao.blendIntensity = 0.85;
     c.addPass(ao); S3D.aoPass = ao;
   }
-  if (p.bloom) c.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(w, h), 0.18, 0.4, 0.92));
+  // Sin bloom: el cielo físico tiene valores HDR muy altos y el resplandor lavaba toda la imagen
   c.addPass(new THREE.OutputPass());
-  if (p.smaa) c.addPass(new THREE.SMAAPass(w * S3D.renderer.getPixelRatio(), h * S3D.renderer.getPixelRatio()));
+  if (p.smaa) c.addPass(new THREE.SMAAPass());
   S3D.composer = c;
 }
 

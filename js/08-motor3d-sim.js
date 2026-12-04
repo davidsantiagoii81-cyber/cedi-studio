@@ -810,6 +810,8 @@ window.CEDI = {
   viewFichaStudents: fichaId => { switchNav('apprentices'); $id('filter-apr-ficha').value = fichaId; renderApprentices(); },
   inspectWarehouse: studentId => open3DStudio('inspection', studentId, null),
   openZonesModal: fichaId => openZonesModal(fichaId),
+  openAuditModal: () => openAuditModal(),
+  renewInviteCode: fichaId => renewInviteCode(fichaId),
   startOrderSim: orderId => { const o = DB.orders.find(x => x.id === orderId); if (o) open3DStudio('simulation', o.studentId, orderId); },
   openOrderModal: () => { populateOrderTargets(); updatePartnerLabel(); renderOrderLinesBuilder(); $id('modal-order').classList.remove('hidden'); },
   openOrderForStudent: studentId => { $id('ord-scope').value = 'student'; populateOrderTargets(); $id('ord-target-id').value = studentId; updatePartnerLabel(); renderOrderLinesBuilder(); $id('modal-order').classList.remove('hidden'); },

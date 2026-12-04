@@ -87,6 +87,7 @@ function renderDashboard() {
         </div>
         <div class="flex items-center gap-2">
           <span class="px-3 py-1 rounded-full bg-[#e7f7e1] text-[#144d14] text-xs font-bold">👥 ${count} estudiantes</span>
+          <button data-act="openGuiasFicha" data-a1="${esc(f.id)}" class="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-800 text-xs font-bold" title="Habilitar guías de aprendizaje y ver el avance de la ficha">📚 Guías</button>
           <button data-act="openZonesModal" data-a1="${esc(f.id)}" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold" title="Activar Cuarto Frío y Equipos de Manutención para toda la ficha">❄️🚜 Zonas</button>
           <button data-act="viewFichaStudents" data-a1="${esc(f.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold">👁 Ver detalle</button>
         </div>
@@ -116,11 +117,15 @@ function renderGroups() {
             return `
               <div class="bg-[#f8faf8] border border-slate-200 rounded-xl p-3.5 space-y-2">
                 <div class="flex justify-between items-center"><span class="font-mono font-extrabold text-sm text-slate-900">Ficha ${esc(f.code)}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200">${esc(f.shift)}</span></div>
-                <div class="text-xs text-slate-600">Aprendices: <strong>${cnt}</strong></div>
-                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-[#bce4b0]">
-                  <span class="font-mono font-extrabold text-xs text-[#1b5e20]">${esc(f.inviteCode)}</span>
-                  <button data-act="copyCode" data-a1="${esc(f.inviteCode)}" class="text-[11px] font-bold text-[#39a900] hover:underline">Copiar Código</button>
+                <div class="flex items-center justify-between text-xs text-slate-600"><span>Aprendices: <strong>${cnt}</strong> · Guías: <strong>${fichaGuias(f).length}/${GUIAS.length}</strong></span><button data-act="openGuiasFicha" data-a1="${esc(f.id)}" class="text-[11px] font-bold text-violet-700 hover:underline">📚 Guías</button></div>
+                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border ${inviteExpired(f) ? 'border-red-300' : 'border-[#bce4b0]'}">
+                  <span class="font-mono font-extrabold text-xs ${inviteExpired(f) ? 'text-red-600 line-through' : 'text-[#1b5e20]'}">${esc(f.inviteCode)}</span>
+                  <span class="flex gap-2">
+                    ${inviteExpired(f) ? '' : `<button data-act="copyCode" data-a1="${esc(f.inviteCode)}" class="text-[11px] font-bold text-[#39a900] hover:underline">Copiar</button>`}
+                    <button data-act="renewInviteCode" data-a1="${esc(f.id)}" class="text-[11px] font-bold text-sky-700 hover:underline" title="Crear un código nuevo; el anterior deja de servir">🔄 Renovar</button>
+                  </span>
                 </div>
+                <div class="text-[10px] ${inviteExpired(f) ? 'text-red-600 font-bold' : 'text-slate-500'}">${f.inviteExpiresAt ? (inviteExpired(f) ? '⛔ Código vencido el ' : 'Vence el ') + esc(new Date(f.inviteExpiresAt).toLocaleDateString('es-CO')) : '⚠️ Código sin vencimiento: renuévalo para mayor seguridad.'}</div>
               </div>`;
           }).join('') || '<div class="text-xs text-slate-400">Sin fichas aún.</div>'}
         </div>

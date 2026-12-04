@@ -1,7 +1,7 @@
 'use strict';
 // =========================================================================
 function closeModals() {
-  ['modal-school', 'modal-ficha', 'modal-invite', 'modal-student-pass', 'modal-master-inst', 'modal-company', 'modal-order', 'modal-zones'].forEach(id => $id(id).classList.add('hidden'));
+  ['modal-school', 'modal-ficha', 'modal-invite', 'modal-student-pass', 'modal-master-inst', 'modal-company', 'modal-order', 'modal-zones', 'modal-audit', 'modal-guias-ficha', 'modal-guia'].forEach(id => $id(id).classList.add('hidden'));
 }
 
 $on('btn-open-new-school', 'click', () => {
@@ -29,7 +29,7 @@ $on('btn-open-new-ficha', 'click', () => {
 $on('form-new-ficha', 'submit', async e => {
   e.preventDefault();
   const sc = DB.schools.find(s => s.id === $id('inp-ficha-school').value);
-  const fc = { id: uid('fic'), instructorId: sc.instructorId, schoolId: sc.id, code: $id('inp-ficha-code').value.trim(), shift: $id('inp-ficha-shift').value, inviteCode: newInviteCode(), attendance: {} };
+  const fc = { id: uid('fic'), instructorId: sc.instructorId, schoolId: sc.id, code: $id('inp-ficha-code').value.trim(), shift: $id('inp-ficha-shift').value, inviteCode: newInviteCode(), inviteExpiresAt: Date.now() + INVITE_TTL_MS, attendance: {} };
   if (!(await saveDocCloud('lms_fichas', fc.id, fc))) return;
   await saveDocCloud('lms_invites', fc.inviteCode, inviteFor(fc));
   DB.fichas.push(fc);
@@ -41,17 +41,32 @@ function newInviteCode() {
   const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(8));
   return 'CEDI-' + Array.from(r, x => abc[x % abc.length]).join('');
 }
-const inviteFor = f => ({ fichaId: f.id, schoolId: f.schoolId, instructorId: f.instructorId });
+// Los códigos de ficha caducan a los 30 días (el instructor los renueva con un clic)
+const INVITE_TTL_MS = 30 * 864e5;
+const inviteFor = f => Object.assign({ fichaId: f.id, schoolId: f.schoolId, instructorId: f.instructorId }, f.inviteExpiresAt ? { expiresAt: f.inviteExpiresAt } : {});
+const inviteExpired = f => !!(f && f.inviteExpiresAt && Date.now() > f.inviteExpiresAt);
+async function renewInviteCode(fichaId) {
+  const f = DB.fichas.find(x => x.id === fichaId); if (!f) return;
+  const old = f.inviteCode;
+  f.inviteCode = newInviteCode(); f.inviteExpiresAt = Date.now() + INVITE_TTL_MS;
+  const ok = await saveDocCloud('lms_invites', f.inviteCode, inviteFor(f));
+  if (!ok) return;
+  await saveDocCloud('lms_fichas', f.id, f);
+  if (old) { try { await FB.deleteDoc(docRef('lms_invites', old)); } catch (e) {} }
+  if (typeof renderGroups === 'function') renderGroups();
+  showToast(`Nuevo código de la ficha ${f.code}: ${f.inviteCode} (vence en 30 días). El anterior ya no sirve.`, 'success');
+}
 
 // Inscribe un aprendiz desde el panel del instructor: crea su cuenta en Firebase Authentication
 // (en una app secundaria, sin cerrar tu sesión) con la clave inicial = número de documento.
 async function enrollApprentice(fc, name, docNum, email) {
   const d = normDoc(docNum);
+  if (inviteExpired(fc)) throw { code: 'codigo-vencido', message: `El código de la ficha ${fc.code} venció: pulsa 🔄 Renovar en Mis Grupos.` };
   if (d.length < 6) throw { code: 'weak-password', message: `Documento ${docNum}: mínimo 6 caracteres (es la clave inicial).` };
   return withProvisioningApp(async (auth2, db2) => {
     const em = apprenticeEmail(d);
     const cred = await FB.createUserWithEmailAndPassword(auth2, em, d);
-    const res = await createApprenticeProfile(db2, cred.user.uid, em, { name, doc: d, email }, inviteFor(fc), fc.inviteCode, DB.warehouses.length);
+    const res = await createApprenticeProfile(db2, cred.user.uid, em, { name, doc: d, email, mustChangePass: true }, inviteFor(fc), fc.inviteCode, DB.warehouses.length);
     DB.users.push(res.st); DB.warehouses.push(res.wh);
     return res;
   });
@@ -89,6 +104,8 @@ $on('inv-panel-bulk', 'submit', async e => {
   e.preventDefault();
   const fc = DB.fichas.find(f => f.id === $id('inv-ficha-select').value);
   const lines = $id('inv-bulk-text').value.split('\n').map(l => l.trim()).filter(Boolean);
+  if (lines.length > 200) return showToast('Máximo 200 aprendices por carga. Divide la lista.', 'warn');
+  if (lines.some(l => l.length > 300)) return showToast('Hay líneas demasiado largas. Usa el formato: Nombre, Documento, Correo.', 'warn');
   let ok = 0; const fails = [];
   showToast(`Inscribiendo ${lines.length} aprendices...`, 'info');
   for (const ln of lines) {
@@ -117,10 +134,11 @@ $on('form-edit-student', 'submit', async e => {
     const b = FB.writeBatch(db);
     b.set(docRef('lms_accounts', newUid), { userId: st.id, role: 'apprentice' });
     if (st.authUid) b.delete(docRef('lms_accounts', st.authUid));
-    b.update(docRef('lms_users', st.id), { authUid: newUid, needsReset: FB.deleteField() });
+    b.update(docRef('lms_users', st.id), { authUid: newUid, needsReset: FB.deleteField(), mustChangePass: true });
     b.set(docRef('lms_logins', d), { email: em, userId: st.id });
     await b.commit();
-    st.authUid = newUid;
+    st.authUid = newUid; st.mustChangePass = true;
+    logSecurityEvent('restablecer_acceso', `Acceso restablecido a ${st.name} (doc ${d})`, st.id);
     closeModals();
     showToast(`Acceso restablecido: ${st.name} entra con su documento como clave.`, 'success');
   } catch (err) { showToast(authErrorEs(err), 'error'); }
@@ -211,7 +229,7 @@ $on('btn-master-migrate', async () => {
       });
       const b = FB.writeBatch(db);
       b.set(docRef('lms_accounts', newUid), { userId: u.id, role: u.role });
-      b.update(docRef('lms_users', u.id), { authUid: newUid, pass: FB.deleteField(), ...(u.role === 'instructor' ? { approved: true } : {}) });
+      b.update(docRef('lms_users', u.id), { authUid: newUid, pass: FB.deleteField(), mustChangePass: true, ...(u.role === 'instructor' ? { approved: true } : {}) });
       if (u.role === 'apprentice') b.set(docRef('lms_logins', normDoc(u.doc)), { email, userId: u.id });
       await b.commit();
       report.ok++;
@@ -383,13 +401,19 @@ function switchCompanyModalTab(tab) {
 $on('comp-tab-identity', 'click', () => switchCompanyModalTab('identity'));
 $on('comp-tab-catalog', 'click', () => switchCompanyModalTab('catalog'));
 
+const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'], LOGO_MAX_BYTES = 5 * 1024 * 1024;
 $on('comp-logo-file', 'change', e => {
   const file = e.target.files[0];
   if (!file) return;
+  // Límite de archivos: solo imágenes PNG/JPG/WEBP de hasta 5 MB (se reducen a 256×256 px)
+  if (!LOGO_TYPES.includes(file.type)) { e.target.value = ''; return showToast('Solo se permiten imágenes PNG, JPG o WEBP.', 'warn'); }
+  if (file.size > LOGO_MAX_BYTES) { e.target.value = ''; return showToast('La imagen supera 5 MB. Usa una más liviana.', 'warn'); }
   const reader = new FileReader();
   reader.onload = ev => {
     const img = new Image();
+    img.onerror = () => showToast('El archivo no es una imagen válida.', 'error');
     img.onload = () => {
+      if (img.width > 8000 || img.height > 8000) return showToast('La imagen es demasiado grande (máx. 8000 px).', 'warn');
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 256, 256);
@@ -402,6 +426,7 @@ $on('comp-logo-file', 'change', e => {
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
+  reader.onerror = () => showToast('No se pudo leer la imagen.', 'error');
 });
 
 $on('form-company', 'submit', async e => {
@@ -506,25 +531,67 @@ function openZonesModal(fichaId) {
   const whs = studs.map(st => ensureWarehouse(st.id));
   const nCold = whs.filter(w => zoneUnlocked(w, 'cold_room')).length, nHand = whs.filter(w => zoneUnlocked(w, 'handling_room')).length;
   $id('zones-ficha-code').textContent = f.code;
-  $id('zones-cold').checked = studs.length > 0 && nCold === studs.length;
-  $id('zones-handling').checked = studs.length > 0 && nHand === studs.length;
-  $id('zones-summary').textContent = `${studs.length} aprendices · Cuarto Frío activo en ${nCold} · Manutención activa en ${nHand}.`;
+  // Si solo algunos aprendices la tienen, la casilla queda "indeterminada" y no se cambia salvo que la toques
+  [['zones-cold', nCold], ['zones-handling', nHand]].forEach(([id, n]) => {
+    const el = $id(id);
+    el.checked = studs.length > 0 && n === studs.length;
+    el.indeterminate = n > 0 && n < studs.length;
+    el.dataset.mixed = el.indeterminate ? '1' : '';
+    el.dataset.touched = '';
+    el.onchange = () => { el.dataset.touched = '1'; };
+  });
+  $id('zones-summary').textContent = `${studs.length} aprendices · Cuarto Frío activo en ${nCold} · Manutención activa en ${nHand}.` +
+    ((nCold > 0 && nCold < studs.length) || (nHand > 0 && nHand < studs.length) ? ' Las casillas con guion (–) están activas solo para algunos: si no las tocas, no cambian.' : '');
   $id('form-zones').dataset.ficha = fichaId;
   $id('modal-zones').classList.remove('hidden');
 }
 $on('form-zones', 'submit', async e => {
   e.preventDefault();
   const fichaId = e.target.dataset.ficha;
-  const cold = $id('zones-cold').checked, hand = $id('zones-handling').checked;
+  const apply = id => { const el = $id(id); return el.dataset.mixed && !el.dataset.touched ? null : el.checked; };
+  const cold = apply('zones-cold'), hand = apply('zones-handling');
   const studs = DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fichaId);
   let n = 0;
   for (const st of studs) {
     const wh = ensureWarehouse(st.id);
-    if (zoneUnlocked(wh, 'cold_room') === cold && zoneUnlocked(wh, 'handling_room') === hand && wh.unlockedZones) continue;
-    setSpecialZone(wh, 'cold_room', cold); setSpecialZone(wh, 'handling_room', hand);
+    const changeCold = cold !== null && zoneUnlocked(wh, 'cold_room') !== cold;
+    const changeHand = hand !== null && zoneUnlocked(wh, 'handling_room') !== hand;
+    if (!changeCold && !changeHand) continue;
+    if (changeCold) setSpecialZone(wh, 'cold_room', cold);
+    if (changeHand) setSpecialZone(wh, 'handling_room', hand);
     if (!wh.instructorId) wh.instructorId = st.instructorId;
-    await saveDocCloud('lms_warehouses', wh.id, wh); n++;
+    if (await saveDocCloud('lms_warehouses', wh.id, wh)) n++;
   }
   closeModals();
-  showToast(`Zonas especiales actualizadas en ${n} bodega(s).`, 'success');
+  showToast(n ? `Zonas especiales actualizadas en ${n} bodega(s).` : 'No había cambios que aplicar.', n ? 'success' : 'info');
 });
+
+// ===================== PANEL DE ACTIVIDAD DE SEGURIDAD =====================
+async function openAuditModal() {
+  $id('modal-audit').classList.remove('hidden');
+  $id('audit-body').innerHTML = '<tr><td colspan="4" class="p-4 text-center text-slate-400">Cargando…</td></tr>';
+  $id('audit-summary').innerHTML = '';
+  try {
+    const me = Session.currentUser;
+    const q = isSuperAdmin() ? colRef('lms_audit') : FB.query(colRef('lms_audit'), FB.where('instructorId', '==', me.id));
+    const snap = await FB.getDocs(q);
+    const since = Date.now() - 30 * 864e5;
+    const evs = [];
+    snap.forEach(d => { const v = d.data(); const t = v.at && v.at.toMillis ? v.at.toMillis() : 0; if (t >= since) evs.push({ ...v, t }); });
+    evs.sort((a, b) => b.t - a.t);
+    const count = k => evs.filter(e => e.type === k).length;
+    $id('audit-summary').innerHTML = Object.entries(AUDIT_TYPES).map(([k, v]) =>
+      `<div class="rounded-xl border p-2 ${v.alert && count(k) ? 'bg-red-50 border-red-200 text-red-800' : 'bg-slate-50'}"><div class="text-lg font-extrabold">${count(k)}</div><div>${v.icon} ${esc(v.label)}</div></div>`).join('');
+    const nameOf = id => { const u = DB.users.find(x => x.id === id); return u ? u.name : id; };
+    $id('audit-body').innerHTML = evs.slice(0, 200).map(e => {
+      const t = AUDIT_TYPES[e.type] || { label: e.type, icon: '•' };
+      return `<tr class="${t.alert ? 'bg-red-50/60' : ''}">
+        <td class="p-2.5 font-mono text-[10px] whitespace-nowrap">${esc(new Date(e.t).toLocaleString('es-CO'))}</td>
+        <td class="p-2.5 font-bold ${t.alert ? 'text-red-700' : 'text-slate-700'}">${t.icon} ${esc(t.label)}</td>
+        <td class="p-2.5">${esc(nameOf(e.userId))}<div class="text-[10px] text-slate-400">${e.role === 'instructor' ? 'Instructor' : 'Aprendiz'}</div></td>
+        <td class="p-2.5 text-slate-600">${esc(e.detail || '')}${e.targetId ? `<div class="text-[10px] text-slate-400">Afectado: ${esc(nameOf(e.targetId))}</div>` : ''}</td></tr>`;
+    }).join('') || '<tr><td colspan="4" class="p-4 text-center text-slate-400">Sin eventos en los últimos 30 días. ✅</td></tr>';
+  } catch (e) {
+    $id('audit-body').innerHTML = `<tr><td colspan="4" class="p-4 text-center text-red-600">No se pudo cargar el registro (${esc(e.code || 'error')}).</td></tr>`;
+  }
+}

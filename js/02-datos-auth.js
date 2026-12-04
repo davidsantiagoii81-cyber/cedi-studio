@@ -107,6 +107,10 @@ async function onAuthChanged(user) {
       if (!profile.approved && !isCreatorSession()) return showAuthNotice('⏳ Tu cuenta de instructor está pendiente de aprobación por el Instructor Creador. Te avisará cuando esté activa.', 'warn', true);
     }
     loginAs(profile);
+    LoginGuard.reportPreviousFailures();
+    if (profile.mustChangePass) openChangePassModal(true, profile.role === 'apprentice'
+      ? 'Tu contraseña es tu número de documento o viene del sistema anterior, así que otras personas podrían conocerla. Crea una nueva para continuar.'
+      : 'Tu contraseña estuvo guardada en el sistema anterior sin protección. Por seguridad, crea una nueva para continuar.');
   } catch (e) {
     console.warn('onAuthChanged', e);
     showAuthNotice('No se pudo cargar tu perfil (' + (e.code || 'error') + ').', 'error', true);
@@ -151,7 +155,12 @@ const LoginGuard = {
   state() { try { return JSON.parse(sessionStorage.getItem(this.key)) || { n: 0, until: 0 }; } catch (e) { return { n: 0, until: 0 }; } },
   blocked() { const s = this.state(); return s.until > Date.now() ? Math.ceil((s.until - Date.now()) / 1000) : 0; },
   fail() { const s = this.state(); s.n++; if (s.n >= 5) { s.until = Date.now() + 60000 * Math.min(10, s.n - 4); } try { sessionStorage.setItem(this.key, JSON.stringify(s)); } catch (e) {} },
-  ok() { try { sessionStorage.removeItem(this.key); } catch (e) {} }
+  ok() { try { const n = this.state().n; if (n) sessionStorage.setItem('cedi_prev_fails', String(n)); sessionStorage.removeItem(this.key); } catch (e) {} },
+  // Tras iniciar sesión: si antes hubo 3 o más intentos fallidos en este navegador, queda registrado
+  reportPreviousFailures() {
+    let n = 0; try { n = Number(sessionStorage.getItem('cedi_prev_fails')) || 0; sessionStorage.removeItem('cedi_prev_fails'); } catch (e) {}
+    if (n >= 3) logSecurityEvent('fallos_previos', `${n} intentos fallidos de inicio de sesión en este navegador antes de entrar`);
+  }
 };
 function guardOrWarn() { const w = LoginGuard.blocked(); if (w) { showToast(`Demasiados intentos fallidos. Espera ${w} s.`, 'warn'); return true; } return false; }
 
@@ -259,6 +268,7 @@ $on('form-apr-login', 'submit', async e => {
 // Se ejecuta autenticado COMO el aprendiz nuevo: las reglas validan el código de invitación.
 async function createApprenticeProfile(dbi, uid, email, data, invite, inviteCode, whIndex) {
   const st = { id: uid, authUid: uid, role: 'apprentice', name: data.name, doc: normDoc(data.doc), email: data.email || '', instructorId: invite.instructorId, schoolId: invite.schoolId, fichaId: invite.fichaId, inviteCode };
+  if (data.mustChangePass) st.mustChangePass = true; // inscrito por el instructor: su clave inicial es el documento
   const wh = createDefaultWarehouseData(uid, 3.8, whIndex || 0);
   wh.instructorId = invite.instructorId;
   const b = FB.writeBatch(dbi);
@@ -283,6 +293,7 @@ $on('form-apr-join', 'submit', async e => {
     cred = await FB.createUserWithEmailAndPassword(auth, apprenticeEmail(docNum), pass);
     const inv = await FB.getDoc(docRef('lms_invites', code));
     if (!inv.exists()) { await cred.user.delete(); cred = null; return showToast('Código de invitación inválido.', 'error'); }
+    if (inv.data().expiresAt && Date.now() > inv.data().expiresAt) { await cred.user.delete(); cred = null; return showToast('Ese código de ficha ya venció. Pide a tu instructor el código nuevo.', 'error'); }
     await createApprenticeProfile(db, cred.user.uid, apprenticeEmail(docNum), { name: $id('apr-join-name').value.trim(), doc: docNum, email: $id('apr-join-email').value.trim() }, inv.data(), code, Math.floor(Math.random() * 3));
     showToast('¡Bienvenido! Tu empresa y bodega 3D fueron creadas.', 'success');
     onAuthChanged(cred.user);
@@ -292,18 +303,60 @@ $on('form-apr-join', 'submit', async e => {
   } finally { busy(e.target, false); }
 });
 
-// Cambiar mi contraseña (aprendices e instructores)
-async function changeOwnPassword() {
+// Cambiar mi contraseña (aprendices e instructores).
+// Obligatorio cuando la clave está comprometida: estuvo guardada en texto plano (migración)
+// o es el número de documento (inscripción/restablecimiento por el instructor).
+function passwordRules(pw, cur) {
+  const u = Session.currentUser || {};
+  const docN = normDoc(u.doc || '');
+  return [
+    { ok: pw.length >= 8, txt: 'Al menos 8 caracteres' },
+    { ok: /[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(pw) && /\d/.test(pw), txt: 'Letras y números' },
+    { ok: !!pw && (!docN || !pw.includes(docN)), txt: 'No contiene tu número de documento' },
+    { ok: !!pw && pw !== cur, txt: 'Distinta a la contraseña actual' },
+    { ok: !!pw && !/^(.)\1+$/.test(pw) && !/^(12345678|123456789|password|contraseña|qwerty)/i.test(pw), txt: 'No es una clave obvia (12345678, qwerty…)' }
+  ];
+}
+function renderPasswordRules() {
+  const rules = passwordRules($id('cp-new').value, $id('cp-current').value);
+  $id('cp-rules').innerHTML = rules.map(r => `<li class="${r.ok ? 'text-[#1b5e20]' : 'text-slate-400'}">${r.ok ? '✔' : '○'} ${esc(r.txt)}</li>`).join('');
+  return rules.every(r => r.ok);
+}
+function openChangePassModal(forced, reason) {
+  Session.passForced = !!forced;
+  $id('form-change-pass').reset();
+  $id('change-pass-reason').classList.toggle('hidden', !forced);
+  $id('change-pass-reason').textContent = reason || '';
+  $id('btn-change-pass-close').classList.toggle('hidden', !!forced);
+  $id('btn-change-pass-logout').classList.toggle('hidden', !forced);
+  renderPasswordRules();
+  $id('modal-change-pass').classList.remove('hidden');
+  setTimeout(() => $id('cp-current').focus(), 50);
+}
+function changeOwnPassword() { if (fbUser) openChangePassModal(false); }
+$on('cp-new', 'input', renderPasswordRules);
+$on('cp-current', 'input', renderPasswordRules);
+$on('btn-change-pass-close', 'click', () => { if (!Session.passForced) $id('modal-change-pass').classList.add('hidden'); });
+$on('btn-change-pass-logout', 'click', () => { $id('modal-change-pass').classList.add('hidden'); logoutUser(); });
+$on('form-change-pass', 'submit', async e => {
+  e.preventDefault();
   if (!fbUser) return;
-  const cur = prompt('Escribe tu contraseña ACTUAL:'); if (!cur) return;
-  const nw = prompt('Escribe la NUEVA contraseña (mínimo 6 caracteres):'); if (!nw) return;
-  if (nw.length < 6) return showToast('La contraseña debe tener al menos 6 caracteres.', 'warn');
+  const cur = $id('cp-current').value, nw = $id('cp-new').value;
+  if (!renderPasswordRules()) return showToast('La nueva contraseña no cumple los requisitos.', 'warn');
+  if (nw !== $id('cp-new2').value) return showToast('Las contraseñas nuevas no coinciden.', 'warn');
+  busy(e.target, true);
   try {
     await FB.reauthenticateWithCredential(fbUser, FB.EmailAuthProvider.credential(fbUser.email, cur));
     await FB.updatePassword(fbUser, nw);
+    const u = Session.currentUser;
+    if (u && u.mustChangePass) { await FB.updateDoc(docRef('lms_users', u.id), { mustChangePass: FB.deleteField() }); delete u.mustChangePass; }
+    logSecurityEvent('cambio_clave', Session.passForced ? 'Cambio obligatorio de clave comprometida' : 'Cambio voluntario');
+    Session.passForced = false;
+    $id('modal-change-pass').classList.add('hidden');
     showToast('Contraseña actualizada.', 'success');
   } catch (err) { showToast(authErrorEs(err), 'error'); }
-}
+  finally { busy(e.target, false); }
+});
 $on('btn-apr-change-pass', 'click', changeOwnPassword);
 $on('btn-inst-change-pass', 'click', changeOwnPassword);
 
@@ -322,7 +375,7 @@ async function tryLegacyMigration(role, idOrEmail, pass) {
     const cred = await FB.createUserWithEmailAndPassword(auth, email, pass);
     const b = FB.writeBatch(db);
     b.set(docRef('lms_accounts', cred.user.uid), { userId: legacy.id, role });
-    b.update(docRef('lms_users', legacy.id), { authUid: cred.user.uid, pass: FB.deleteField(), ...(role === 'instructor' ? { approved: true } : {}) });
+    b.update(docRef('lms_users', legacy.id), { authUid: cred.user.uid, pass: FB.deleteField(), mustChangePass: true, ...(role === 'instructor' ? { approved: true } : {}) });
     if (role === 'apprentice') b.set(docRef('lms_logins', normDoc(idOrEmail)), { email, userId: legacy.id });
     await b.commit();
     if (role === 'instructor') { try { await FB.sendEmailVerification(cred.user); } catch (e) {} }

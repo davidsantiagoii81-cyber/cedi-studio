@@ -41,14 +41,36 @@ service cloud.firestore {
       function userAfter(id) { return getAfter(d('lms_users', id)).data; }
       function instructorOf(userId) { return get(d('lms_users', userId)).data.instructorId; }
 
-      // El código de invitación debe existir y coincidir con ficha, colegio e instructor
+      // El código de invitación debe existir, no estar vencido y coincidir con ficha, colegio e instructor
+      function inviteData(code) { return get(d('lms_invites', code)).data; }
       function validInvite(data) {
         return data.inviteCode is string
           && exists(d('lms_invites', data.inviteCode))
-          && get(d('lms_invites', data.inviteCode)).data.fichaId == data.fichaId
-          && get(d('lms_invites', data.inviteCode)).data.schoolId == data.schoolId
-          && get(d('lms_invites', data.inviteCode)).data.instructorId == data.instructorId;
+          && inviteData(data.inviteCode).fichaId == data.fichaId
+          && inviteData(data.inviteCode).schoolId == data.schoolId
+          && inviteData(data.inviteCode).instructorId == data.instructorId
+          && (!('expiresAt' in inviteData(data.inviteCode)) || request.time.toMillis() < inviteData(data.inviteCode).expiresAt);
       }
+      // Logo de empresa: solo imagen PNG/JPG/WEBP en base64 y de tamaño acotado
+      function validLogo(c) {
+        return !('logoDataUrl' in c) || c.logoDataUrl == ''
+          || (c.logoDataUrl is string && c.logoDataUrl.size() <= 200000
+              && c.logoDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$'));
+      }
+      // Bodega: listas acotadas y logo válido (validación en servidor)
+      function validWarehouse(w) {
+        return (!('items' in w) || (w.items is list && w.items.size() <= 600))
+          && (!('catalog' in w) || (w.catalog is list && w.catalog.size() <= 200))
+          && (!('company' in w) || (w.company is map && validLogo(w.company)
+              && (!('name' in w.company) || str(w.company.name, 120))));
+      }
+
+      // Guías de aprendizaje habilitadas en una ficha: lista de ids conocidos
+      function validFicha(f) {
+        return !('guias' in f) || (f.guias is list && f.guias.size() <= 11
+          && f.guias.hasOnly(['g00', 'g01', 'g02', 'g03', 'g04', 'g05', 'g06', 'g07', 'g08', 'g09', 'g10']));
+      }
+      function guiasDeFicha(fichaId) { return get(d('lms_fichas', fichaId)).data.get('guias', []); }
 
       // --------------------------------------------- vínculo cuenta ↔ perfil
       match /lms_accounts/{authUid} {
@@ -94,11 +116,13 @@ service cloud.firestore {
         allow update: if isCreator()
           // Cada quien edita su nombre (y puede borrar su clave antigua), nunca rol, aprobación ni grupo
           || (hasAcct() && myId() == userId && noPass()
-              && changed().hasOnly(['name', 'spec', 'pass']) && str(incoming().name, 120))
+              && changed().hasOnly(['name', 'spec', 'pass', 'mustChangePass'])
+              && !('mustChangePass' in incoming())   // solo puede QUITARSE la marca, nunca ponérsela/quitarla a otro
+              && str(incoming().name, 120))
           // El instructor edita datos básicos de SUS aprendices y les restablece el acceso
           || (isInstructor() && resource.data.role == 'apprentice'
               && resource.data.instructorId == myId() && noPass()
-              && changed().hasOnly(['name', 'email', 'authUid', 'pass', 'needsReset']));
+              && changed().hasOnly(['name', 'email', 'authUid', 'pass', 'needsReset', 'mustChangePass']));
         allow delete: if isCreator()
           || (isInstructor() && resource.data.role == 'apprentice' && resource.data.instructorId == myId());
       }
@@ -124,7 +148,9 @@ service cloud.firestore {
         allow get: if signedIn();
         allow list: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
         allow create, update: if isCreator()
-          || (isInstructor() && incoming().keys().hasOnly(['fichaId', 'schoolId', 'instructorId'])
+          || (isInstructor() && incoming().keys().hasOnly(['fichaId', 'schoolId', 'instructorId', 'expiresAt'])
+              && (!('expiresAt' in incoming()) || (incoming().expiresAt is int
+                  && incoming().expiresAt <= request.time.toMillis() + 7776000000))   // máximo 90 días
               && incoming().instructorId == myId()
               && get(d('lms_fichas', incoming().fichaId)).data.instructorId == myId()
               && (resource == null || resource.data.instructorId == myId()));
@@ -147,10 +173,10 @@ service cloud.firestore {
           || (isInstructor() && resource.data.instructorId == myId())
           || (isApprentice() && me().fichaId == fichaId);
         allow create: if isCreator()
-          || (isInstructor() && incoming().instructorId == myId()
+          || (isInstructor() && incoming().instructorId == myId() && str(incoming().code, 40) && validFicha(incoming())
               && get(d('lms_schools', incoming().schoolId)).data.instructorId == myId());
         allow update: if isCreator()
-          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId());
+          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId() && validFicha(incoming()));
         allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
       }
 
@@ -162,13 +188,53 @@ service cloud.firestore {
           || (hasAcct() && myId() == ownerId);
         allow create: if isCreator()
           || (signedIn() && acctAfter().userId == ownerId && incoming().ownerId == ownerId
-              && incoming().instructorId == userAfter(ownerId).instructorId)
-          || (isInstructor() && incoming().instructorId == myId() && instructorOf(ownerId) == myId());
+              && incoming().instructorId == userAfter(ownerId).instructorId && validWarehouse(incoming()))
+          || (isInstructor() && incoming().instructorId == myId() && instructorOf(ownerId) == myId() && validWarehouse(incoming()));
         allow update: if isCreator()
-          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId())
+          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId() && validWarehouse(incoming()))
           // El aprendiz diseña su bodega, pero no toca la nota/observación docente ni los permisos de zonas
           || (hasAcct() && myId() == ownerId
-              && !changed().hasAny(['teacherObs', 'unlockedZones', 'instructorId', 'ownerId', 'id']));
+              && !changed().hasAny(['teacherObs', 'unlockedZones', 'instructorId', 'ownerId', 'id'])
+              && validWarehouse(incoming()));
+        allow delete: if isCreator();
+      }
+
+      // ------------------------------------------ avance en las guías de aprendizaje
+      // id del documento = id del aprendiz. Solo registra notas de guías que su instructor habilitó en su ficha.
+      function validProgress(p, ownerId) {
+        return p.keys().hasOnly(['id', 'ownerId', 'instructorId', 'fichaId', 'guias'])
+          && p.id == ownerId && p.ownerId == ownerId
+          && p.guias is map && p.guias.size() <= 11;
+      }
+      match /lms_progress/{ownerId} {
+        allow read: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId())
+          || (hasAcct() && myId() == ownerId);
+        allow create: if isCreator()
+          || (isApprentice() && myId() == ownerId && validProgress(incoming(), ownerId)
+              && incoming().instructorId == me().instructorId && incoming().fichaId == me().fichaId
+              && incoming().guias.keys().hasOnly(guiasDeFicha(me().fichaId)));
+        allow update: if isCreator()
+          || (isApprentice() && myId() == ownerId && validProgress(incoming(), ownerId)
+              && incoming().instructorId == me().instructorId && incoming().fichaId == me().fichaId
+              && incoming().guias.diff(resource.data.guias).affectedKeys().hasOnly(guiasDeFicha(me().fichaId)));
+        allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+      }
+
+      // ------------------------------------------- registro de actividad de seguridad
+      // Solo agregar: cada usuario registra eventos propios con la hora del servidor; nadie los edita.
+      match /lms_audit/{eventId} {
+        allow create: if hasAcct()
+          && incoming().keys().hasOnly(['type', 'userId', 'role', 'instructorId', 'at', 'detail', 'ua', 'targetId'])
+          && incoming().userId == myId() && incoming().role == acct().role
+          && incoming().at == request.time
+          && incoming().type in ['fallos_previos', 'permiso_denegado', 'cambio_clave', 'restablecer_acceso']
+          && str(incoming().detail, 200) && str(incoming().ua, 200)
+          && (!('targetId' in incoming()) || str(incoming().targetId, 80))
+          && ((acct().role == 'instructor' && incoming().instructorId == myId())
+              || (acct().role == 'apprentice' && incoming().instructorId == me().instructorId));
+        allow read: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+        allow update: if false;
         allow delete: if isCreator();
       }
 
@@ -178,7 +244,13 @@ service cloud.firestore {
           || (isInstructor() && resource.data.instructorId == myId())
           || (hasAcct() && resource.data.studentId == myId());
         allow create: if isCreator()
-          || (isInstructor() && incoming().instructorId == myId() && instructorOf(incoming().studentId) == myId());
+          || (isInstructor() && incoming().instructorId == myId() && instructorOf(incoming().studentId) == myId()
+              // La orden nace pendiente, sin nota, con 1 a 50 productos y un plazo razonable
+              && incoming().status == 'pendiente' && incoming().grade == null
+              && incoming().items is list && incoming().items.size() >= 1 && incoming().items.size() <= 50
+              && (!('partner' in incoming()) || str(incoming().partner, 120))
+              && incoming().deadlineAt is int && incoming().deadlineAt > request.time.toMillis()
+              && incoming().deadlineAt <= request.time.toMillis() + 259200000);
         allow update: if isCreator()
           || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId())
           // El aprendiz solo cierra SU orden pendiente; el servidor hace cumplir el SLA con su propio reloj
@@ -195,7 +267,7 @@ service cloud.firestore {
       }
     }
 
-    // Todo lo demás queda cerrado
+    // Todo lo demás queda cerrado (ver más abajo)
     match /{document=**} {
       allow read, write: if false;
     }

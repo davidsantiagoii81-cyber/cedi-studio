@@ -3,7 +3,7 @@
 const { test, before, after } = require('node:test');
 const fs = require('fs'), path = require('path');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, getDocs, setDoc, updateDoc, collection, query, where, writeBatch, deleteField } = require('firebase/firestore');
+const { doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, collection, query, where, writeBatch, deleteField, serverTimestamp } = require('firebase/firestore');
 
 const APP = 'cedi-studio-lms-3d';
 const P = (...s) => ['artifacts', APP, 'public', 'data', ...s].join('/');
@@ -21,6 +21,7 @@ const as = {
   instB: () => env.authenticatedContext('uidB', tok('b@colegio.co')).firestore(),
   pending: () => env.authenticatedContext('uidP', tok('p@colegio.co')).firestore(),
   apr1: () => env.authenticatedContext('uidS1', tok('1001001@aprendices.test')).firestore(),
+  apr2: () => env.authenticatedContext('uidS2', tok('4004004@aprendices.test')).firestore(),
   newbie: () => env.authenticatedContext('uidN', tok('2002002@aprendices.test')).firestore(),
   newInst: () => env.authenticatedContext('uidI', tok('nuevo@colegio.co', false)).firestore(),
 };
@@ -44,6 +45,9 @@ before(async () => {
     await put('lms_fichas', 'ficB', { id: 'ficB', instructorId: 'instB', schoolId: 'schB', code: '222', inviteCode: 'CEDI-BBBBBBBB' });
     await put('lms_invites', 'CEDI-AAAAAAAA', { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA' });
     await put('lms_invites', 'CEDI-BBBBBBBB', { fichaId: 'ficB', schoolId: 'schB', instructorId: 'instB' });
+    await put('lms_invites', 'CEDI-VENCIDO1', { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: PAST });
+    await put('lms_users', 'apr2', { id: 'apr2', role: 'apprentice', name: 'Carla', doc: '4004004', instructorId: 'instA', schoolId: 'schA', fichaId: 'ficA', mustChangePass: true });
+    await put('lms_accounts', 'uidS2', { userId: 'apr2', role: 'apprentice' });
     await put('lms_warehouses', 'apr1', { id: 'apr1', ownerId: 'apr1', instructorId: 'instA', items: [], layoutGrade: 3.8, teacherObs: '' });
     await put('lms_orders', 'ordOk', { id: 'ordOk', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE, grade: null, feedback: '' });
     await put('lms_orders', 'ordLate', { id: 'ordLate', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: PAST, grade: null, feedback: '' });
@@ -86,7 +90,11 @@ test('instructor A lista sus aprendices', () => assertSucceeds(getDocs(query(col
 test('instructor A NO lista aprendices de B', () => assertFails(getDocs(query(collection(as.instA(), P('lms_users')), where('instructorId', '==', 'instB')))));
 test('instructor A no crea órdenes para aprendices de B', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o9')), { id: 'o9', studentId: 'aprB', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE })));
 test('instructor A no se apropia de un colegio de B', () => assertFails(setDoc(doc(as.instA(), P('lms_schools', 'schB')), { id: 'schB', instructorId: 'instA', name: 'MIO' })));
-test('instructor A crea orden para su aprendiz', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_orders', 'o10')), { id: 'o10', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE })));
+const newOrder = extra => Object.assign({ id: 'o10', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', grade: null, feedback: '', partner: 'Proveedor', items: [{ skuCode: 'ZAP', skuName: 'Zapatos', qty: 20 }, { skuCode: 'SUE', skuName: 'Suelas', qty: 40 }], deadlineAt: FUTURE }, extra);
+test('instructor A crea orden con varios productos para su aprendiz', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_orders', 'o10')), newOrder())));
+test('orden que nace ya calificada es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o11')), newOrder({ id: 'o11', grade: 5, status: 'completada' }))));
+test('orden sin productos es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o12')), newOrder({ id: 'o12', items: [] }))));
+test('orden con plazo de un año es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o13')), newOrder({ id: 'o13', deadlineAt: Date.now() + 365 * 864e5 }))));
 
 // ---- Unirse con código de ficha ----
 const join = (code, ficha = 'ficA', school = 'schA', inst = 'instA') => {
@@ -99,7 +107,10 @@ const join = (code, ficha = 'ficA', school = 'schA', inst = 'instA') => {
 };
 test('unirse con código inexistente es rechazado', () => assertFails(join('CEDI-FALSO123')));
 test('unirse con código de otra ficha es rechazado', () => assertFails(join('CEDI-BBBBBBBB')));
+test('unirse con código VENCIDO es rechazado', () => assertFails(join('CEDI-VENCIDO1')));
 test('unirse con código válido funciona', () => assertSucceeds(join('CEDI-AAAAAAAA')));
+test('instructor no crea códigos que duren más de 90 días', () => assertFails(setDoc(doc(as.instA(), P('lms_invites', 'CEDI-LARGO001')), { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: Date.now() + 400 * 864e5 })));
+test('instructor renueva el código de su ficha (30 días)', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_invites', 'CEDI-NUEVO001')), { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: Date.now() + 30 * 864e5 })));
 test('perfil con campo pass es rechazado', async () => {
   const db = env.authenticatedContext('uidZ', tok('z@aprendices.test')).firestore(), b = writeBatch(db);
   b.set(doc(db, P('lms_users', 'uidZ')), { id: 'uidZ', authUid: 'uidZ', role: 'apprentice', name: 'Z', doc: '9', instructorId: 'instA', schoolId: 'schA', fichaId: 'ficA', inviteCode: 'CEDI-AAAAAAAA', pass: '123456' });
@@ -109,6 +120,10 @@ test('perfil con campo pass es rechazado', async () => {
 
 // ---- Bodega y notas ----
 test('aprendiz guarda el diseño de su bodega', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { items: [{ id: 'z1' }], layoutGrade: 4.5 })));
+test('logo que no es imagen es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'javascript:alert(1)' } })));
+test('logo demasiado grande es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,' + 'A'.repeat(250000) } })));
+test('logo PNG válido es aceptado', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,iVBORw0KGgo=' } })));
+test('bodega con 5000 objetos es rechazada', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { items: Array.from({ length: 5000 }, (_, i) => ({ id: 'z' + i })) })));
 test('aprendiz no escribe la observación docente', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { teacherObs: 'Excelente' })));
 test('aprendiz no habilita zonas bloqueadas', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: true } })));
 test('instructor activa el cuarto frío a SU aprendiz', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_warehouses', 'apr1')), { unlockedZones: { cold_room: true, handling_room: false } })));
@@ -120,10 +135,44 @@ test('aprendiz no amplía su propio plazo', () => assertFails(updateDoc(doc(as.a
 test('aprendiz no marca vencida una orden a tiempo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'vencida', grade: 1.0, feedback: 'x' })));
 test('aprendiz no puede guardar un vehículo inválido', () => assertFails(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 4.5, feedback: 'ok', vehicle: 'x'.repeat(200) })));
 test('aprendiz completa su orden a tiempo con el vehículo que eligió', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordOk')), { status: 'completada', grade: 4.5, feedback: 'Completada', vehicle: 'Camión sencillo (NPR)' })));
-test('vencida con 1.0 es aceptada', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { status: 'vencida', grade: 1.0, feedback: 'Incumplimiento SLA: 1.0' })));
+test('vencida con 1.0 es aceptada', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_orders', 'ordLate')), { status: 'vencida', grade: 1.0, feedback: 'Vencida: fuera del tiempo límite (1.0)' })));
 
 // ---- Búsqueda de documento y colecciones desconocidas ----
+// ---- Claves comprometidas: cambio obligatorio ----
+test('aprendiz con clave comprometida quita la marca tras cambiarla', () => assertSucceeds(updateDoc(doc(as.apr2(), P('lms_users', 'apr2')), { mustChangePass: deleteField() })));
+test('aprendiz no puede marcar/alterar la marca de otro', () => assertFails(updateDoc(doc(as.apr1(), P('lms_users', 'apr2')), { mustChangePass: deleteField() })));
+test('aprendiz no se pone la marca con otro valor', () => assertFails(updateDoc(doc(as.apr1(), P('lms_users', 'apr1')), { mustChangePass: false })));
+test('instructor obliga a su aprendiz a cambiar la clave', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_users', 'apr2')), { mustChangePass: true })));
+
+// ---- Registro de actividad de seguridad (solo agregar) ----
+const ev = extra => Object.assign({ type: 'permiso_denegado', userId: 'apr1', role: 'apprentice', instructorId: 'instA', at: serverTimestamp(), detail: 'Escritura rechazada', ua: 'test' }, extra);
+test('aprendiz registra un evento propio', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_audit', 'e1')), ev())));
+test('evento con fecha inventada es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'e2')), ev({ at: 12345 }))));
+test('evento a nombre de otro usuario es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'e3')), ev({ userId: 'apr2' }))));
+test('evento dirigido a otro instructor es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'e4')), ev({ instructorId: 'instB' }))));
+test('nadie edita ni borra eventos (aprendiz)', () => assertFails(updateDoc(doc(as.apr1(), P('lms_audit', 'e1')), { detail: 'borrado' })));
+test('instructor no borra eventos', () => assertFails(deleteDoc(doc(as.instA(), P('lms_audit', 'e1')))));
+test('instructor A lee eventos de sus aprendices', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_audit')), where('instructorId', '==', 'instA')))));
+test('instructor B no lee eventos de A', () => assertFails(getDocs(query(collection(as.instB(), P('lms_audit')), where('instructorId', '==', 'instA')))));
+test('aprendiz no lee el registro', () => assertFails(getDoc(doc(as.apr1(), P('lms_audit', 'e1')))));
+
 test('consulta puntual documento→cuenta es pública', () => assertSucceeds(getDoc(doc(as.nobody(), P('lms_logins', '1001001')))));
 test('no se puede listar la tabla de documentos', () => assertFails(getDocs(collection(as.nobody(), P('lms_logins')))));
 test('colecciones no declaradas están cerradas', () => assertFails(setDoc(doc(as.creator(), 'otra/x'), { a: 1 })));
 test('migración: creador borra contraseñas antiguas', () => assertSucceeds(updateDoc(doc(as.creator(), P('lms_users', 'aprB')), { authUid: 'nuevo', pass: deleteField() })));
+
+// ---- Guías de aprendizaje: el instructor las habilita y el aprendiz solo registra las habilitadas ----
+const prog = (guias, extra) => Object.assign({ id: 'apr1', ownerId: 'apr1', instructorId: 'instA', fichaId: 'ficA', guias }, extra);
+test('instructor A habilita guías en su ficha', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_fichas', 'ficA')), { guias: ['g00', 'g03'] })));
+test('guía inexistente en la ficha es rechazada', () => assertFails(updateDoc(doc(as.instA(), P('lms_fichas', 'ficA')), { guias: ['g00', 'g99'] })));
+test('instructor B no habilita guías en la ficha de A', () => assertFails(updateDoc(doc(as.instB(), P('lms_fichas', 'ficA')), { guias: ['g01'] })));
+test('aprendiz no se habilita guías a sí mismo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_fichas', 'ficA')), { guias: ['g00', 'g01', 'g02'] })));
+test('aprendiz no registra nota de una guía NO habilitada', () => assertFails(setDoc(doc(as.apr1(), P('lms_progress', 'apr1')), prog({ g05: { quiz: 5 } }))));
+test('aprendiz registra su avance en una guía habilitada', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_progress', 'apr1')), prog({ g03: { quiz: 4.3, intentos: 1, at: 1 } }))));
+test('aprendiz actualiza su avance en otra guía habilitada', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_progress', 'apr1')), { 'guias.g00': { practica: 5, intentos: 1, at: 2 } })));
+test('aprendiz no escribe el avance de otro aprendiz', () => assertFails(setDoc(doc(as.apr1(), P('lms_progress', 'apr2')), prog({ g03: { quiz: 5 } }, { id: 'apr2', ownerId: 'apr2' }))));
+test('aprendiz no cambia el instructor de su avance', () => assertFails(updateDoc(doc(as.apr1(), P('lms_progress', 'apr1')), { instructorId: 'instB' })));
+test('avance con campos extra es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_progress', 'apr1')), { definitiva: 5 })));
+test('instructor A ve el avance de su ficha', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_progress')), where('instructorId', '==', 'instA')))));
+test('instructor B no ve el avance de aprendices de A', () => assertFails(getDoc(doc(as.instB(), P('lms_progress', 'apr1')))));
+test('otro aprendiz no ve el avance ajeno', () => assertFails(getDoc(doc(as.apr2(), P('lms_progress', 'apr1')))));

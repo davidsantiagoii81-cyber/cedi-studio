@@ -1,4 +1,4 @@
-# Seguridad de CEDI Studio 5.0: qué cambió y cómo publicarlo
+# Seguridad de CEDI Studio 5.3: qué cambió y cómo publicarlo
 
 ## Qué había antes
 
@@ -35,6 +35,44 @@
    - Recuperar la contraseña se hace por correo.
    - *Opcional:* 2FA con SMS o TOTP requiere pasar el proyecto a *Firebase Authentication with Identity Platform* (plan Blaze). Las cuentas de aprendices usan su documento y no tienen correo real, así que para ellos no aplica.
 
+## Checklist de 25 puntos ("Claude, no quiero que me hackeen la app"), aplicado a CEDI Studio
+
+| # | Punto | Estado en CEDI Studio |
+|---|---|---|
+| 1 | Autenticación sólida | Firebase Authentication. Los instructores verifican su correo y el Creador los aprueba. Las claves nuevas exigen mínimo 8 caracteres con letras y números, sin el documento. Las claves comprometidas (migradas, restablecidas o iguales al documento) **se deben cambiar al entrar**. |
+| 2 | Claves API fuera del código | La `apiKey` web de Firebase es pública por diseño: identifica el proyecto, no da permisos. Los permisos están en `firestore.rules`. **Restríngela** (ver pasos). |
+| 3 | Base de datos protegida | Todo lo decide `firestore.rules`. Cada instructor ve solo lo suyo y el aprendiz solo lo propio. Lo cubren **75 pruebas automáticas** de ataques. |
+| 4 | HTTPS forzado | Netlify sirve con HTTPS. `_headers` agrega HSTS (2 años) y `upgrade-insecure-requests`. |
+| 5 | Contraseñas con hash | Las guarda Firebase Authentication con hash (scrypt). La base ya no tiene ninguna contraseña. |
+| 6 | Validar en el servidor | Las reglas validan tipos y tamaños: logo ≤ 200 KB y solo PNG/JPG/WEBP, bodega ≤ 600 objetos, órdenes de 1 a 50 líneas con plazo ≤ 3 días que nacen pendientes, códigos ≤ 90 días, guías conocidas y notas solo de guías habilitadas. |
+| 7 | Protección XSS | Todo texto de usuario pasa por `esc()`. No hay `onclick` en línea. La CSP solo permite scripts del propio sitio (`script-src 'self'`). |
+| 8 | Vigilar actividad rara | Nueva colección `lms_audit`, solo para agregar: escrituras rechazadas, 3 o más intentos fallidos, cambios y restablecimientos de clave. Se revisa en **🛡️ Actividad de seguridad**. |
+| 9 | Blindar rutas de admin | No hay rutas de servidor. Los poderes del Creador salen de su correo verificado en el token, no de un campo editable. |
+| 10 | Consultas parametrizadas | Firestore no usa SQL, así que no hay inyección SQL. Las consultas usan `where()` con valores, no texto armado. |
+| 11 | Variables de entorno | El código no guarda secretos de servidor. La configuración web de Firebase no es secreta. |
+| 12 | Límite de peticiones | Firebase Auth bloquea los intentos repetidos y el formulario agrega una espera creciente. *Recomendado:* App Check para frenar los bots. |
+| 13 | CORS restringido | No hay API propia. Firebase acepta solo los dominios autorizados en Authentication. La restricción por *referrer* de la clave cierra el resto. |
+| 14 | Cabeceras de seguridad | `_headers`: CSP, `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, `COOP`. |
+| 15 | Cookies seguras | La app no usa cookies. La sesión vive en `sessionStorage` y se borra al cerrar la pestaña. |
+| 16 | Protección CSRF | No aplica: no hay cookies de sesión. Cada petición lleva el token de Firebase en la cabecera. |
+| 17 | Enlaces que caducan | Los códigos de ficha vencen a los 30 días y se renuevan con **🔄 Renovar**, que invalida el anterior. El servidor rechaza los vencidos. El correo de restablecimiento de Firebase también caduca. |
+| 18 | Límite de archivos | Logo: solo PNG/JPG/WEBP, hasta 5 MB al elegirlo, máximo 8000 px, se comprime a 256 px y el servidor exige ≤ 200 KB. Importación masiva: máximo 200 líneas. |
+| 19 | Precios en el servidor | Equivale a las **notas**. El servidor impide notas fuera de 1.0–5.0, notas en órdenes vencidas, ampliar plazos y órdenes que nacen calificadas. *Límite:* la nota la calcula el navegador (ver abajo). |
+| 20 | Sin modo depuración | No hay `console.log` de datos ni `debugger`. El modo emulador solo se activa en `localhost` con `?emulator=1`. |
+| 21 | Dependencias al día | Three.js r187 y Firebase 13.4.0. `npm audit --omit=dev` da **0 vulnerabilidades**. Las 20 restantes son de herramientas de desarrollo (firebase-tools) y no se publican. |
+| 22 | Fuera paquetes inútiles | El paquete de Three.js incluye solo los módulos usados (se quitó el bloom). No se carga nada desde un CDN. |
+| 23 | Archivos expuestos | La carpeta `sitio/` publica solo la página: sin `tests/`, `scripts/`, `firestore.rules`, `package.json` ni `.git`. |
+| 24 | Secretos en Git | El historial no tiene secretos de servidor. El antiguo código de registro `CEDI-INST-2026` aparece en commits viejos, pero **ya no se usa**: el registro de instructores lo aprueba el Creador. |
+| 25 | Revocar claves | Las contraseñas comprometidas quedan marcadas y se cambian obligatoriamente. Si sospechas un abuso de la `apiKey`, se puede rotar en Google Cloud (pasos abajo). |
+
+### Pasos que debes hacer tú en la consola (5 minutos)
+1. **Publica las reglas nuevas** (`npm run deploy:reglas`). Sin ellas no funcionan el registro de actividad, los códigos que vencen ni el avance en las guías.
+2. **Restringe la clave web:** Google Cloud Console → APIs y servicios → Credenciales → la clave *Browser key* del proyecto `cedi-tiol`:
+   - Restricción de aplicaciones: *Sitios web (HTTP referrers)* con `https://steady-centaur-f63620.netlify.app/*` y `http://localhost/*`.
+   - Restricción de API: *Identity Toolkit API*, *Token Service API* y *Cloud Firestore API*.
+3. **Activa App Check** (Firebase Console → App Check) con reCAPTCHA Enterprise. Primero en modo monitoreo; actívalo para Firestore y Authentication cuando veas tráfico verificado.
+4. Si alguna vez se filtró una contraseña de administrador, cámbiala y revisa **🛡️ Actividad de seguridad**.
+
 ## Pasos para publicar (en este orden)
 
 > Haz una copia de seguridad antes: Firebase Console → Firestore → Importar/Exportar, o usa `gcloud firestore export`.
@@ -67,5 +105,5 @@
 
 ```bash
 npm install
-npm run test:reglas   # 39 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:reglas   # 75 pruebas de las reglas en el emulador de Firestore (requiere Java)
 ```

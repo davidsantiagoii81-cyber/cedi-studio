@@ -21,9 +21,43 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Versión 5.3: guías de aprendizaje, recorrido animado y seguridad reforzada (diciembre 2026)
+- **Módulos de las 11 guías del programa** (Técnico en Integración de Operaciones Logísticas, 137136), de la 00 a la 10. Contenido en `js/11-guias-contenido.js` y lógica en `js/11-guias.js`.
+  - **Instructor:** botón **📚 Guías** en cada ficha (Inicio y Mis Grupos). Marca las guías que ya trabajó en clase. En el mismo modal ve una tabla con la nota de cada aprendiz por guía.
+  - Al habilitar la **Guía 02** aparece el Cuarto de Equipos de Manutención en la bodega 3D de cada aprendiz de la ficha. Con la **Guía 03** aparece el Cuarto Frío. Esto se puede desactivar con la casilla del modal.
+  - **Aprendiz:** sección **📚 Mis Guías de Aprendizaje** con las 11 tarjetas. Las que no están habilitadas aparecen con candado. Cada módulo trae cuatro pestañas: Temas, Conceptos (tarjetas para voltear), Práctica y Evaluación.
+  - **Prácticas interactivas** que cambian en cada intento:
+    - Semáforo de costos con presupuesto (00).
+    - Clasificación: PQRS (01), equipo de manutención (02), lecturas del cuarto frío (03), recibir o rechazar (05), documentos del despacho (08) y destino de las devoluciones (09).
+    - Cubicaje: pallet americano o europalet (04) y carga de un furgón o contenedor (07).
+    - Cálculo de indicadores: picking (06) y KPI del CEDI (10).
+  - La guía 10 muestra además los indicadores reales del aprendiz, calculados con sus órdenes.
+  - Nota de la guía = promedio de la práctica y la evaluación. Se guarda el mejor intento en `lms_progress/{idAprendiz}`.
+  - Las reglas solo aceptan notas de guías que el instructor habilitó en la ficha.
+- **Recorrido del CEDI en secuencia de imágenes** (`js/12-secuencia.js`, `assets/secuencia-cedi/`).
+  - Son 97 cuadros WebP de 960×540 (3,5 MB) renderizados con el propio motor 3D. Recorren el muelle de entrada, control de calidad, almacenamiento, cuarto frío, picking, packing y despacho.
+  - Se dibujan cuadro a cuadro en un `<canvas>`. Avanzan al desplazar la página, con la barra, con **▶ Recorrer** o tocando una parada.
+  - Cada parada muestra las guías relacionadas y las abre si están habilitadas. Las imágenes se descargan solo cuando la sección aparece en pantalla.
+  - Cada módulo de guía usa el cuadro de su área como portada.
+- **Seguridad** (checklist de 25 puntos, detalle en `SEGURIDAD.md`):
+  - Cambio de contraseña obligatorio para claves comprometidas.
+  - Registro de actividad sospechosa (🛡️ Actividad de seguridad).
+  - Códigos de ficha que vencen a los 30 días y se pueden renovar.
+  - Límites de tamaño en logos, bodegas y órdenes, validados en el servidor.
+  - Cabeceras HTTP en `_headers` y CSP solo con `'self'`.
+- **Dependencias al día y sin CDN:** Three.js r187 y Firebase 13.4.0 quedan dentro de `vendor/`. Se quitó el *bloom*, que lavaba la imagen. Ver *Actualizar dependencias*.
+
+## Actualizar dependencias
+```bash
+npm install
+npm run vendor   # reconstruye vendor/three/three.min.js y copia Firebase a vendor/firebase
+npm audit --omit=dev
+```
+Luego prueba la app y las reglas (`npm run test:reglas`) antes de publicar.
+
 ## Versión 5.2: motor 3D realista, EPP, zonas especiales y órdenes (diciembre 2026)
-- **Motor 3D nuevo:** Three.js r170, incluido en `vendor/three`. Ya no depende de ningún CDN.
-  - Iluminación física, cielo con dispersión atmosférica, oclusión ambiental (GTAO), brillo (bloom) y suavizado SMAA.
+- **Motor 3D nuevo:** Three.js (hoy r187, ver 5.3), incluido en `vendor/three`. Ya no depende de ningún CDN.
+  - Iluminación física, cielo con dispersión atmosférica, oclusión ambiental (GTAO) y suavizado SMAA.
   - Piso de concreto pulido con laca, cajas con bordes redondeados y operario nuevo.
   - **Selector de calidad** en la barra 3D: Baja, Media, Alta y **4K Ultra**, que dibuja la pantalla completa a 3840 px. La elección se recuerda en cada equipo.
 - **Cámara con el mouse:**
@@ -49,7 +83,7 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
 
 ## Publicar en Netlify (gratis)
 1. En Firebase Console, abre **Authentication → Configuración → Dominios autorizados** y agrega `steady-centaur-f63620.netlify.app` (o tu dominio). Sin esto, el inicio de sesión falla.
-2. En Netlify, ve a *Deploys* y arrastra la carpeta **`sitio/`** que viene en la entrega. Solo contiene los archivos de la página.
+2. En Netlify, ve a *Deploys* y arrastra la carpeta **`sitio/`** que viene en la entrega. Solo contiene los archivos de la página, incluido `_headers` con las cabeceras de seguridad.
 3. Las reglas de Firestore se publican aparte, con `npm run deploy:reglas` o copiando `firestore.rules` en la consola.
 
 ## Versión 5.1: seguridad y correcciones (diciembre 2026)

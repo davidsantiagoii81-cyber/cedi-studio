@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <!-- Content-Security-Policy: solo se ejecuta JavaScript de este sitio y de los CDN listados (bloquea scripts inyectados por XSS) -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com http://127.0.0.1:9099 http://127.0.0.1:8080; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <!-- Content-Security-Policy: solo se ejecuta JavaScript de este mismo sitio (bloquea scripts inyectados por XSS) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com http://127.0.0.1:9099 http://127.0.0.1:8080; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>CEDI Studio 5.0 | Plataforma de Formación Logística</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -172,6 +172,7 @@
             <div class="flex flex-wrap gap-2">
               <button data-act="switchNav" data-a1="groups" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold shadow-sm">🏫 Mis Grupos</button>
               <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white text-xs font-bold shadow-sm">+ Despachar Orden</button>
+              <button data-act="openAuditModal" class="px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold shadow-sm">🛡️ Actividad de seguridad</button>
             </div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -343,6 +344,11 @@
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">DISEÑO 3D (40%)</div><div id="apr-card-layout-grade" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0.0 / 5.0</div><p id="apr-card-teacher-obs" class="text-[11px] text-slate-500 truncate mt-1">Sin observaciones.</p></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">ÓRDENES PENDIENTES</div><div id="apr-card-pending" class="text-3xl font-extrabold font-mono text-amber-600 mt-1">0</div></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">DEFINITIVA</div><div class="flex items-center gap-2 mt-1"><span id="apr-card-avg" class="text-3xl font-extrabold font-mono text-slate-900">0.0</span><span id="apr-card-status-pill" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#e7f7e1] text-[#144d14]">APROBADO</span></div></div>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b flex items-center justify-between"><h3 class="font-bold text-slate-800 text-sm">📚 Mis Guías de Aprendizaje</h3><span id="apr-guias-summary" class="text-[11px] font-mono text-violet-800 bg-violet-50 px-2.5 py-0.5 rounded-full font-semibold">--</span></div>
+        <div id="apr-guias-seq" class="hidden"></div>
+        <div id="apr-guias-grid" class="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
       </div>
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b flex items-center justify-between"><h3 class="font-bold text-slate-800 text-sm">📦 Bandeja de Órdenes Operativas</h3><span class="text-[11px] font-mono text-[#144d14] bg-[#e7f7e1] px-2.5 py-0.5 rounded-full font-semibold">Tiempo en vivo</span></div>
@@ -633,6 +639,39 @@
       </form>
     </div>
   </div>
+  <!-- Cambio de contraseña (voluntario u obligatorio si la clave está comprometida) -->
+  <div id="modal-change-pass" class="hidden fixed inset-0 z-[130] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <form id="form-change-pass" class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-3 text-xs" autocomplete="off">
+      <div class="flex justify-between items-start border-b pb-2">
+        <h3 class="font-extrabold text-[#1b5e20] text-sm">🔒 Cambiar contraseña</h3>
+        <button type="button" id="btn-change-pass-close" class="font-bold text-slate-500">✕</button>
+      </div>
+      <p id="change-pass-reason" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold"></p>
+      <label class="block space-y-1"><span class="font-bold text-slate-600">Contraseña actual</span>
+        <input type="password" id="cp-current" required autocomplete="current-password" class="w-full bg-slate-50 border rounded-xl px-3 py-2" /></label>
+      <label class="block space-y-1"><span class="font-bold text-slate-600">Nueva contraseña</span>
+        <input type="password" id="cp-new" required minlength="8" autocomplete="new-password" class="w-full bg-slate-50 border rounded-xl px-3 py-2" /></label>
+      <label class="block space-y-1"><span class="font-bold text-slate-600">Repite la nueva contraseña</span>
+        <input type="password" id="cp-new2" required minlength="8" autocomplete="new-password" class="w-full bg-slate-50 border rounded-xl px-3 py-2" /></label>
+      <ul id="cp-rules" class="space-y-0.5 text-[11px]"></ul>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" id="btn-change-pass-logout" class="hidden px-3 py-2 rounded-xl bg-slate-100 font-bold">Cerrar sesión</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">Guardar contraseña</button>
+      </div>
+    </form>
+  </div>
+  <!-- Registro de actividad de seguridad -->
+  <div id="modal-audit" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-3xl p-5 shadow-2xl space-y-3 max-h-[90vh] flex flex-col">
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🛡️ Actividad de seguridad</h3><button data-act="closeModals">✕</button></div>
+      <p class="text-xs text-slate-600">Eventos de los últimos 30 días: intentos fallidos repetidos antes de entrar, acciones rechazadas por el servidor, cambios de contraseña y accesos restablecidos. Las filas en rojo merecen revisión.</p>
+      <div id="audit-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]"></div>
+      <div class="overflow-y-auto border rounded-xl flex-1">
+        <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b sticky top-0"><tr><th class="p-2.5">Fecha</th><th class="p-2.5">Evento</th><th class="p-2.5">Usuario</th><th class="p-2.5">Detalle</th></tr></thead>
+        <tbody id="audit-body" class="divide-y"></tbody></table>
+      </div>
+    </div>
+  </div>
   <div id="modal-student-pass" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
       <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🔑 Restablecer Acceso del Aprendiz</h3><button data-act="closeModals">✕</button></div>
@@ -677,6 +716,38 @@
       </div>
     </form>
   </div>
+  <!-- Guías de aprendizaje: habilitar por ficha y ver avance -->
+  <div id="modal-guias-ficha" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <form id="form-guias-ficha" class="bg-white rounded-2xl w-full max-w-3xl p-5 shadow-2xl space-y-3 my-auto">
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📚 Guías de aprendizaje · Ficha <span id="guias-ficha-code" class="font-mono"></span></h3><button type="button" data-act="closeModals">✕</button></div>
+      <p class="text-xs text-slate-600">Marca las guías que ya trabajaste en clase. Cada aprendiz de la ficha verá el módulo con sus temas, conceptos, una práctica y una evaluación con nota.</p>
+      <div id="guias-ficha-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+      <label class="flex items-center gap-2 text-xs text-sky-900 bg-sky-50 border border-sky-200 rounded-xl p-2.5"><input type="checkbox" id="guias-sync-zonas" checked class="w-4 h-4 accent-sky-600"> Activar también en la bodega 3D las zonas de la guía 02 (Manutención) y 03 (Cuarto Frío)</label>
+      <h4 class="font-extrabold text-sm text-slate-800 pt-1">Avance de los aprendices</h4>
+      <div id="guias-ficha-progress" class="border rounded-xl overflow-x-auto max-h-72 overflow-y-auto"></div>
+      <p class="text-[11px] text-slate-500">Nota de la guía = promedio de la práctica y la evaluación (mejor intento). Pasa el cursor sobre una nota para ver el detalle.</p>
+      <div class="flex justify-end gap-2 pt-2 border-t">
+        <button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">Cancelar</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Guardar guías de la ficha</button>
+      </div>
+    </form>
+  </div>
+  <!-- Módulo de una guía (aprendiz) -->
+  <div id="modal-guia" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#f8faf8] rounded-2xl w-full max-w-3xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-[#1b5e20] to-[#2e7d32] text-white px-5 py-3 flex justify-between items-start gap-3 shrink-0">
+        <div><h3 id="guia-title" class="font-extrabold text-sm sm:text-base"></h3><p id="guia-fase" class="text-[11px] text-emerald-100"></p></div>
+        <button type="button" data-act="closeGuia" class="text-lg leading-none">✕</button>
+      </div>
+      <div id="guia-tabs" class="grid grid-cols-4 gap-1 bg-slate-100 p-1 m-3 mb-0 rounded-xl text-[11px] sm:text-xs font-bold shrink-0">
+        <button type="button" data-act="guiaTab" data-a1="temas" data-tab="temas">📖 Temas</button>
+        <button type="button" data-act="guiaTab" data-a1="conceptos" data-tab="conceptos">💡 Conceptos</button>
+        <button type="button" data-act="guiaTab" data-a1="practica" data-tab="practica">🛠️ Práctica</button>
+        <button type="button" data-act="guiaTab" data-a1="evaluacion" data-tab="evaluacion">📝 Evaluación</button>
+      </div>
+      <div id="guia-body" class="p-4 space-y-3 overflow-y-auto"></div>
+    </div>
+  </div>
   <div id="modal-company" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-auto">
       <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🏢 Mi Empresa y Catálogo de Productos</h3><button data-act="closeModals">✕</button></div>
@@ -690,7 +761,7 @@
           <div id="comp-logo-preview" class="w-20 h-20 rounded-xl bg-white border-2 border-[#39a900] flex items-center justify-center overflow-hidden text-3xl shrink-0">🏢</div>
           <div class="flex-1 space-y-2">
             <div class="font-bold text-[#144d14]">Logo Corporativo (comprimido 256×256 para letrero 3D)</div>
-            <label class="inline-block px-3 py-1.5 rounded-lg bg-[#39a900] text-white font-bold cursor-pointer">📷 Subir Imagen<input type="file" id="comp-logo-file" accept="image/*" class="hidden" /></label>
+            <label class="inline-block px-3 py-1.5 rounded-lg bg-[#39a900] text-white font-bold cursor-pointer">📷 Subir Imagen<input type="file" id="comp-logo-file" accept="image/png,image/jpeg,image/webp" class="hidden" /></label>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

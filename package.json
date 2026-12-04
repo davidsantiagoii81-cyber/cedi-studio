@@ -1,17 +1,20 @@
 {
   "name": "cedi-studio",
-  "version": "5.1.0",
+  "version": "5.3.0",
   "private": true,
-  "description": "CEDI Studio 5.0 — plataforma de formación logística con simulador 3D",
+  "description": "CEDI Studio — plataforma de formación logística con simulador 3D",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify",
     "test:reglas": "firebase emulators:exec --project cedi-rules-test --only firestore \"node --test tests/reglas.test.cjs\"",
-    "deploy:reglas": "firebase deploy --only firestore:rules --project cedi-tiol"
+    "deploy:reglas": "firebase deploy --only firestore:rules --project cedi-tiol",
+    "vendor": "node scripts/vendor.mjs"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^4.0.1",
-    "firebase": "11.6.1",
-    "firebase-tools": "^13.35.1",
-    "tailwindcss": "3.4.19"
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "esbuild": "^0.25.0",
+    "firebase": "13.4.0",
+    "firebase-tools": "^15.38.1",
+    "tailwindcss": "3.4.19",
+    "three": "0.187.0"
   }
 }

@@ -56,6 +56,8 @@ function renderApprenticePortal() {
   }).join('') || '<div class="text-center py-6 text-xs text-slate-400">No tienes órdenes asignadas.</div>';
 
   renderApprenticeAttendance(u, fc);
+  if (typeof renderApprenticeGuias === 'function') renderApprenticeGuias(u, fc);
+  if (typeof renderSecuenciaCEDI === 'function') renderSecuenciaCEDI();
   updateLiveSLATimers();
 }
 

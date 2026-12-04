@@ -12,15 +12,15 @@ const $on = (id, evt, fn) => {
 
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'cedi-studio-lms-3d';
-const COLLECTIONS = ['lms_users', 'lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders'];
-const MAP_KEY = { lms_users: 'users', lms_schools: 'schools', lms_fichas: 'fichas', lms_warehouses: 'warehouses', lms_orders: 'orders' };
+const COLLECTIONS = ['lms_users', 'lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders', 'lms_progress'];
+const MAP_KEY = { lms_users: 'users', lms_schools: 'schools', lms_fichas: 'fichas', lms_warehouses: 'warehouses', lms_orders: 'orders', lms_progress: 'progress' };
 // Limpieza de la versión anterior, que guardaba TODA la base (con contraseñas) en localStorage
 try { localStorage.removeItem('cedi_studio_v5_db'); localStorage.removeItem('cedi_session_uid'); } catch (e) {}
 
 let FB = {}, fbApp = null, db = null, auth = null, fbUser = null, cloudReady = false, uiTimer = null, fbConfig = null;
 let _resolveCloud = null;
 const cloudInitDone = new Promise(r => { _resolveCloud = r; });
-const DB = { users: [], schools: [], fichas: [], warehouses: [], orders: [] };
+const DB = { users: [], schools: [], fichas: [], warehouses: [], orders: [], progress: [] };
 const Session = { currentUser: null, account: null, instNav: 'dashboard', aprPage: 1, aprPageSize: 15, studioMode: 'architect', activeWarehouseOwnerId: null, activeOrderId: null, tempLogoDataUrl: '' };
 
 function isCreatorEmail(email) {
@@ -40,11 +40,38 @@ const docRef = (name, id, dbi = db) => FB.doc(dbi, 'artifacts', appId, 'public',
 // JSON.parse(JSON.stringify()) elimina valores undefined, que Firestore rechaza. Nunca se guardan contraseñas.
 const cleanDoc = data => { const o = JSON.parse(JSON.stringify(data)); delete o.pass; return o; };
 
+// ===================== REGISTRO DE ACTIVIDAD DE SEGURIDAD =====================
+// lms_audit es de solo agregar: nadie puede editar ni borrar eventos (solo el creador limpia).
+const AUDIT_TYPES = {
+  fallos_previos: { label: 'Intentos fallidos', icon: '🚨', alert: true },
+  permiso_denegado: { label: 'Acción rechazada', icon: '⛔', alert: true },
+  cambio_clave: { label: 'Cambio de contraseña', icon: '🔒', alert: false },
+  restablecer_acceso: { label: 'Acceso restablecido', icon: '🔑', alert: false }
+};
+const _auditLast = {};
+async function logSecurityEvent(type, detail, targetId) {
+  try {
+    const u = Session.currentUser;
+    if (!u || !cloudReady || !fbUser || !AUDIT_TYPES[type]) return;
+    if (_auditLast[type] && Date.now() - _auditLast[type] < 30000) return; // no inundar el registro
+    _auditLast[type] = Date.now();
+    const ev = {
+      type, userId: u.id, role: u.role,
+      instructorId: u.role === 'instructor' ? u.id : (u.instructorId || ''),
+      at: FB.serverTimestamp(), detail: String(detail || '').slice(0, 200),
+      ua: String(navigator.userAgent || '').slice(0, 160)
+    };
+    if (targetId) ev.targetId = String(targetId).slice(0, 80);
+    await FB.setDoc(docRef('lms_audit', `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`), ev);
+  } catch (e) { /* el registro nunca debe romper la app */ }
+}
+
 async function saveDocCloud(colName, id, data) {
   if (!cloudReady || !fbUser || !db) { showToast('Sin conexión con la nube: el cambio no se guardó.', 'error'); return false; }
   try { await FB.setDoc(docRef(colName, id), cleanDoc(data)); return true; }
   catch (e) {
     console.warn('Firestore write:', colName, id, e);
+    if (e.code === 'permission-denied') logSecurityEvent('permiso_denegado', `Escritura rechazada en ${colName}/${String(id).slice(0, 40)}`);
     showToast(e.code === 'permission-denied' ? 'El servidor rechazó el cambio: no tienes permiso para esta acción.' : 'No se pudo guardar en la nube.', 'error');
     return false;
   }
@@ -54,7 +81,8 @@ async function initCloudNonBlocking() {
   fbConfig = (typeof MANUAL_FIREBASE_CONFIG !== 'undefined' && MANUAL_FIREBASE_CONFIG.apiKey) ? MANUAL_FIREBASE_CONFIG : null;
   if (!fbConfig) { updateCloudBadges(false); showToast('Falta la configuración de Firebase (js/00-config.js).', 'error'); _resolveCloud(); return; }
   try {
-    const V = '11.6.1', G = 'https://www.gstatic.com/firebasejs/' + V + '/';
+    // Firebase JS SDK 13.4.0 incluido en vendor/firebase (sin depender de un CDN externo)
+    const G = new URL('vendor/firebase/', document.baseURI).href;
     const [A, Au, Fs] = await Promise.all([import(G + 'firebase-app.js'), import(G + 'firebase-auth.js'), import(G + 'firebase-firestore.js')]);
     FB = {
       initializeApp: A.initializeApp, deleteApp: A.deleteApp,
@@ -66,7 +94,7 @@ async function initCloudNonBlocking() {
       EmailAuthProvider: Au.EmailAuthProvider, connectAuthEmulator: Au.connectAuthEmulator,
       getFirestore: Fs.getFirestore, connectFirestoreEmulator: Fs.connectFirestoreEmulator, collection: Fs.collection, doc: Fs.doc,
       setDoc: Fs.setDoc, getDoc: Fs.getDoc, getDocs: Fs.getDocs, updateDoc: Fs.updateDoc, deleteDoc: Fs.deleteDoc, onSnapshot: Fs.onSnapshot,
-      query: Fs.query, where: Fs.where, writeBatch: Fs.writeBatch, deleteField: Fs.deleteField
+      query: Fs.query, where: Fs.where, writeBatch: Fs.writeBatch, deleteField: Fs.deleteField, serverTimestamp: Fs.serverTimestamp
     };
     fbApp = FB.initializeApp(fbConfig);
     auth = FB.getAuth(fbApp); db = FB.getFirestore(fbApp);
@@ -106,7 +134,7 @@ async function withProvisioningApp(fn) {
 // ---- Suscripciones según el rol (consultas que coinciden con firestore.rules) ----
 let _unsubs = [];
 const _parts = {};
-function stopListeners() { _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders'].forEach(k => { DB[k] = []; }); }
+function stopListeners() { _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress'].forEach(k => { DB[k] = []; }); }
 function setPart(key, part, items) {
   _parts[key] = _parts[key] || {};
   _parts[key][part] = items;
@@ -135,10 +163,11 @@ function startListenersForRole(user) {
   } else if (user.role === 'instructor') {
     listenDoc('lms_users', 'me', me);
     listenQuery('lms_users', 'mine', [FB.where('instructorId', '==', me)]);
-    ['lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders'].forEach(c => listenQuery(c, 'mine', [FB.where('instructorId', '==', me)]));
+    ['lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders', 'lms_progress'].forEach(c => listenQuery(c, 'mine', [FB.where('instructorId', '==', me)]));
   } else {
     listenDoc('lms_users', 'me', me);
     listenDoc('lms_warehouses', 'me', me);
+    listenDoc('lms_progress', 'me', me);
     if (user.schoolId) listenDoc('lms_schools', 'me', user.schoolId);
     if (user.fichaId) listenDoc('lms_fichas', 'me', user.fichaId);
     listenQuery('lms_orders', 'mine', [FB.where('studentId', '==', me)]);
