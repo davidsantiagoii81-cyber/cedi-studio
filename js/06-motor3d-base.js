@@ -83,16 +83,15 @@ function init3DEngine() {
   S3D.renderer.outputEncoding = THREE.sRGBEncoding;
   S3D.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   S3D.renderer.toneMappingExposure = 1.12;
+  S3D.scene = new THREE.Scene();
+  // Mapa de entorno PBR (antes se asignaba cuando la escena aún no existía y fallaba en silencio)
   if (typeof THREE.PMREMGenerator === 'function' && typeof THREE.RoomEnvironment === 'function') {
     try {
       const pmrem = new THREE.PMREMGenerator(S3D.renderer);
-      const envTex = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
-      S3D.scene.environment = envTex;
+      S3D.scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
       pmrem.dispose();
-    } catch (e) {}
+    } catch (e) { console.warn('RoomEnvironment:', e); }
   }
-
-  S3D.scene = new THREE.Scene();
   S3D.scene.background = new THREE.Color('#1e293b');
   S3D.scene.fog = new THREE.FogExp2('#1e293b', 0.0022);
   S3D.scene.add(buildSkyDome());
@@ -176,7 +175,7 @@ function buildCompanyFacadeSign(wh) {
 
 function buildWarehouseShell(w, d) {
   while (S3D.shellGroup.children.length) S3D.shellGroup.remove(S3D.shellGroup.children[0]);
-  S3D.doors = S3D.doors.filter(x => x.type === 'barrier');
+  S3D.doors = []; // se reconstruyen todas (antes la talanquera se duplicaba en cada redibujado)
   S3D.wallOpenings = [];
 
   // Patio exterior asfaltado con demarcación vial y áreas verdes
@@ -408,14 +407,14 @@ function updateCargoPanel() {
   $id('cargo-total-display').textContent = `${cargoTotal(it)} / ${cap} cajas`;
   const sel = $id('cargo-product-select'), prev = sel.value;
   sel.innerHTML = wh.catalog.length
-    ? wh.catalog.map(p => `<option value="${p.sku}">${p.sku} · ${p.name}</option>`).join('')
+    ? wh.catalog.map(p => `<option value="${esc(p.sku)}">${esc(p.sku)} · ${esc(p.name)}</option>`).join('')
     : '<option value="">(Tu catálogo está vacío: créalo en Mi Empresa)</option>';
   if (prev && wh.catalog.some(p => p.sku === prev)) sel.value = prev;
   $id('cargo-lines-list').innerHTML = lines.length ? lines.map((l, i) => {
     const p = wh.catalog.find(x => x.sku === l.sku);
     return `<div class="flex items-center gap-1.5 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
-      <span class="w-2.5 h-2.5 rounded shrink-0" style="background:${(p && p.color) || '#c28546'}"></span>
-      <span class="flex-1 truncate text-[11px] text-slate-200">${l.sku} · ${p ? p.name : 'producto eliminado'}</span>
+      <span class="w-2.5 h-2.5 rounded shrink-0" style="background:${esc((p && p.color) || '#c28546')}"></span>
+      <span class="flex-1 truncate text-[11px] text-slate-200">${esc(l.sku)} · ${p ? esc(p.name) : 'producto eliminado'}</span>
       <button data-cargo-act="dec" data-idx="${i}" class="w-5 h-5 rounded bg-slate-700 text-white text-xs font-bold">−</button>
       <span class="w-7 text-center font-mono text-xs text-amber-300">${l.qty}</span>
       <button data-cargo-act="inc" data-idx="${i}" class="w-5 h-5 rounded bg-slate-700 text-white text-xs font-bold">+</button>
@@ -482,6 +481,6 @@ function run3DValidator() {
   $id('val-grade-pill').textContent = `${grade} / 5.0`;
   $id('val-pallets').textContent = `${pallets} pal`;
   $id('val-zones').textContent = `${zones.length} / ${wh.catalog.length}`;
-  $id('val-alerts-list').innerHTML = alerts.map(a => `<div class="p-2 rounded-lg bg-slate-800 border border-slate-700">${a}</div>`).join('');
+  $id('val-alerts-list').innerHTML = alerts.map(a => `<div class="p-2 rounded-lg bg-slate-800 border border-slate-700">${esc(a)}</div>`).join('');
   return { grade, pallets, alerts };
 }

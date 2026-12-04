@@ -62,7 +62,7 @@ window.updateArchitectGuide = function () {
   steps.forEach(st => {
     const row = document.createElement('div');
     row.className = `flex items-center justify-between gap-2 p-1.5 rounded-lg border ${st.done ? 'bg-emerald-950/50 border-emerald-500/30 text-emerald-200' : 'bg-slate-900/80 border-slate-700 text-slate-200'}`;
-    row.innerHTML = `<span class="truncate">${st.done ? '✅' : '○'} ${st.label}</span>`;
+    row.innerHTML = `<span class="truncate">${st.done ? '✅' : '○'} ${esc(st.label)}</span>`;
     if (!st.done) {
       const btn = document.createElement('button');
       btn.className = 'px-2 py-0.5 rounded bg-[#39a900] hover:bg-[#44c700] text-white text-[10px] font-bold shrink-0';
@@ -88,7 +88,7 @@ window.updateArchitectActionBar = function () {
 
   if (S3D.activeTool) {
     iconEl.textContent = S3D.activeTool.icon || '📐';
-    textEl.innerHTML = `<strong>Colocando ${S3D.activeTool.name}:</strong> ${S3D.activeTool.hint || 'Clic en el piso.'} · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">R</kbd> Girar · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Shift+clic</kbd> Varios · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Esc</kbd> Soltar`;
+    textEl.innerHTML = `<strong>Colocando ${esc(S3D.activeTool.name)}:</strong> ${esc(S3D.activeTool.hint || 'Clic en el piso.')} · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">R</kbd> Girar · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Shift+clic</kbd> Varios · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Esc</kbd> Soltar`;
     return;
   }
 
@@ -97,8 +97,8 @@ window.updateArchitectActionBar = function () {
     const cat = ASSETS_3D.find(a => a.id === sel.typeId);
     iconEl.textContent = cat?.storage ? '📦' : '✏️';
     textEl.innerHTML = cat?.storage
-      ? `<strong>${sel.label}:</strong> Arrastra para mover · Usa el panel derecho <em>Mercancía</em> para agregar SKUs · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">R</kbd> Girar · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Ctrl+Z</kbd> Deshacer`
-      : `<strong>${sel.label}:</strong> Arrastra para mover · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">R</kbd> Girar · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Ctrl+D</kbd> Duplicar · <kbd class="px-1 bg-slate-800 rounded font-mono text-red-300">Supr</kbd> Borrar`;
+      ? `<strong>${esc(sel.label)}:</strong> Arrastra para mover · Usa el panel derecho <em>Mercancía</em> para agregar SKUs · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">R</kbd> Girar · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Ctrl+Z</kbd> Deshacer`
+      : `<strong>${esc(sel.label)}:</strong> Arrastra para mover · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">R</kbd> Girar · <kbd class="px-1 bg-slate-800 rounded font-mono text-amber-300">Ctrl+D</kbd> Duplicar · <kbd class="px-1 bg-slate-800 rounded font-mono text-red-300">Supr</kbd> Borrar`;
     return;
   }
 

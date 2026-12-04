@@ -37,13 +37,13 @@ function populateCascadingFilters() {
     const insts = DB.users.filter(u => u.role === 'instructor');
     const selI = $id('filter-apr-inst');
     const curI = selI.value || 'all';
-    selI.innerHTML = '<option value="all">Todos los Instructores</option>' + insts.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+    selI.innerHTML = '<option value="all">Todos los Instructores</option>' + insts.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
     selI.value = insts.some(i => i.id === curI) ? curI : 'all';
   }
   ['filter-apr-school', 'filter-grade-school'].forEach(id => {
     const el = $id(id);
     const cur = el.value || 'all';
-    el.innerHTML = '<option value="all">Todos los Colegios</option>' + schools.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+    el.innerHTML = '<option value="all">Todos los Colegios</option>' + schools.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
     el.value = schools.some(s => s.id === cur) ? cur : 'all';
   });
   ['filter-apr-ficha', 'filter-grade-ficha'].forEach(id => {
@@ -51,7 +51,7 @@ function populateCascadingFilters() {
     const scVal = id === 'filter-apr-ficha' ? $id('filter-apr-school').value : $id('filter-grade-school').value;
     const filteredF = scVal === 'all' ? fichas : fichas.filter(f => f.schoolId === scVal);
     const cur = el.value || 'all';
-    el.innerHTML = '<option value="all">Todas las Fichas</option>' + filteredF.map(f => `<option value="${f.id}">Ficha ${f.code} (${f.shift})</option>`).join('');
+    el.innerHTML = '<option value="all">Todas las Fichas</option>' + filteredF.map(f => `<option value="${esc(f.id)}">Ficha ${esc(f.code)} (${esc(f.shift)})</option>`).join('');
     el.value = filteredF.some(f => f.id === cur) ? cur : 'all';
   });
 }
@@ -81,8 +81,8 @@ function renderDashboard() {
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-[#e7f7e1] text-[#1b5e20] flex items-center justify-center font-bold">👥</div>
           <div>
-            <div class="font-extrabold text-sm text-slate-900">${f.code}</div>
-            <div class="text-xs text-slate-600">${sc ? sc.name : ''} · Jornada: ${f.shift} · Cód: <strong class="font-mono text-[#1b5e20]">${f.inviteCode}</strong></div>
+            <div class="font-extrabold text-sm text-slate-900">${esc(f.code)}</div>
+            <div class="text-xs text-slate-600">${sc ? esc(sc.name) : ''} · Jornada: ${esc(f.shift)} · Cód: <strong class="font-mono text-[#1b5e20]">${esc(f.inviteCode)}</strong></div>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -104,8 +104,8 @@ function renderGroups() {
       <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between border-b pb-3 gap-2">
           <div>
-            <h3 class="font-extrabold text-sm text-slate-900">🏫 ${sc.name}</h3>
-            <p class="text-xs text-slate-500">${sc.city} ${isSuperAdmin() && owner ? '· Instructor: ' + owner.name : ''}</p>
+            <h3 class="font-extrabold text-sm text-slate-900">🏫 ${esc(sc.name)}</h3>
+            <p class="text-xs text-slate-500">${esc(sc.city)} ${isSuperAdmin() && owner ? '· Instructor: ' + esc(owner.name) : ''}</p>
           </div>
           <span class="text-xs font-mono font-bold text-[#1b5e20]">${scFichas.length} Ficha(s)</span>
         </div>
@@ -114,10 +114,10 @@ function renderGroups() {
             const cnt = students.filter(s => s.fichaId === f.id).length;
             return `
               <div class="bg-[#f8faf8] border border-slate-200 rounded-xl p-3.5 space-y-2">
-                <div class="flex justify-between items-center"><span class="font-mono font-extrabold text-sm text-slate-900">Ficha ${f.code}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200">${f.shift}</span></div>
+                <div class="flex justify-between items-center"><span class="font-mono font-extrabold text-sm text-slate-900">Ficha ${esc(f.code)}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200">${esc(f.shift)}</span></div>
                 <div class="text-xs text-slate-600">Aprendices: <strong>${cnt}</strong></div>
                 <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-[#bce4b0]">
-                  <span class="font-mono font-extrabold text-xs text-[#1b5e20]">${f.inviteCode}</span>
+                  <span class="font-mono font-extrabold text-xs text-[#1b5e20]">${esc(f.inviteCode)}</span>
                   <button onclick="window.CEDI.copyCode('${f.inviteCode}')" class="text-[11px] font-bold text-[#39a900] hover:underline">Copiar Código</button>
                 </div>
               </div>`;
@@ -140,7 +140,7 @@ function renderApprentices() {
     if (fFicha !== 'all' && st.fichaId !== fFicha) return false;
     const stats = getStudentStats(st.id);
     const compName = (stats.wh.company?.name || '').toLowerCase();
-    if (q && !st.name.toLowerCase().includes(q) && !st.doc.includes(q) && !compName.includes(q)) return false;
+    if (q && !String(st.name || '').toLowerCase().includes(q) && !String(st.doc || '').includes(q) && !compName.includes(q)) return false;
     if (fStatus === 'ok' && !stats.passed) return false;
     if (fStatus === 'pending' && stats.pendingCount === 0) return false;
     if (fStatus === 'overdue' && stats.overdueCount === 0 && stats.passed) return false;
@@ -163,9 +163,9 @@ function renderApprentices() {
     const stats = getStudentStats(st.id);
     return `
       <tr class="hover:bg-slate-50">
-        <td class="p-3"><div class="font-bold text-slate-900">${st.name}</div><div class="font-mono text-[10px] text-slate-500">CC: ${st.doc}</div></td>
-        <td class="p-3"><div class="text-slate-700 truncate max-w-[160px]">${sc ? sc.name : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20] font-bold">Ficha ${fc ? fc.code : '--'}</div></td>
-        <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${stats.wh.company.name}</div><div class="text-[10px] font-mono text-[#39a900]">${stats.wh.catalog.length} SKUs</div></td>
+        <td class="p-3"><div class="font-bold text-slate-900">${esc(st.name)}</div><div class="font-mono text-[10px] text-slate-500">CC: ${esc(st.doc)}</div></td>
+        <td class="p-3"><div class="text-slate-700 truncate max-w-[160px]">${sc ? esc(sc.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20] font-bold">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
+        <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${esc(stats.wh.company.name)}</div><div class="text-[10px] font-mono text-[#39a900]">${stats.wh.catalog.length} SKUs</div></td>
         <td class="p-3 font-mono font-bold text-slate-800">${stats.layoutGrade.toFixed(1)}</td>
         <td class="p-3 font-mono"><span class="text-emerald-700 font-bold">${stats.completedCount}</span>/<span class="text-amber-600 font-bold">${stats.pendingCount}</span>/<span class="text-red-600 font-bold">${stats.overdueCount}</span></td>
         <td class="p-3 font-mono font-extrabold ${stats.passed ? 'text-[#1b5e20]' : 'text-red-600'}">${stats.finalAvg.toFixed(1)}</td>
@@ -192,9 +192,9 @@ const ORDER_STATUS_ES = {
 
 function getOrderItemsSummary(o) {
   if (Array.isArray(o.items) && o.items.length) {
-    return o.items.map(it => `${it.skuName || it.skuCode} (${it.qty})`).join(' · ');
+    return o.items.map(it => `${esc(it.skuName || it.skuCode)} (${esc(it.qty)})`).join(' · ');
   }
-  return `${o.skuCode || 'SKU'} · ${o.skuName || 'Mercancía'} (${o.skuQty || 1})`;
+  return `${esc(o.skuCode || 'SKU')} · ${esc(o.skuName || 'Mercancía')} (${esc(o.skuQty || 1)})`;
 }
 
 function renderOrders() {
@@ -209,8 +209,8 @@ function renderOrders() {
     const statusLbl = ORDER_STATUS_ES[o.status] || o.status;
     return `
       <tr class="hover:bg-slate-50">
-        <td class="p-3"><div class="font-mono font-bold text-slate-900">${o.code}</div><div class="text-[10px] text-slate-500 font-semibold">${typeLbl}</div></td>
-        <td class="p-3"><div class="font-bold text-slate-800">${st ? st.name : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20]">Ficha ${fc ? fc.code : '--'}</div></td>
+        <td class="p-3"><div class="font-mono font-bold text-slate-900">${esc(o.code)}</div><div class="text-[10px] text-slate-500 font-semibold">${typeLbl}</div></td>
+        <td class="p-3"><div class="font-bold text-slate-800">${st ? esc(st.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20]">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
         <td class="p-3"><div class="font-mono font-semibold">${getOrderItemsSummary(o)}</div>${o.hasDamage ? '<span class="text-[10px] text-red-600 font-bold">⚠️ Con Avería QC</span>' : ''}</td>
         <td class="p-3 font-mono">${o.status === 'pendiente' ? `${minL} min` : 'Cerrada'}</td>
         <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span> ${typeof o.grade === 'number' ? `<strong class="font-mono ml-1">${o.grade.toFixed(1)}</strong>` : ''}</td>
@@ -227,9 +227,9 @@ function renderGrades() {
     const s = getStudentStats(st.id);
     return `
       <tr class="hover:bg-slate-50">
-        <td class="p-3 font-mono text-slate-500">${st.doc}</td>
-        <td class="p-3 font-bold text-slate-900">${st.name}</td>
-        <td class="p-3 text-slate-600">${sc ? sc.name : ''} • F${fc ? fc.code : ''}</td>
+        <td class="p-3 font-mono text-slate-500">${esc(st.doc)}</td>
+        <td class="p-3 font-bold text-slate-900">${esc(st.name)}</td>
+        <td class="p-3 text-slate-600">${sc ? esc(sc.name) : ''} • F${fc ? esc(fc.code) : ''}</td>
         <td class="p-3 text-center font-mono">${s.layoutGrade.toFixed(1)}</td>
         <td class="p-3 text-center font-mono">${s.ordersAvg.toFixed(1)}</td>
         <td class="p-3 text-center font-mono text-red-600 font-bold">${s.overdueCount}</td>
@@ -247,28 +247,30 @@ function renderMaster() {
     const aprC = DB.users.filter(u => u.role === 'apprentice' && u.instructorId === i.id).length;
     return `
       <tr>
-        <td class="p-3 font-bold text-slate-900">${i.name}</td>
-        <td class="p-3 font-mono text-slate-600">${i.email}</td>
+        <td class="p-3 font-bold text-slate-900">${esc(i.name)}</td>
+        <td class="p-3 font-mono text-slate-600">${esc(i.email)}</td>
         <td class="p-3">${i.isSuperAdmin ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">👑 Creador</span>' : 'Instructor'}</td>
         <td class="p-3 text-center font-mono font-bold">${colC} / ${ficC} / ${aprC}</td>
         <td class="p-3 text-right"><button onclick="window.CEDI.openMasterInstModal('${i.id}')" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold">✏️ Editar / Clave</button></td>
       </tr>`;
   }).join('');
-  $id('master-reassign-school').innerHTML = DB.schools.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-  $id('master-reassign-school-inst').innerHTML = insts.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
-  $id('master-reassign-ficha').innerHTML = DB.fichas.map(f => `<option value="${f.id}">Ficha ${f.code}</option>`).join('');
-  $id('master-reassign-ficha-inst').innerHTML = insts.map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+  $id('master-reassign-school').innerHTML = DB.schools.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  $id('master-reassign-school-inst').innerHTML = insts.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
+  $id('master-reassign-ficha').innerHTML = DB.fichas.map(f => `<option value="${esc(f.id)}">Ficha ${esc(f.code)}</option>`).join('');
+  $id('master-reassign-ficha-inst').innerHTML = insts.map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
 }
 
 function downloadCSV(csv, filename) {
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  // BOM UTF-8 para que Excel muestre bien tildes y eñes
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 $on('btn-export-grades-csv', 'click', () => {
   let csv = 'Documento,Aprendiz,Colegio,Ficha,Diseno,Ordenes,Vencidas,Definitiva,Estado\n';
   getVisibleStudents().forEach(st => {
     const sc = DB.schools.find(s => s.id === st.schoolId), fc = DB.fichas.find(f => f.id === st.fichaId), s = getStudentStats(st.id);
-    csv += `"${st.doc}","${st.name}","${sc ? sc.name : ''}","${fc ? fc.code : ''}",${s.layoutGrade},${s.ordersAvg},${s.overdueCount},${s.finalAvg},"${s.passed ? 'APROBADO' : 'REPROBADO'}"\n`;
+    csv += `${csvCell(st.doc)},${csvCell(st.name)},${csvCell(sc ? sc.name : '')},${csvCell(fc ? fc.code : '')},${s.layoutGrade},${s.ordersAvg},${s.overdueCount},${s.finalAvg},"${s.passed ? 'APROBADO' : 'REPROBADO'}"\n`;
   });
   downloadCSV(csv, `Planilla_CEDI_Studio_${todayISO()}.csv`);
 });

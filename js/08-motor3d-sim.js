@@ -61,9 +61,9 @@ function createSimEntities() {
 
 function updateInspectionCompanyBox(wh) {
   $id('insp-company-box').innerHTML = `
-    <div class="font-bold text-emerald-300">🏢 ${wh.company.name}</div>
-    <div class="text-slate-400">Sector: ${wh.company.sector} · ${wh.catalog.length} SKUs propios</div>
-    <div class="text-[10px] text-slate-300 italic mt-1">"${wh.company.mission}"</div>`;
+    <div class="font-bold text-emerald-300">🏢 ${esc(wh.company.name)}</div>
+    <div class="text-slate-400">Sector: ${esc(wh.company.sector)} · ${wh.catalog.length} SKUs propios</div>
+    <div class="text-[10px] text-slate-300 italic mt-1">"${esc(wh.company.mission)}"</div>`;
 }
 
 function open3DStudio(mode, ownerId, orderId) {
@@ -113,8 +113,13 @@ function open3DStudio(mode, ownerId, orderId) {
     createSimEntities();
     { const sp = findFreeSpawn(0, 12); S3D.playerPos.set(sp.x, 0, sp.z); }
     S3D.playerTarget = null; S3D.inForklift = false;
-    set3DCamMode('third');
+    // Cámara detrás del operario mirando hacia el sur (dentro de la bodega, no detrás del letrero de la fachada)
+    S3D.camYaw = Math.PI; S3D.camPitch = 0.62; S3D.camDist = 12.2;
+    S3D.camera.position.set(S3D.playerPos.x, 9, S3D.playerPos.z - 10);
+    if (isInsp) { S3D.camera.position.set(0, 44, 24); set3DCamMode('aerial'); } // el docente inspecciona con vista general
+    else set3DCamMode('third');
   } else {
+    if ($id('btn-3d-context-action')) $id('btn-3d-context-action').classList.add('hidden');
     while (S3D.simGroup.children.length) S3D.simGroup.remove(S3D.simGroup.children[0]);
     S3D.controls.enabled = true;
     S3D.camera.position.set(0, 34, 38); S3D.controls.target.set(0, 0, 0);
@@ -160,7 +165,7 @@ function setupWMSSimulation(orderId) {
 
   S3D.wmsSteps = ord.type === 'inbound'
     ? [
-      { title: '1. Recepción ASN', desc: `Recibe ${ord.partner} (${ord.vehicle}) en [${pIn.label}].`, how: 'Camina con WASD o clic en el piso hasta el círculo verde y pulsa E.', tip: 'El ASN valida que proveedor, SKU y cantidad coincidan al ingresar.', target: pIn, carriesAfter: true },
+      { title: '1. Recepción ASN', desc: `Recibe la carga de ${ord.partner || 'proveedor'}${ord.vehicle ? ` (${ord.vehicle})` : ''} en [${pIn.label}].`, how: 'Camina con WASD o clic en el piso hasta el círculo verde y pulsa E.', tip: 'El ASN valida que proveedor, SKU y cantidad coincidan al ingresar.', target: pIn, carriesAfter: true },
       { title: '2. Control Calidad', desc: `Inspecciona la carga en [${pQC.label}]. ${qcNote}`, how: ord.hasDamage ? 'Pulsa el botón rojo "Reportar Avería QC" y luego pulsa E.' : 'Acércate a la mesa QC y pulsa E para aprobar.', tip: 'Detectar averías en recepción evita ingresar inventario defectuoso.', target: pQC, isQC: true, carriesAfter: true },
       { title: '3. Put-away en Rack', desc: `Ubica el pallet en [${pRack.label}].`, how: 'Rodea las estanterías por los pasillos hasta el rack iluminado y pulsa E.', tip: 'El Put-away registra la posición exacta en el WMS para futuros pedidos.', target: pRack, carriesAfter: false }
     ]
@@ -195,16 +200,16 @@ function updateWMSUI() {
   if ($id('wms-progress-dots')) {
     $id('wms-progress-dots').innerHTML = S3D.wmsSteps.map((s, idx) => {
       const done = idx < S3D.wmsStepIdx, cur = idx === S3D.wmsStepIdx;
-      return `<div class="flex-1 h-2 rounded-full ${done ? 'bg-[#39a900]' : cur ? 'bg-amber-400 animate-pulse' : 'bg-slate-700'}" title="${s.title}"></div>`;
+      return `<div class="flex-1 h-2 rounded-full ${done ? 'bg-[#39a900]' : cur ? 'bg-amber-400 animate-pulse' : 'bg-slate-700'}" title="${esc(s.title)}"></div>`;
     }).join('');
   }
   const itemsHtml = (Array.isArray(ord.items) && ord.items.length > 1)
-    ? `<div class="pt-1 border-t border-slate-800 space-y-0.5">${ord.items.map(it => `<div class="flex justify-between text-[10px]"><span class="text-emerald-300 truncate max-w-[165px]">• ${it.skuName}</span><span class="text-white font-bold">${it.qty} un</span></div>`).join('')}</div>`
+    ? `<div class="pt-1 border-t border-slate-800 space-y-0.5">${ord.items.map(it => `<div class="flex justify-between text-[10px]"><span class="text-emerald-300 truncate max-w-[165px]">• ${esc(it.skuName)}</span><span class="text-white font-bold">${esc(it.qty)} un</span></div>`).join('')}</div>`
     : '';
   $id('wms-sku-box').innerHTML = `
-    <div class="flex justify-between"><span class="text-slate-400">SKU:</span><span class="text-white">${ord.skuCode} (${ord.skuQty} un)</span></div>
-    <div class="flex justify-between"><span class="text-slate-400">PRODUCTO:</span><span class="text-emerald-300 truncate max-w-[160px]">${ord.skuName}</span></div>
-    <div class="flex justify-between"><span class="text-slate-400">DESTINO:</span><span class="text-amber-300 font-bold">${step.target.label}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">SKU:</span><span class="text-white">${esc(ord.skuCode)} (${esc(ord.skuQty)} un)</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">PRODUCTO:</span><span class="text-emerald-300 truncate max-w-[160px]">${esc(ord.skuName)}</span></div>
+    <div class="flex justify-between"><span class="text-slate-400">DESTINO:</span><span class="text-amber-300 font-bold">${esc(step.target.label)}</span></div>
     ${itemsHtml}`;
 
   if (S3D.beaconRing) { S3D.beaconRing.visible = true; S3D.beaconRing.position.set(step.target.x, step.target.y + 0.08, step.target.z); }
@@ -266,8 +271,10 @@ function getAvailableZones3D(wh) {
 function refreshInspectionValidatorUI(wh) {
   const val = run3DValidator();
   if ($id('insp-auto-score')) $id('insp-auto-score').textContent = `${val.grade} / 5.0`;
-  if ($id('insp-grade-input') && !wh.layoutGrade) $id('insp-grade-input').value = val.grade;
-  if ($id('insp-validator-summary')) $id('insp-validator-summary').innerHTML = val.alerts.map(a => `<div>${a}</div>`).join('');
+  // Siempre cargar la nota y observación del aprendiz inspeccionado (antes quedaban las del anterior)
+  if ($id('insp-grade-input')) $id('insp-grade-input').value = wh.layoutGrade || val.grade;
+  if ($id('insp-obs-input')) $id('insp-obs-input').value = wh.teacherObs || '';
+  if ($id('insp-validator-summary')) $id('insp-validator-summary').innerHTML = val.alerts.map(a => `<div>${esc(a)}</div>`).join('');
 }
 
 async function applyInstructorZoneToggle(role, enabled) {
@@ -375,17 +382,18 @@ function bindMouseCameraControls() {
   let dragging = false, movedPx = 0, lastX = 0, lastY = 0;
 
   canvas.addEventListener('pointerdown', e => {
-    if (Session.studioMode === 'architect' || S3D.camMode === 'aerial') return;
+    if (Session.studioMode === 'architect') return;
     if (e.button === 0 || e.button === 2) {
       dragging = true; movedPx = 0; lastX = e.clientX; lastY = e.clientY;
     }
   });
 
   window.addEventListener('pointermove', e => {
-    if (!dragging || Session.studioMode === 'architect' || S3D.camMode === 'aerial') return;
+    if (!dragging || Session.studioMode === 'architect') return;
     const dx = e.clientX - lastX, dy = e.clientY - lastY;
     lastX = e.clientX; lastY = e.clientY;
     movedPx += Math.hypot(dx, dy);
+    if (S3D.camMode === 'aerial') return; // en vista aérea gira OrbitControls; aquí solo se mide el arrastre
     const sens = 0.0065;
     if (S3D.camMode === 'third') {
       S3D.camYaw -= dx * sens;
@@ -401,7 +409,8 @@ function bindMouseCameraControls() {
     if (!dragging) return;
     const wasClick = movedPx < 5 && e.button === 0;
     dragging = false;
-    if (wasClick && Session.studioMode !== 'architect' && S3D.camMode !== 'aerial') {
+    // Solo un clic corto (sin arrastrar) mueve al operario; arrastrar solo gira la cámara
+    if (wasClick && Session.studioMode !== 'architect') {
       // Clic corto sobre el piso mueve al operario hacia ese punto
       const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(S3D.playerPos.y || 0));
       const r = canvas.getBoundingClientRect();
@@ -719,7 +728,7 @@ window.CEDI = {
     if (!f.attendance[d]) f.attendance[d] = {};
     f.attendance[d][studentId] = { status, obs: f.attendance[d][studentId]?.obs || '' };
     await saveDocCloud('lms_fichas', f.id, f);
-    renderAttendance();
+    if (Session.currentUser?.role === 'apprentice') renderApprenticePortal();
   },
   setAttendanceObs: async (fichaId, studentId, obs) => {
     const f = DB.fichas.find(x => x.id === fichaId); if (!f) return;
@@ -739,7 +748,12 @@ window.CEDI = {
     const wh = ensureWarehouse(ownerId);
     const delSku = wh.catalog[idx] && wh.catalog[idx].sku;
     wh.catalog.splice(idx, 1);
-    if (delSku) (wh.items || []).forEach(it => { if (it.cargo && Array.isArray(it.cargo.lines)) it.cargo.lines = it.cargo.lines.filter(l => l.sku !== delSku); else if (it.cargo && it.cargo.sku === delSku) it.cargo = { lines: [] }; });
+    const purge = it => { if (it.cargo && Array.isArray(it.cargo.lines)) it.cargo.lines = it.cargo.lines.filter(l => l.sku !== delSku); else if (it.cargo && it.cargo.sku === delSku) it.cargo = { lines: [] }; };
+    if (delSku) {
+      (wh.items || []).forEach(purge);
+      // También en la copia abierta en el editor 3D, para que "Guardar" no reviva el SKU borrado
+      if (Session.activeWarehouseOwnerId === ownerId) S3D.items.forEach(purge);
+    }
     await saveDocCloud('lms_warehouses', wh.id, wh);
     renderCatalogModalTable(wh);
     if (!$id('view-3d').classList.contains('hidden')) {

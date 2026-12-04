@@ -95,7 +95,7 @@ function bind3DCanvasEvents(canvas) {
   canvas.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
     const pt = pick(e); if (!pt) return;
-    if (!isArch()) { S3D.playerTarget = new THREE.Vector3(pt.x, 0, pt.z); return; }
+    if (!isArch()) return; // en simulación el clic-para-caminar lo maneja bindMouseCameraControls (distingue clic de arrastre)
     if (S3D.activeTool) {
       updateGhost(pt);
       if (S3D.ghostBusy) return showToast('Ese espacio está ocupado.', 'warn');

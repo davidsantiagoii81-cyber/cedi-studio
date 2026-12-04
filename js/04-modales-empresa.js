@@ -7,7 +7,7 @@ function closeModals() {
 $on('btn-open-new-school', 'click', () => {
   if (isSuperAdmin()) {
     $id('inp-school-inst-wrap').classList.remove('hidden');
-    $id('inp-school-inst').innerHTML = DB.users.filter(u => u.role === 'instructor').map(i => `<option value="${i.id}">${i.name}</option>`).join('');
+    $id('inp-school-inst').innerHTML = DB.users.filter(u => u.role === 'instructor').map(i => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('');
   } else $id('inp-school-inst-wrap').classList.add('hidden');
   $id('modal-school').classList.remove('hidden');
 });
@@ -23,7 +23,7 @@ $on('form-new-school', 'submit', async e => {
 $on('btn-open-new-ficha', 'click', () => {
   const schools = getVisibleSchools();
   if (!schools.length) return showToast('Crea primero un colegio.', 'warn');
-  $id('inp-ficha-school').innerHTML = schools.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  $id('inp-ficha-school').innerHTML = schools.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
   $id('modal-ficha').classList.remove('hidden');
 });
 $on('form-new-ficha', 'submit', async e => {
@@ -39,7 +39,7 @@ $on('form-new-ficha', 'submit', async e => {
 $on('btn-open-invite-modal', () => {
   const fichas = getVisibleFichas();
   if (!fichas.length) return showToast('Crea una ficha primero.', 'warn');
-  $id('inv-ficha-select').innerHTML = fichas.map(f => `<option value="${f.id}">Ficha ${f.code} (${f.shift})</option>`).join('');
+  $id('inv-ficha-select').innerHTML = fichas.map(f => `<option value="${esc(f.id)}">Ficha ${esc(f.code)} (${esc(f.shift)})</option>`).join('');
   $id('inv-code-display').value = fichas[0].inviteCode;
   $id('modal-invite').classList.remove('hidden');
 });
@@ -147,9 +147,9 @@ function populateOrderTargets() {
   const scope = $id('ord-scope').value;
   const wrap = $id('ord-target-wrapper'), sel = $id('ord-target-id');
   wrap.classList.toggle('hidden', scope === 'all');
-  if (scope === 'ficha') sel.innerHTML = getVisibleFichas().map(f => `<option value="${f.id}">Ficha ${f.code}</option>`).join('');
-  else if (scope === 'school') sel.innerHTML = getVisibleSchools().map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-  else if (scope === 'student') sel.innerHTML = getVisibleStudents().map(s => `<option value="${s.id}">${s.name} (${s.doc})</option>`).join('');
+  if (scope === 'ficha') sel.innerHTML = getVisibleFichas().map(f => `<option value="${esc(f.id)}">Ficha ${esc(f.code)}</option>`).join('');
+  else if (scope === 'school') sel.innerHTML = getVisibleSchools().map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  else if (scope === 'student') sel.innerHTML = getVisibleStudents().map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.doc)})</option>`).join('');
 }
 $on('ord-scope', 'change', populateOrderTargets);
 
@@ -163,8 +163,8 @@ function renderOrderLinesBuilder() {
   }
   box.innerHTML = orderDraftLines.map((ln, idx) => `
     <div class="grid grid-cols-[105px_1fr_76px_32px] gap-1.5 items-center bg-white border border-slate-200 rounded-lg p-1.5">
-      <input type="text" data-ord-line-idx="${idx}" data-ord-field="skuCode" value="${(ln.skuCode || '').replace(/"/g, '&quot;')}" placeholder="Código SKU" class="bg-slate-50 border rounded px-2 py-1 font-mono text-xs" />
-      <input type="text" data-ord-line-idx="${idx}" data-ord-field="skuName" value="${(ln.skuName || '').replace(/"/g, '&quot;')}" placeholder="Nombre del producto (ej. Zapatos, Suelas)" class="bg-slate-50 border rounded px-2 py-1 text-xs" />
+      <input type="text" data-ord-line-idx="${idx}" data-ord-field="skuCode" value="${esc(ln.skuCode)}" placeholder="Código SKU" class="bg-slate-50 border rounded px-2 py-1 font-mono text-xs" />
+      <input type="text" data-ord-line-idx="${idx}" data-ord-field="skuName" value="${esc(ln.skuName)}" placeholder="Nombre del producto (ej. Zapatos, Suelas)" class="bg-slate-50 border rounded px-2 py-1 text-xs" />
       <input type="number" min="1" data-ord-line-idx="${idx}" data-ord-field="qty" value="${Number(ln.qty) || 1}" class="bg-slate-50 border rounded px-2 py-1 font-mono text-xs text-center" />
       <button type="button" data-ord-remove-idx="${idx}" class="h-7 rounded bg-red-50 hover:bg-red-100 text-red-600 font-bold text-xs" title="Quitar producto">✕</button>
     </div>`).join('');
@@ -256,7 +256,7 @@ function openCompanyModal(ownerId, openCatalogTab = false) {
   const wh = ensureWarehouse(ownerId);
   $id('comp-owner-id').value = ownerId;
   Session.tempLogoDataUrl = wh.company.logoDataUrl || '';
-  $id('comp-logo-preview').innerHTML = Session.tempLogoDataUrl ? `<img src="${Session.tempLogoDataUrl}" class="w-full h-full object-contain"/>` : '🏢';
+  $id('comp-logo-preview').innerHTML = Session.tempLogoDataUrl ? `<img src="${esc(Session.tempLogoDataUrl)}" class="w-full h-full object-contain"/>` : '🏢';
   $id('comp-name').value = wh.company.name || '';
   $id('comp-sector').value = wh.company.sector || '';
   $id('comp-mission').value = wh.company.mission || '';
@@ -311,9 +311,9 @@ $on('form-company', 'submit', async e => {
 function renderCatalogModalTable(wh) {
   $id('catalog-table-body').innerHTML = wh.catalog.map((it, idx) => `
     <tr>
-      <td class="p-2 font-mono font-bold">${it.sku}</td>
-      <td class="p-2">${it.name}</td>
-      <td class="p-2"><span class="inline-block w-4 h-4 rounded border" style="background:${it.color}"></span></td>
+      <td class="p-2 font-mono font-bold">${esc(it.sku)}</td>
+      <td class="p-2">${esc(it.name)}</td>
+      <td class="p-2"><span class="inline-block w-4 h-4 rounded border" style="background:${esc(it.color)}"></span></td>
       <td class="p-2 text-right"><button onclick="window.CEDI.removeCatalogItem('${wh.ownerId}',${idx})" class="text-red-600 font-bold">✕</button></td>
     </tr>`).join('') || '<tr><td colspan="4" class="p-3 text-center text-slate-400">Sin productos.</td></tr>';
 }
@@ -379,12 +379,12 @@ function exportWarehouseInventoryCSV(ownerId) {
   });
 
   let csv = 'Empresa,Aprendiz,SKU,Producto,Cajas_Almacenadas,Ubicaciones,Capacidad_Total_Cajas\n';
-  const emp = (wh.company?.name || 'Bodega CEDI').replace(/"/g, '""');
-  const apr = (owner?.name || 'Aprendiz').replace(/"/g, '""');
+  const emp = csvCell(wh.company?.name || 'Bodega CEDI');
+  const apr = csvCell(owner?.name || 'Aprendiz');
   Object.values(summary).forEach(r => {
-    csv += `"${emp}","${apr}","${r.sku}","${r.name.replace(/"/g, '""')}",${r.qty},"${r.locs.join(' | ').replace(/"/g, '""')}",${totalCapacityBoxes}\n`;
+    csv += `${emp},${apr},${csvCell(r.sku)},${csvCell(r.name)},${r.qty},${csvCell(r.locs.join(' | '))},${totalCapacityBoxes}\n`;
   });
-  csv += `"${emp}","${apr}","TOTAL","Inventario Consolidado",${totalStoredBoxes},"Ocupación: ${totalCapacityBoxes ? Math.round((totalStoredBoxes / totalCapacityBoxes) * 100) : 0}%",${totalCapacityBoxes}\n`;
+  csv += `${emp},${apr},"TOTAL","Inventario Consolidado",${totalStoredBoxes},"Ocupación: ${totalCapacityBoxes ? Math.round((totalStoredBoxes / totalCapacityBoxes) * 100) : 0}%",${totalCapacityBoxes}\n`;
 
   const slug = (wh.company?.name || 'Bodega').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24);
   downloadCSV(csv, `Inventario_${slug}_${todayISO()}.csv`);

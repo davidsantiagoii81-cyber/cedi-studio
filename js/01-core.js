@@ -1,6 +1,10 @@
 'use strict';
 // Helpers seguros anti-crash
 const $id = id => document.getElementById(id);
+// Escapa texto de usuario antes de insertarlo con innerHTML (evita XSS)
+const esc = v => String(v == null ? '' : v).replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
+// Celda CSV segura: comillas escapadas y sin fórmulas inyectadas (=, +, -, @)
+const csvCell = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
 const $on = (id, evt, fn) => {
   if (typeof evt === 'function') { fn = evt; evt = 'click'; } // $on('id', fn) = click
   const el = $id(id); if (el && typeof fn === 'function') el.addEventListener(evt, fn);
