@@ -108,3 +108,87 @@ input, select, textarea { accent-color: var(--cedi-green-bright); }
   #guide-arch-checklist { display: none; }
   #guide-arch-actionbar { font-size: 10px; padding: 6px 10px; max-width: calc(100% - 16px); }
 }
+
+/* ======================================================================
+   Celular (5.4.2): navegación abajo, tablas como tarjetas, terminal WMS
+   plegable, sin zoom automático de iOS y respeto de la muesca.
+   ====================================================================== */
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+@media (max-width: 640px) {
+  /* iOS hace zoom en campos con letra menor a 16 px */
+  input:not([type=checkbox]):not([type=radio]):not([type=color]), select, textarea { font-size: 16px !important; }
+
+  /* Instructor: menú en una barra inferior */
+  #view-instructor { flex-direction: column-reverse; }
+  #view-instructor aside { width: 100% !important; flex-direction: row; padding-bottom: env(safe-area-inset-bottom); box-shadow: 0 -4px 16px rgba(0,0,0,.18); }
+  #view-instructor aside > div:first-child { display: none; }
+  #view-instructor aside nav { display: flex; flex-direction: row; justify-content: space-around; gap: 2px; padding: 6px 4px !important; overflow: visible; }
+  #view-instructor aside nav > * + * { margin-top: 0 !important; }
+  #view-instructor aside nav #nav-creator-section:not(.hidden) { display: contents; }
+  #view-instructor aside nav #nav-creator-section > div { display: none; }
+  #view-instructor aside nav .inst-nav-btn { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 2px !important; border-radius: 12px; border-width: 0; }
+  #view-instructor aside nav .inst-nav-btn span { font-size: 19px; line-height: 1; }
+  #view-instructor aside nav .inst-nav-btn::after { content: attr(data-short); font-size: 10px; font-weight: 700; line-height: 1.1; }
+
+  /* Encabezados: nombre visible y botones compactos */
+  #view-instructor header, #view-apprentice header { gap: 8px; }
+  #topbar-cloud-pill { display: none !important; }
+  #btn-inst-change-pass, #btn-apr-change-pass { font-size: 0 !important; padding: 6px 9px; }
+  #btn-inst-change-pass::before, #btn-apr-change-pass::before { content: '🔒'; font-size: 14px; }
+  #btn-topbar-logout, #btn-apr-logout { font-size: 0 !important; padding: 6px 10px; }
+  #btn-topbar-logout::before, #btn-apr-logout::before { content: 'Salir'; font-size: 12px; }
+
+  /* Tablas de aprendices y órdenes: una tarjeta por fila */
+  #view-instructor table:has(#table-apprentices-body) thead, #view-instructor table:has(#table-orders-body) thead { display: none; }
+  #table-apprentices-body, #table-orders-body { display: block; }
+  #table-apprentices-body > tr, #table-orders-body > tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; padding: 12px 14px; }
+  #table-apprentices-body > tr > td, #table-orders-body > tr > td { display: block; padding: 0 !important; min-width: 0; text-align: left !important; }
+  #table-apprentices-body > tr > td[colspan], #table-orders-body > tr > td[colspan] { grid-column: 1 / -1; text-align: center !important; padding: 12px 0 !important; }
+  #table-apprentices-body > tr > td:last-child, #table-orders-body > tr > td:last-child { grid-column: 1 / -1; }
+  #table-apprentices-body > tr > td:last-child > *, #table-orders-body > tr > td:last-child > * { justify-content: flex-start; flex-wrap: wrap; }
+  #table-apprentices-body > tr > td:not([colspan])::before, #table-orders-body > tr > td:not([colspan])::before { display: block; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #64748b; margin-bottom: 2px; }
+  #table-apprentices-body > tr > td:nth-child(1)::before { content: 'Aprendiz'; }
+  #table-apprentices-body > tr > td:nth-child(2)::before { content: 'Colegio / ficha'; }
+  #table-apprentices-body > tr > td:nth-child(3)::before { content: 'Empresa'; }
+  #table-apprentices-body > tr > td:nth-child(4)::before { content: 'Bodega 3D'; }
+  #table-apprentices-body > tr > td:nth-child(5)::before { content: 'Pendientes'; }
+  #table-apprentices-body > tr > td:nth-child(6)::before { content: 'Guías'; }
+  #table-orders-body > tr > td:nth-child(1)::before { content: 'Orden'; }
+  #table-orders-body > tr > td:nth-child(2)::before { content: 'Aprendiz'; }
+  #table-orders-body > tr > td:nth-child(3)::before { content: 'Producto'; }
+  #table-orders-body > tr > td:nth-child(4)::before { content: 'Tiempo restante'; }
+  #table-orders-body > tr > td:nth-child(5)::before { content: 'Estado'; }
+  #table-apprentices-body > tr > td:last-child::before, #table-orders-body > tr > td:last-child::before { content: none !important; }
+
+  /* Tarjetas de resumen de dos en dos */
+  #inst-kpis, #apr-kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  #inst-kpis > *, #apr-kpis > * { padding: 12px; min-width: 0; }
+
+  /* Estudio 3D: más espacio para la bodega */
+  #view-3d > header > div:first-child > .min-w-0 { display: none; }
+  #view-3d > header > div:first-child { max-width: none; }
+  #view-3d > header > div:last-child { min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
+  #studio-sim-hud { display: none !important; }
+  #studio-sim-tools, #studio-arch-tools { flex: 1 1 auto; min-width: 0; max-width: none; }
+  #studio-quality-select { max-width: 76px; }
+  #view-3d > header > div:last-child > div:last-child { padding-left: 4px; }
+  #guide-mission-banner { top: 6px; padding: 6px 10px; width: calc(100% - 16px); }
+  #guide-mission-instruction { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #studio-wms-panel { max-height: 52%; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  #studio-wms-panel.wms-min { max-height: none; }
+  #studio-wms-panel.wms-min #wms-progress-dots, #studio-wms-panel.wms-min #wms-equip-box, #studio-wms-panel.wms-min #wms-vehicle-box,
+  #studio-wms-panel.wms-min #wms-step-desc, #studio-wms-panel.wms-min #wms-how-box, #studio-wms-panel.wms-min #wms-sku-box,
+  #studio-wms-panel.wms-min #wms-tip-box, #studio-wms-panel.wms-min #btn-wms-report-damage, #studio-wms-panel.wms-min #wms-status-log { display: none; }
+  #studio-wms-panel.wms-min.wms-veh-pend #wms-vehicle-box { display: block; }
+  #studio-wms-panel.wms-min .wms-screen { padding: 8px 10px; gap: 6px; }
+  #studio-wms-panel.wms-min .wms-screen > * + * { margin-top: 6px !important; }
+  #studio-wms-panel.wms-min #btn-wms-execute { padding: 10px 0; }
+
+  #btn-3d-back { font-size: 0 !important; padding: 6px 10px; }
+  #btn-3d-back::before { content: '←'; font-size: 16px; font-weight: 800; }
+  #city-map { width: 88px !important; height: 88px !important; top: 8px; right: 8px; }
+  #city-hud > div:first-child { top: 8px; left: 8px; max-width: calc(100% - 112px); gap: 8px; padding: 6px 8px; }
+  #city-temp-box { top: 104px !important; left: 8px; }
+  /* Ciudad: controles táctiles por encima de la barra de inicio del iPhone */
+  #city-touch { bottom: calc(10px + env(safe-area-inset-bottom)) !important; }
+}

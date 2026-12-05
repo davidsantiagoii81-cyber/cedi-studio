@@ -244,7 +244,7 @@ function startCityRoute(ord, onDone) {
   ['studio-wms-panel', 'studio-sim-hud', 'guide-mission-banner', 'hud-3d-main', 'btn-3d-context-action'].forEach(id => { const el = $id(id); if (el) { el.dataset.cityHid = el.classList.contains('hidden') ? '1' : ''; el.classList.add('hidden'); } });
   $id('city-temp-box').classList.toggle('hidden', !C.frio.activo);
   renderCityHUD();
-  showToast('🚚 Sales a la ciudad. Ponte el cinturón (B), respeta 50 km/h y 30 km/h en zona escolar, y para en rojo.' + (C.frio.activo ? ' Llevas carga refrigerada: enciende el equipo de frío (R).' : ''), 'info');
+  showToast(`🚚 Sales a la ciudad. Ponte el cinturón${tecla('B')}, respeta 50 km/h y 30 km/h en zona escolar, y para en rojo.` + (C.frio.activo ? ` Llevas carga refrigerada: enciende el equipo de frío${tecla('R')}.` : ''), 'info');
   if (S3D.salida && !S3D.salida.ok) multa('C.14', 'transitar en horas o sitios restringidos: ' + S3D.salida.txt);
   handle3DResize();
 }
@@ -320,7 +320,7 @@ function updateCity(dt) {
   const kmh = Math.abs(T.v) * 3.6, lim = limiteEn(T.x, T.z);
   if (kmh > lim + 3) { C.excesoT += dt; if (C.excesoT > 1.2) multa('C.29', `exceso de velocidad: ${Math.round(kmh)} km/h donde el límite es ${lim} km/h.`); }
   else C.excesoT = 0;
-  if (kmh > 8 && !C.cinturon) multa('C.06', 'conducir sin el cinturón de seguridad abrochado (pulsa B).');
+  if (kmh > 8 && !C.cinturon) multa('C.06', `conducir sin el cinturón de seguridad abrochado${ES_TACTIL ? ' (toca Cinturón)' : ' (pulsa B)'}.`);
   // Semáforos: entrar a la intersección con la luz en rojo para tu dirección
   const ii = Math.round(T.x / CITY_B), jj = Math.round(T.z / CITY_B);
   const enCruce = Math.abs(T.x - ii * CITY_B) < CITY_RW / 2 && Math.abs(T.z - jj * CITY_B) < CITY_RW / 2 ? `${ii},${jj}` : null;
@@ -463,14 +463,14 @@ function renderCityHUD() {
   $id('city-speed').textContent = kmh;
   $id('city-speed').className = `text-3xl font-extrabold font-mono ${kmh > lim ? 'text-red-400' : 'text-white'}`;
   $id('city-limit').textContent = lim;
-  $id('city-belt').textContent = C.cinturon ? '✅ Cinturón puesto' : '⚠️ Sin cinturón (B)';
+  $id('city-belt').textContent = C.cinturon ? '✅ Cinturón puesto' : `⚠️ Sin cinturón${tecla('B')}`;
   $id('city-belt').className = `text-[11px] font-bold ${C.cinturon ? 'text-emerald-300' : 'text-amber-300 animate-pulse'}`;
   $id('city-next').textContent = obj.label;
   if (C.frio && C.frio.activo) {
     const F = C.frio;
     $id('city-temp').textContent = `${F.temp.toFixed(1)} °C`;
     $id('city-temp').className = `font-mono font-extrabold ${F.temp > FRIO.MAX ? 'text-red-400' : F.temp > 6 ? 'text-amber-300' : 'text-sky-300'}`;
-    $id('btn-city-frio').textContent = !F.equipo ? 'Sin equipo de frío' : F.on ? '❄️ Equipo ON (R)' : '❄️ Encender (R)';
+    $id('btn-city-frio').textContent = !F.equipo ? 'Sin equipo de frío' : F.on ? `❄️ Equipo ON${tecla('R')}` : `❄️ Encender${tecla('R')}`;
   }
   $id('city-stats').textContent = `Entregas ${C.entregadas.length}/${C.plan.length} · Comparendos ${C.infracciones.length} · Choques ${C.choques}`;
   const cv = $id('city-map'); if (!cv) return;

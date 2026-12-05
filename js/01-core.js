@@ -5,6 +5,11 @@ const $id = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"'`]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
 // Celda CSV segura: comillas escapadas y sin fórmulas inyectadas (=, +, -, @)
 const csvCell = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
+// Pantalla táctil sin teclado (celular o tableta)
+const ES_TACTIL = matchMedia('(hover: none) and (pointer: coarse)').matches;
+const COMO_CAMINAR = ES_TACTIL ? 'tocando el piso' : 'con WASD o clic en el piso';
+const TECLA_E = ES_TACTIL ? 'el botón verde' : 'E';
+const tecla = k => ES_TACTIL ? '' : ` (${k})`; // pista de teclado solo con teclado
 const $on = (id, evt, fn) => {
   if (typeof evt === 'function') { fn = evt; evt = 'click'; } // $on('id', fn) = click
   const el = $id(id); if (el && typeof fn === 'function') el.addEventListener(evt, fn);

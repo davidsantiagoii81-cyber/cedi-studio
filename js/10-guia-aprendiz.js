@@ -126,7 +126,7 @@ window.updateSimGuideBanner = function (dist, nearClosedDoor) {
       : '✅ ¡Estás en la estación! Pulsa la tecla E o haz clic en "Escanear / Ejecutar Paso".';
     if (execBtn) execBtn.classList.add('ready-scan-pulse');
   } else {
-    instrEl.textContent = `Sigue la ruta verde luminosa en el piso hasta [${step.target.label}] con WASD o clic en el piso.`;
+    instrEl.textContent = `Sigue la ruta verde luminosa en el piso hasta [${step.target.label}] ${COMO_CAMINAR}.`;
     if (execBtn) execBtn.classList.remove('ready-scan-pulse');
   }
 

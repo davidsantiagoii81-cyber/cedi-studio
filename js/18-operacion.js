@@ -88,7 +88,7 @@ function actualizarFrio(C, dt) {
   else if (F.equipo && F.on) F.temp = Math.max(3, F.temp - 0.08 * dt);
   else F.temp = Math.min(FRIO.AMBIENTE, F.temp + 0.03 * dt);
   F.max = Math.max(F.max, F.temp);
-  if (F.temp > FRIO.MAX && !F.roto) { F.roto = true; sfx.err(); showToast(`🌡️ El furgón superó ${FRIO.MAX} °C: se rompió la cadena de frío.${F.equipo ? ' Enciende el equipo de frío (R) y cierra rápido las puertas.' : ' Este vehículo no tiene equipo de frío.'}`, 'warn'); }
+  if (F.temp > FRIO.MAX && !F.roto) { F.roto = true; sfx.err(); showToast(`🌡️ El furgón superó ${FRIO.MAX} °C: se rompió la cadena de frío.${F.equipo ? ` Enciende el equipo de frío${tecla('R')} y cierra rápido las puertas.` : ' Este vehículo no tiene equipo de frío.'}`, 'warn'); }
 }
 function toggleFrio() {
   const F = S3D.city && S3D.city.frio; if (!F || !F.activo) return;

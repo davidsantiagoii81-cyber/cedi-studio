@@ -42,6 +42,15 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
 
 Los códigos de comparendo (art. 131 de la Ley 769) se muestran como referencia pedagógica; la cinta retrorreflectiva se presenta como buena práctica.
 
+## Versión 5.4.2: mejor en el celular
+
+- **Panel del instructor:** el menú pasa a una barra inferior (Inicio, Grupos, Aprendices, Órdenes y Global) y el encabezado deja ver el nombre del instructor; Clave y Salir quedan compactos.
+- **Tablas de aprendices y órdenes:** en pantallas angostas cada fila se muestra como una tarjeta con sus etiquetas, sin cortes a la derecha. Las tarjetas de resumen van de dos en dos.
+- **Simulación 3D:** la terminal WMS empieza plegada (paso actual y botón Escanear) y se abre con **Detalles**. Si falta elegir el vehículo, el selector se queda visible. Los botones de cámara, techo y equipo caben en la barra superior, y se oculta la ayuda de teclado.
+- **Instrucciones táctiles:** en celular y tableta dicen "tocando el piso" y "toca Cinturón" en lugar de las teclas WASD, B o R.
+- **Ciudad:** minimapa y panel de velocidad más pequeños para que no se tapen; los controles táctiles respetan la barra de inicio del iPhone.
+- Sin zoom automático de iOS al escribir en un campo, altura real de la pantalla (`100dvh`) y respeto de la muesca.
+
 ## Versión 5.4 ampliada: documentos, novedades, frío en ruta, restricciones, amarre, costos y panel del instructor
 
 - **Documentos del despacho** (después del cargue): el aprendiz diligencia la **remisión** por parada, la **lista de empaque** por estiba, la **factura** (subtotal, IVA 19 % y total por cliente) y el **manifiesto de carga** (placa, configuración, estibas, peso, peso bruto legal y licencia). Se calculan contra lo que realmente cargó en el camión. Se puede salir con documentos incompletos, pero queda anotado.

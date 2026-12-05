@@ -97,6 +97,7 @@ function open3DStudio(mode, ownerId, orderId) {
   $id('studio-sim-tools').classList.toggle('flex', !isArchMode);
   $id('studio-sim-hud').classList.toggle('hidden', isArchMode);
   $id('studio-wms-panel').classList.toggle('hidden', !isSim);
+  if (isSim) setWmsMin(matchMedia('(max-width: 640px)').matches);
   $id('studio-teacher-panel').classList.toggle('hidden', !isInsp);
   $id('btn-creator-switch-edit').classList.toggle('hidden', !(isInsp && isSuperAdmin()));
 
@@ -176,7 +177,7 @@ function setupWMSSimulation(orderId) {
 
   S3D.wmsSteps = ord.type === 'inbound'
     ? [
-      { title: '1. Recepción ASN', desc: `Recibe la carga de ${ord.partner || 'proveedor'} en [${pIn.label}]. Antes, elige el vehículo en la terminal.`, how: 'Camina con WASD o clic en el piso hasta el círculo verde y pulsa E.', tip: 'El ASN valida que proveedor, SKU y cantidad coincidan al ingresar.', target: pIn, carriesAfter: true, tarea: 'muelle' },
+      { title: '1. Recepción ASN', desc: `Recibe la carga de ${ord.partner || 'proveedor'} en [${pIn.label}]. Antes, elige el vehículo en la terminal.`, how: `Camina ${COMO_CAMINAR} hasta el círculo verde y pulsa ${TECLA_E}.`, tip: 'El ASN valida que proveedor, SKU y cantidad coincidan al ingresar.', target: pIn, carriesAfter: true, tarea: 'muelle' },
       { title: '2. Control Calidad', desc: `Inspecciona la carga en [${pQC.label}]. ${qcNote}`, how: ord.hasDamage ? 'Pulsa el botón rojo "Reportar Avería QC" y luego pulsa E.' : 'Acércate a la mesa QC y pulsa E para aprobar.', tip: 'Detectar averías en recepción evita ingresar inventario defectuoso.', target: pQC, isQC: true, carriesAfter: true },
       { title: '3. Put-away en Rack', desc: `Ubica el pallet en [${pRack.label}].`, how: 'Rodea las estanterías por los pasillos hasta el rack iluminado y pulsa E.', tip: 'El Put-away registra la posición exacta en el WMS para futuros pedidos.', target: pRack, carriesAfter: false, tarea: 'rack' }
     ]
@@ -226,14 +227,23 @@ function evaluateVehicle(ord, vid) {
   if (ideal && VEHICLES.indexOf(v) - VEHICLES.indexOf(ideal) >= 2 && !v.cold) return { penalty: 0.2, note: `${v.name}: vehículo sobredimensionado (bastaba ${ideal.name}).` };
   return { penalty: 0, note: `Vehículo adecuado: ${v.name}.` };
 }
+// En el celular la terminal WMS se pliega para dejar ver la bodega
+function setWmsMin(min) {
+  const p = $id('studio-wms-panel'), b = $id('btn-wms-min'); if (!p) return;
+  p.classList.toggle('wms-min', !!min);
+  if (b) { b.textContent = min ? '▴ Detalles' : '▾ Ocultar'; b.setAttribute('aria-expanded', String(!min)); }
+}
+$on('btn-wms-min', 'click', () => setWmsMin(!$id('studio-wms-panel').classList.contains('wms-min')));
 function setupVehicleSelector(ord) {
   const sel = $id('wms-vehicle'); if (!sel) return;
   const L = orderLoad(ord);
   S3D.wmsVehicle = '';
   sel.innerHTML = '<option value="">— Elige el vehículo —</option>' + VEHICLES.map(v => `<option value="${v.id}">${esc(v.name)} · ${v.ton} t · hasta ${v.pallets} estibas${v.cold ? ' · frío' : ''}</option>`).join('');
   sel.disabled = false;
+  $id('studio-wms-panel').classList.add('wms-veh-pend');
   sel.onchange = () => {
     S3D.wmsVehicle = sel.value;
+    $id('studio-wms-panel').classList.toggle('wms-veh-pend', !sel.value);
     const v = VEHICLES.find(x => x.id === sel.value);
     if (v) { sfx.beep(760, 0.06, 'triangle'); $id('wms-status-log').textContent = `> 🚚 Vehículo asignado: ${v.name}.`; }
   };
@@ -277,7 +287,7 @@ async function executeWMSStep() {
   const ord = DB.orders.find(o => o.id === Session.activeOrderId);
   if (ord && !S3D.wmsVehicle) {
     sfx.err(); showToast('🚚 Primero elige el vehículo para esta orden en la terminal WMS.', 'warn');
-    $id('wms-status-log').textContent = '> 🚚 Falta elegir el vehículo.'; $id('wms-vehicle')?.focus();
+    $id('wms-status-log').textContent = '> 🚚 Falta elegir el vehículo.'; setWmsMin(false); $id('wms-vehicle')?.focus();
     return;
   }
   if ($id('wms-vehicle')) $id('wms-vehicle').disabled = true;

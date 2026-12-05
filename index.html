@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <!-- Content-Security-Policy: solo se ejecuta JavaScript de este mismo sitio (bloquea scripts inyectados por XSS) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com http://127.0.0.1:9099 http://127.0.0.1:8080; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="h-screen w-screen overflow-hidden flex flex-col bg-[#f3f6f4] text-slate-800">
+<body class="h-screen h-dvh w-screen overflow-hidden flex flex-col bg-[#f3f6f4] text-slate-800">
   <!-- TOASTS -->
   <div id="toast-container" class="fixed top-4 right-4 z-[150] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
   <!-- ========================================================================= -->
@@ -133,15 +133,15 @@
         <div id="sidebar-creator-tag" class="hidden mt-1.5 inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px]">👑 SUPER ADMIN</div>
       </div>
       <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto text-[13px] font-medium">
-        <button data-inst-nav="dashboard" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#39a900] text-white font-semibold"><span>🏠</span> Inicio</button>
+        <button data-inst-nav="dashboard" data-short="Inicio" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#39a900] text-white font-semibold"><span>🏠</span> Inicio</button>
         <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">GESTIÓN</div>
-        <button data-inst-nav="groups" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>🏫</span> Mis Grupos y Colegios</button>
-        <button data-inst-nav="apprentices" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>🎓</span> Aprendices y Bodegas</button>
+        <button data-inst-nav="groups" data-short="Grupos" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>🏫</span> Mis Grupos y Colegios</button>
+        <button data-inst-nav="apprentices" data-short="Aprendices" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>🎓</span> Aprendices y Bodegas</button>
         
-        <button data-inst-nav="orders" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>📦</span> Órdenes y Mercancía</button>
+        <button data-inst-nav="orders" data-short="Órdenes" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>📦</span> Órdenes y Mercancía</button>
         <div id="nav-creator-section" class="hidden pt-3">
           <div class="pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-amber-300">CREADOR</div>
-          <button data-inst-nav="master" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-amber-200 hover:bg-amber-400/20 border border-amber-400/30"><span>👑</span> Control Global</button>
+          <button data-inst-nav="master" data-short="Global" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-amber-200 hover:bg-amber-400/20 border border-amber-400/30"><span>👑</span> Control Global</button>
         </div>
       </nav>
     </aside>
@@ -174,7 +174,7 @@
               <button data-act="openAuditModal" class="px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold shadow-sm">🛡️ Actividad de seguridad</button>
             </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div id="inst-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
             <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">COLEGIOS / GRUPOS</div><div id="kpi-dash-groups" class="text-3xl font-extrabold text-slate-900 mt-1">0 / 0</div></div>
             <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">ESTUDIANTES</div><div id="kpi-dash-students" class="text-3xl font-extrabold text-slate-900 mt-1">0</div></div>
             <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">ÓRDENES PENDIENTES</div><div id="kpi-dash-orders" class="text-3xl font-extrabold text-slate-900 mt-1">0 / 0</div></div>
@@ -332,7 +332,7 @@
         </div>
       </div>
       <div id="apr-zones-notice" class="hidden"></div>
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div id="apr-kpis" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MI EMPRESA / CATÁLOGO</div><div id="apr-card-company-name" class="text-sm font-extrabold text-[#1b5e20] mt-1 truncate">--</div><div id="apr-card-catalog-count" class="text-[11px] font-mono font-bold text-[#39a900] mt-1">0 productos</div></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MI BODEGA 3D</div><div id="apr-card-layout-grade" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0 elementos</div><p id="apr-card-teacher-obs" class="text-[11px] text-slate-500 truncate mt-1">Sin observaciones.</p></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">ÓRDENES PENDIENTES</div><div id="apr-card-pending" class="text-3xl font-extrabold font-mono text-amber-600 mt-1">0</div></div>
@@ -526,7 +526,7 @@
         <div id="studio-wms-panel" class="hidden absolute top-3 right-3 bottom-3 w-80 sm:w-96 z-30 flex flex-col bg-slate-900/95 border-2 border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
           <div class="bg-[#1b4d1e] px-4 py-2.5 border-b border-[#39a900]/40 flex items-center justify-between">
             <span class="font-mono font-bold text-xs text-white">🟢 TERMINAL WMS-RF</span>
-            <span id="wms-sla-timer" class="font-mono text-xs font-bold text-amber-300">⏱ --:--</span>
+            <span class="flex items-center gap-2"><span id="wms-sla-timer" class="font-mono text-xs font-bold text-amber-300">⏱ --:--</span><button id="btn-wms-min" type="button" class="sm:hidden px-2 py-0.5 rounded-md bg-white/15 border border-white/25 text-[11px] font-bold text-white" aria-expanded="true">▾ Ocultar</button></span>
           </div>
           <div class="flex-1 wms-screen p-3.5 overflow-y-auto dark-scroll flex flex-col justify-between space-y-3">
             <div class="space-y-2.5">
