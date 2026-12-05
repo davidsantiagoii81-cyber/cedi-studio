@@ -196,6 +196,8 @@ function authErrorEs(e) {
   if (c.includes('email-already-in-use')) return 'Ya existe una cuenta con ese correo o documento. Inicia sesión.';
   if (c.includes('weak-password')) return 'La contraseña debe tener al menos 6 caracteres.';
   if (c.includes('network')) return 'Sin conexión a internet.';
+  if (c.includes('operation-not-allowed')) return 'El inicio de sesión con correo y contraseña está desactivado en Firebase. El instructor creador debe activarlo en Firebase Console → Authentication → Método de acceso → Correo electrónico/contraseña.';
+  if (c.includes('user-disabled')) return 'Esta cuenta fue desactivada. Habla con tu instructor.';
   if (c.includes('permission-denied')) return 'El servidor rechazó la operación (permisos).';
   return 'Error: ' + (c || (e && e.message) || 'desconocido');
 }
@@ -300,6 +302,7 @@ $on('form-inst-register', 'submit', async e => {
 $on('form-apr-login', 'submit', async e => {
   e.preventDefault();
   if (guardOrWarn() || !(await cloudOrWarn())) return;
+  if ($id('apr-login-id').value.includes('@')) return showToast('Los aprendices entran con su número de documento (sin puntos), no con correo. Si eres instructor, toca "Soy Instructor".', 'warn');
   const docNum = normDoc($id('apr-login-id').value);
   const pass = $id('apr-login-pass').value;
   if (!docNum) return showToast('Escribe tu número de documento.', 'warn');
