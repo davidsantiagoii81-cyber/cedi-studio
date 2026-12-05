@@ -149,7 +149,8 @@ Luego prueba la app y las reglas (`npm run test:reglas`) antes de publicar.
 
 ## Publicar en Netlify (gratis)
 1. En Firebase Console, abre **Authentication → Configuración → Dominios autorizados** y agrega `steady-centaur-f63620.netlify.app` (o tu dominio). Sin esto, el inicio de sesión falla.
-2. En Netlify, ve a *Deploys* y arrastra la carpeta **`sitio/`** que viene en la entrega. Solo contiene los archivos de la página, incluido `_headers` con las cabeceras de seguridad.
+2. **Publicación automática (recomendada):** en Netlify, *Site configuration → Build & deploy → Continuous deployment → Link repository*, elige GitHub y el repositorio `cedi-studio`, rama `main`. El archivo `netlify.toml` ya trae el comando y la carpeta de publicación (`dist`, solo los archivos de la página, incluido `_headers`), así que no hay que escribir nada más. Cada cambio en `main` se publica solo.
+   **A mano:** en *Deploys*, arrastra la carpeta **`sitio/`** que viene en la entrega.
 3. Las reglas y los índices de Firestore se publican aparte, con `npm run deploy:reglas` (equivale a `firebase deploy --only firestore:rules,firestore:indexes`). Si copias `firestore.rules` en la consola, crea también los dos índices de `firestore.indexes.json` (o abre el enlace que muestra la consola del navegador la primera vez que se pide el historial).
 
 ## Versión 5.1: seguridad y correcciones (diciembre 2026)

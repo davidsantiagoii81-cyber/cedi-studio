@@ -3,3 +3,4 @@ node_modules
 .firebase/
 entrega/
 firestore-debug.log
+dist/

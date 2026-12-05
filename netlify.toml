@@ -1,0 +1,7 @@
+# Publicación automática en Netlify desde la rama main.
+# Solo se publica lo que necesita la página (carpeta dist); quedan fuera
+# las reglas de Firestore, las pruebas, los scripts y la documentación.
+# Las cabeceras de seguridad siguen en el archivo _headers.
+[build]
+  command = "rm -rf dist && mkdir -p dist/css && cp -r index.html _headers assets vendor js dist/ && cp css/tailwind.css css/styles.css dist/css/"
+  publish = "dist"
