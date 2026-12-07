@@ -6,18 +6,30 @@ const getVisibleFichas = () => isSuperAdmin() ? DB.fichas : DB.fichas.filter(f =
 const getVisibleStudents = () => isSuperAdmin() ? DB.users.filter(u => u.role === 'apprentice') : DB.users.filter(u => u.role === 'apprentice' && u.instructorId === Session.currentUser.id);
 const getVisibleOrders = () => isSuperAdmin() ? DB.orders : DB.orders.filter(o => o.instructorId === Session.currentUser.id);
 
-function ensureWarehouse(studentId) {
-  let wh = DB.warehouses.find(w => w.ownerId === studentId);
+// Bodegas por GRUPO: el instructor asigna a cada aprendiz un número de grupo dentro de su ficha
+// y todos los integrantes trabajan la misma bodega (lms_warehouses/g_<ficha>_<n>).
+// Sin grupo asignado, el aprendiz sigue en su bodega individual (lms_warehouses/<id del aprendiz>).
+const MAX_GRUPOS = 20;
+const grupoDe = u => (u && u.fichaId && Number.isInteger(u.grupo) && u.grupo >= 1 && u.grupo <= MAX_GRUPOS) ? u.grupo : null;
+const bodegaIdDe = u => grupoDe(u) ? `g_${u.fichaId}_${u.grupo}` : (u && u.id);
+const esBodegaGrupo = wh => !!(wh && typeof wh.id === 'string' && wh.id.startsWith('g_'));
+// Recibe el id de un aprendiz (o el id de una bodega) y devuelve la bodega donde trabaja
+function ensureWarehouse(ownerOrWhId) {
+  const u = DB.users.find(x => x.id === ownerOrWhId);
+  const wid = u ? bodegaIdDe(u) : ownerOrWhId;
+  let wh = DB.warehouses.find(w => w.id === wid) || DB.warehouses.find(w => w.ownerId === wid);
   if (!wh) {
-    wh = createDefaultWarehouseData(studentId, 0);
-    const st = DB.users.find(u => u.id === studentId);
-    if (st && st.instructorId) wh.instructorId = st.instructorId;
+    wh = createDefaultWarehouseData(wid, 0);
+    if (u && grupoDe(u)) Object.assign(wh, { fichaId: u.fichaId, grupo: u.grupo });
+    if (u && u.instructorId) wh.instructorId = u.instructorId;
     DB.warehouses.push(wh);
   }
   if (!wh.company) wh.company = JSON.parse(JSON.stringify(PRESETS[0].company));
   if (!Array.isArray(wh.catalog)) wh.catalog = JSON.parse(JSON.stringify(PRESETS[0].catalog));
   return wh;
 }
+// Integrantes de un grupo que el usuario actual puede ver (el instructor ve a todos; el aprendiz solo se ve a sí mismo)
+const integrantesGrupo = (fichaId, grupo) => DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fichaId && u.grupo === grupo);
 
 function evaluateOverdueOrders(silent = false) {
   const now = Date.now();

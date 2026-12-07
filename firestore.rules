@@ -62,6 +62,8 @@ service cloud.firestore {
         return (!('items' in w) || (w.items is list && w.items.size() <= 600))
           && (!('catalog' in w) || (w.catalog is list && w.catalog.size() <= 200))
           && (!('fleet' in w) || (w.fleet is list && w.fleet.size() <= 5))
+          && (!('lastBy' in w) || str(w.lastBy, 120))
+          && (!('lastAt' in w) || w.lastAt is number)
           && (!('company' in w) || (w.company is map && validLogo(w.company)
               && (!('name' in w.company) || str(w.company.name, 120))));
       }
@@ -170,7 +172,9 @@ service cloud.firestore {
           // El instructor edita datos básicos de SUS aprendices y les restablece el acceso
           || (isInstructor() && resource.data.role == 'apprentice'
               && resource.data.instructorId == myId() && noPass()
-              && changed().hasOnly(['name', 'email', 'authUid', 'pass', 'needsReset', 'mustChangePass']));
+              && changed().hasOnly(['name', 'email', 'authUid', 'pass', 'needsReset', 'mustChangePass', 'grupo'])
+              // Número de grupo de trabajo dentro de la ficha (bodega compartida)
+              && (!('grupo' in incoming()) || (incoming().grupo is int && incoming().grupo >= 1 && incoming().grupo <= 20)));
         allow delete: if isCreator()
           || (isInstructor() && resource.data.role == 'apprentice' && resource.data.instructorId == myId());
       }
@@ -230,19 +234,34 @@ service cloud.firestore {
 
       // ------------------------------------------------------------- bodegas 3D
       // id del documento = id del aprendiz dueño
+      // Bodega individual: id = id del aprendiz. Bodega de GRUPO: id = g_<fichaId>_<grupo>; la comparten
+      // los aprendices de esa ficha a quienes su instructor asignó ese número de grupo (campo grupo del perfil).
+      function grupoWh(whId) {
+        return isApprentice() && ('grupo' in me()) && me().grupo is int
+          && whId == 'g_' + me().fichaId + '_' + string(me().grupo);
+      }
+      function miBodega(whId) { return hasAcct() && (myId() == whId || grupoWh(whId)); }
+      function fichaDelInstructor(fid) { return fid is string && get(d('lms_fichas', fid)).data.instructorId == myId(); }
       match /lms_warehouses/{ownerId} {
         allow read: if isCreator()
           || (isInstructor() && resource.data.instructorId == myId())
-          || (hasAcct() && myId() == ownerId);
+          || miBodega(ownerId);
         allow create: if isCreator()
           || (signedIn() && acctAfter().userId == ownerId && incoming().ownerId == ownerId
               && incoming().instructorId == userAfter(ownerId).instructorId && validWarehouse(incoming()))
-          || (isInstructor() && incoming().instructorId == myId() && instructorOf(ownerId) == myId() && validWarehouse(incoming()));
+          // El primer integrante que guarda crea la bodega de su grupo
+          || (grupoWh(ownerId) && incoming().id == ownerId && incoming().ownerId == ownerId
+              && incoming().fichaId == me().fichaId && incoming().grupo == me().grupo
+              && incoming().instructorId == me().instructorId && validWarehouse(incoming()))
+          || (isInstructor() && incoming().instructorId == myId() && instructorOf(ownerId) == myId() && validWarehouse(incoming()))
+          || (isInstructor() && incoming().instructorId == myId() && fichaDelInstructor(incoming().fichaId)
+              && incoming().grupo is int && ownerId == 'g_' + incoming().fichaId + '_' + string(incoming().grupo)
+              && incoming().id == ownerId && incoming().ownerId == ownerId && validWarehouse(incoming()));
         allow update: if isCreator()
           || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId() && validWarehouse(incoming()))
-          // El aprendiz diseña su bodega, pero no toca la nota/observación docente ni los permisos de zonas
-          || (hasAcct() && myId() == ownerId
-              && !changed().hasAny(['teacherObs', 'unlockedZones', 'instructorId', 'ownerId', 'id'])
+          // Los integrantes diseñan su bodega, pero no tocan la observación docente, los permisos de zonas ni el grupo
+          || (miBodega(ownerId)
+              && !changed().hasAny(['teacherObs', 'unlockedZones', 'instructorId', 'ownerId', 'id', 'fichaId', 'grupo'])
               && validWarehouse(incoming()));
         allow delete: if isCreator();
       }

@@ -73,6 +73,10 @@ async function logSecurityEvent(type, detail, targetId) {
 
 async function saveDocCloud(colName, id, data) {
   if (!cloudReady || !fbUser || !db) { showToast('Sin conexión con la nube: el cambio no se guardó.', 'error'); return false; }
+  // Bodega compartida por el grupo: queda registrado quién guardó el último cambio
+  if (colName === 'lms_warehouses' && Session.currentUser && Session.currentUser.role === 'apprentice' && esBodegaGrupo(data)) {
+    data.lastBy = String(Session.currentUser.name || '').slice(0, 120); data.lastAt = Date.now();
+  }
   try { await FB.setDoc(docRef(colName, id), cleanDoc(data)); return true; }
   catch (e) {
     console.warn('Firestore write:', colName, id, e);
@@ -139,7 +143,23 @@ async function withProvisioningApp(fn) {
 // ---- Suscripciones según el rol (consultas que coinciden con firestore.rules) ----
 let _unsubs = [];
 const _parts = {};
-function stopListeners() { if (typeof resetOrderHistory === 'function') resetOrderHistory(); _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress'].forEach(k => { DB[k] = []; }); }
+// Bodega del aprendiz: la de su grupo (o la individual). Si el instructor lo cambia de grupo, la escucha cambia.
+const WhLive = { id: null, unsub: null, ready: false, lastAt: 0 };
+function listenWarehouseOf(user) {
+  const id = bodegaIdDe(user);
+  if (WhLive.id === id && WhLive.unsub) return;
+  if (WhLive.unsub) { try { WhLive.unsub(); } catch (e) {} }
+  Object.assign(WhLive, { id, ready: false, lastAt: 0 });
+  WhLive.unsub = FB.onSnapshot(docRef('lms_warehouses', id), d => {
+    const w = d.exists() ? { ...d.data(), id: d.data().id || d.id } : null;
+    // Aviso cuando un compañero del grupo guarda cambios
+    if (w && WhLive.ready && w.lastAt && w.lastAt !== WhLive.lastAt && w.lastBy && Session.currentUser && w.lastBy !== Session.currentUser.name)
+      showToast(`👥 ${w.lastBy} guardó cambios en la bodega del grupo.`, 'info');
+    WhLive.lastAt = w ? w.lastAt || 0 : 0; WhLive.ready = true;
+    setPart('warehouses', 'me', w ? [w] : []);
+  }, err => { WhLive.ready = true; console.warn('onSnapshot', 'lms_warehouses', id, err.code || err); });
+}
+function stopListeners() { if (WhLive.unsub) { try { WhLive.unsub(); } catch (e) {} } Object.assign(WhLive, { id: null, unsub: null, ready: false, lastAt: 0 }); if (typeof resetOrderHistory === 'function') resetOrderHistory(); _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress'].forEach(k => { DB[k] = []; }); }
 function setPart(key, part, items) {
   _parts[key] = _parts[key] || {};
   _parts[key][part] = items;
@@ -175,7 +195,7 @@ function startListenersForRole(user) {
     listenQuery('lms_orders', 'live', [FB.where('instructorId', '==', me), FB.where('status', '==', 'pendiente')]);
   } else {
     listenDoc('lms_users', 'me', me);
-    listenDoc('lms_warehouses', 'me', me);
+    listenWarehouseOf(user);
     listenDoc('lms_progress', 'me', me);
     if (user.schoolId) listenDoc('lms_schools', 'me', user.schoolId);
     if (user.fichaId) listenDoc('lms_fichas', 'me', user.fichaId);
@@ -187,6 +207,7 @@ function refreshActiveView() {
   if (!u) return;
   const fresh = DB.users.find(x => x.id === u.id);
   if (fresh) Session.currentUser = fresh;
+  if (fresh && fresh.role === 'apprentice' && !isCreatorSession() && bodegaIdDe(fresh) !== WhLive.id) listenWarehouseOf(fresh);
   if (u.role === 'instructor' && !$id('view-instructor').classList.contains('hidden')) renderActiveInstructorView();
   else if (u.role === 'apprentice' && !$id('view-apprentice').classList.contains('hidden')) renderApprenticePortal();
 }

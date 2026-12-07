@@ -114,3 +114,11 @@ Al cerrar una orden, el navegador del aprendiz guarda `practica`: un mapa plano 
 npm install
 npm run test:reglas   # 83 pruebas de las reglas en el emulador de Firestore (requiere Java)
 ```
+
+## Bodegas por grupo
+
+- Solo el instructor de la ficha puede poner o cambiar el campo `grupo` de un aprendiz (número de 1 a 20). El aprendiz no puede cambiárselo.
+- La bodega `g_<ficha>_<grupo>` solo la leen y la editan los aprendices cuyo perfil tiene esa ficha y ese grupo, su instructor y el creador.
+- Los integrantes no pueden cambiar la observación docente, las zonas bloqueadas, la ficha ni el grupo de la bodega.
+- `lastBy` y `lastAt` registran quién guardó por última vez.
+- Hay que volver a publicar `firestore.rules`. Las pruebas de `tests/reglas.test.cjs` cubren estos casos.

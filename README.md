@@ -21,6 +21,18 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Bodegas por grupo de trabajo (diciembre 2026)
+
+La bodega 3D ya no es de cada aprendiz sino de su **grupo de trabajo**.
+
+- El instructor asigna el número de grupo (1 a 20) en **Aprendices y Bodegas**, columna **Grupo**. En **Mis Grupos y Colegios**, cada ficha muestra cuántos aprendices tiene cada grupo y cuántos están sin grupo.
+- Los aprendices con el mismo grupo en la misma ficha comparten una sola bodega (`lms_warehouses/g_<ficha>_<grupo>`): diseño, empresa, catálogo, flota e inventario. Cualquier integrante puede modificarla.
+- Cada grupo empieza con una bodega nueva. Las bodegas individuales anteriores no se borran, pero ya no se usan mientras el aprendiz tenga grupo.
+- Las órdenes siguen siendo de cada aprendiz; cada uno las ejecuta en la bodega de su grupo, y el instructor ve la práctica de cada uno.
+- El portal muestra el grupo y quién hizo el último cambio. Cuando un compañero guarda, los demás reciben un aviso.
+- Si dos integrantes guardan al mismo tiempo, queda el último cambio: conviene que se pongan de acuerdo.
+- Un aprendiz sin grupo sigue trabajando en su bodega individual.
+
 ## Versión 5.5: los procesos de las guías dentro del CEDI 3D (diciembre 2026)
 
 Lo que enseña cada guía (sección 3.4 del manual) se practica dentro de la simulación, en el paso de la orden donde ocurre. Solo aparecen los procesos de las guías que el instructor habilitó en la ficha del aprendiz.

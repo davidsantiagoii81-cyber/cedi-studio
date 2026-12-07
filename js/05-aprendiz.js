@@ -8,7 +8,15 @@ function renderApprenticePortal() {
   const stats = getStudentStats(u.id), comp = stats.wh.company;
 
   $id('apr-header-name').textContent = u.name;
-  $id('apr-header-meta').textContent = `${sc ? sc.name : ''} • Ficha ${fc ? fc.code : ''}`;
+  const gr = grupoDe(u);
+  $id('apr-header-meta').textContent = `${sc ? sc.name : ''} • Ficha ${fc ? fc.code : ''} • ${gr ? `👥 Grupo ${gr} (bodega compartida)` : 'Sin grupo asignado'}`;
+  const gn = $id('apr-group-notice');
+  if (gn) {
+    gn.className = gr ? 'mt-3 p-3 rounded-xl bg-violet-50 border border-violet-200 text-xs text-violet-900' : 'mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900';
+    gn.innerHTML = gr
+      ? `👥 Trabajas en la <strong>bodega del Grupo ${gr}</strong>: el diseño, la empresa, el catálogo y la flota son de todo el grupo y cualquier integrante puede modificarlos. Pónganse de acuerdo: si dos guardan al mismo tiempo, queda el último cambio.${stats.wh.lastBy ? ` <span class="text-violet-700">Último cambio: ${esc(stats.wh.lastBy)}${stats.wh.lastAt ? ' (' + esc(new Date(stats.wh.lastAt).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })) + ')' : ''}.</span>` : ''}`
+      : '⏳ Tu instructor aún no te asigna un grupo de trabajo. Mientras tanto trabajas en una bodega individual; cuando te asigne grupo, pasarás a la bodega compartida de tu grupo.';
+  }
   $id('apr-header-logo').innerHTML = comp.logoDataUrl ? `<img src="${esc(comp.logoDataUrl)}" class="w-full h-full object-contain bg-white"/>` : '🏢';
   $id('apr-company-hero-title').textContent = `🏢 ${comp.name} (${comp.sector})`;
   $id('apr-company-hero-sub').textContent = `Misión: ${comp.mission}`;

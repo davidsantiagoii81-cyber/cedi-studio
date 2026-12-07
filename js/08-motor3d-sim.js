@@ -67,6 +67,9 @@ function updateInspectionCompanyBox(wh) {
 }
 
 function open3DStudio(mode, ownerId, orderId) {
+  // Bodega del grupo: esperar a que llegue de la nube para no pisar el trabajo de los compañeros con una bodega vacía
+  const yo = Session.currentUser;
+  if (yo && yo.role === 'apprentice' && typeof WhLive !== 'undefined' && !WhLive.ready) { showToast('Cargando la bodega de tu grupo… intenta de nuevo en un momento.', 'warn'); return; }
   if (S3D.city && typeof endCityRoute === 'function') endCityRoute();
   Session.studioMode = mode;
   Session.activeWarehouseOwnerId = ownerId;
@@ -86,7 +89,7 @@ function open3DStudio(mode, ownerId, orderId) {
   sync3DItems();
 
   const owner = DB.users.find(u => u.id === ownerId);
-  $id('studio-owner-label').textContent = `${wh.company.name} • ${owner ? owner.name : 'Aprendiz'}`;
+  $id('studio-owner-label').textContent = `${wh.company.name} • ${esBodegaGrupo(wh) ? `👥 Grupo ${wh.grupo} · ` : ''}${owner ? owner.name : 'Aprendiz'}`;
 
   const isArchMode = mode === 'architect', isSim = mode === 'simulation', isInsp = mode === 'inspection';
   $id('studio-mode-badge').textContent = isArchMode ? 'ARQUITECTO CAD' : (isSim ? 'SIMULACIÓN WMS' : 'INSPECCIÓN DOCENTE');

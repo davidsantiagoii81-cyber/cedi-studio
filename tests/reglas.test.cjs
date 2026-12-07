@@ -22,6 +22,9 @@ const as = {
   pending: () => env.authenticatedContext('uidP', tok('p@colegio.co')).firestore(),
   apr1: () => env.authenticatedContext('uidS1', tok('1001001@aprendices.test')).firestore(),
   apr2: () => env.authenticatedContext('uidS2', tok('4004004@aprendices.test')).firestore(),
+  g1: () => env.authenticatedContext('uidG1', tok('5005001@aprendices.test')).firestore(),
+  g1b: () => env.authenticatedContext('uidG2', tok('5005002@aprendices.test')).firestore(),
+  g2: () => env.authenticatedContext('uidG3', tok('5005003@aprendices.test')).firestore(),
   newbie: () => env.authenticatedContext('uidN', tok('2002002@aprendices.test')).firestore(),
   newInst: () => env.authenticatedContext('uidI', tok('nuevo@colegio.co', false)).firestore(),
 };
@@ -52,6 +55,12 @@ before(async () => {
     await put('lms_orders', 'ordOk', { id: 'ordOk', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE, feedback: '' });
     await put('lms_orders', 'ordLate', { id: 'ordLate', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: PAST, grade: null, feedback: '' });
     await put('lms_orders', 'ordLate2', { id: 'ordLate2', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: PAST, feedback: '' });
+    // Grupos de trabajo de la ficha A: G1 = Gina y Gabo, G2 = Gus
+    for (const [id, uid, g] of [['aprG1', 'uidG1', 1], ['aprG2', 'uidG2', 1], ['aprG3', 'uidG3', 2]]) {
+      await put('lms_users', id, { id, role: 'apprentice', name: id, doc: id, instructorId: 'instA', schoolId: 'schA', fichaId: 'ficA', grupo: g });
+      await put('lms_accounts', uid, { userId: id, role: 'apprentice' });
+    }
+    await put('lms_warehouses', 'g_ficA_1', { id: 'g_ficA_1', ownerId: 'g_ficA_1', fichaId: 'ficA', grupo: 1, instructorId: 'instA', items: [], teacherObs: '' });
     await put('lms_logins', '1001001', { email: '1001001@aprendices.test', userId: 'apr1' });
   });
 });
@@ -187,3 +196,24 @@ test('avance con campos extra es rechazado', () => assertFails(updateDoc(doc(as.
 test('instructor A ve el avance de su ficha', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_progress')), where('instructorId', '==', 'instA')))));
 test('instructor B no ve el avance de aprendices de A', () => assertFails(getDoc(doc(as.instB(), P('lms_progress', 'apr1')))));
 test('otro aprendiz no ve el avance ajeno', () => assertFails(getDoc(doc(as.apr2(), P('lms_progress', 'apr1')))));
+
+// ---- Bodegas por grupo: los integrantes comparten una bodega, los demás no la ven ----
+const gWh = (extra = {}) => Object.assign({ id: 'g_ficA_1', ownerId: 'g_ficA_1', fichaId: 'ficA', grupo: 1, instructorId: 'instA', items: [{ id: 'z1' }], teacherObs: '' }, extra);
+test('integrante del grupo 1 lee la bodega del grupo', () => assertSucceeds(getDoc(doc(as.g1(), P('lms_warehouses', 'g_ficA_1')))));
+test('otro integrante del grupo 1 la modifica y queda quién la cambió', () => assertSucceeds(setDoc(doc(as.g1b(), P('lms_warehouses', 'g_ficA_1')), gWh({ lastBy: 'Gabo', lastAt: Date.now() }))));
+test('aprendiz del grupo 2 no lee la bodega del grupo 1', () => assertFails(getDoc(doc(as.g2(), P('lms_warehouses', 'g_ficA_1')))));
+test('aprendiz del grupo 2 no modifica la bodega del grupo 1', () => assertFails(setDoc(doc(as.g2(), P('lms_warehouses', 'g_ficA_1')), gWh())));
+test('aprendiz sin grupo no lee bodegas de grupo', () => assertFails(getDoc(doc(as.apr1(), P('lms_warehouses', 'g_ficA_1')))));
+test('integrante no cambia la observación docente de la bodega del grupo', () => assertFails(setDoc(doc(as.g1(), P('lms_warehouses', 'g_ficA_1')), gWh({ teacherObs: 'excelente' }))));
+test('integrante no cambia el número de grupo de la bodega', () => assertFails(setDoc(doc(as.g1(), P('lms_warehouses', 'g_ficA_1')), gWh({ grupo: 2 }))));
+test('el primer integrante del grupo 2 crea la bodega de su grupo', () => assertSucceeds(setDoc(doc(as.g2(), P('lms_warehouses', 'g_ficA_2')), gWh({ id: 'g_ficA_2', ownerId: 'g_ficA_2', grupo: 2 }))));
+test('aprendiz no crea la bodega de un grupo ajeno', () => assertFails(setDoc(doc(as.g2(), P('lms_warehouses', 'g_ficA_3')), gWh({ id: 'g_ficA_3', ownerId: 'g_ficA_3', grupo: 3 }))));
+test('aprendiz no se cambia de grupo', () => assertFails(updateDoc(doc(as.g2(), P('lms_users', 'aprG3')), { grupo: 1 })));
+test('instructor asigna el grupo de su aprendiz', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_users', 'apr1')), { grupo: 3 })));
+test('instructor no asigna un grupo fuera de rango', () => assertFails(updateDoc(doc(as.instA(), P('lms_users', 'apr1')), { grupo: 99 })));
+test('instructor B no asigna grupo a aprendices de A', () => assertFails(updateDoc(doc(as.instB(), P('lms_users', 'aprG1')), { grupo: 2 })));
+test('instructor lee y crea bodegas de grupo de su ficha', async () => {
+  await assertSucceeds(getDoc(doc(as.instA(), P('lms_warehouses', 'g_ficA_1'))));
+  await assertSucceeds(setDoc(doc(as.instA(), P('lms_warehouses', 'g_ficA_4')), gWh({ id: 'g_ficA_4', ownerId: 'g_ficA_4', grupo: 4 })));
+});
+test('instructor B no crea bodegas de grupo en la ficha de A', () => assertFails(setDoc(doc(as.instB(), P('lms_warehouses', 'g_ficA_5')), gWh({ id: 'g_ficA_5', ownerId: 'g_ficA_5', grupo: 5, instructorId: 'instB' }))));

@@ -353,8 +353,9 @@ $on('form-guias-ficha', 'submit', async e => {
   if ($id('guias-sync-zonas').checked) {
     const cambios = GUIAS.filter(g => g.zona && antes.includes(g.id) !== nuevas.includes(g.id));
     if (cambios.length) {
+      const vistas = new Set(); // varios integrantes comparten la bodega del grupo: se actualiza una vez
       for (const st of DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fichaId)) {
-        const wh = ensureWarehouse(st.id); let mod = false;
+        const wh = ensureWarehouse(st.id); if (vistas.has(wh.id)) continue; vistas.add(wh.id); let mod = false;
         cambios.forEach(g => { const v = nuevas.includes(g.id); if (zoneUnlocked(wh, g.zona) !== v) { setSpecialZone(wh, g.zona, v); mod = true; } });
         if (!mod) continue;
         if (!wh.instructorId) wh.instructorId = st.instructorId;

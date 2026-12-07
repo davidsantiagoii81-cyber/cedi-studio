@@ -117,6 +117,7 @@ function renderGroups() {
             return `
               <div class="bg-[#f8faf8] border border-slate-200 rounded-xl p-3.5 space-y-2">
                 <div class="flex justify-between items-center"><span class="font-mono font-extrabold text-sm text-slate-900">Ficha ${esc(f.code)}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200">${esc(f.shift)}</span></div>
+                ${resumenGruposFicha(f, students)}
                 <div class="flex items-center justify-between text-xs text-slate-600"><span>Aprendices: <strong>${cnt}</strong> · Guías: <strong>${fichaGuias(f).length}/${GUIAS.length}</strong></span><button data-act="openGuiasFicha" data-a1="${esc(f.id)}" class="text-[11px] font-bold text-violet-700 hover:underline">📚 Guías</button></div>
                 <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border ${inviteExpired(f) ? 'border-red-300' : 'border-[#bce4b0]'}">
                   <span class="font-mono font-extrabold text-xs ${inviteExpired(f) ? 'text-red-600 line-through' : 'text-[#1b5e20]'}">${esc(f.inviteCode)}</span>
@@ -133,6 +134,13 @@ function renderGroups() {
   }).join('');
 }
 
+// Grupos de trabajo de una ficha (cada grupo comparte una bodega 3D)
+function resumenGruposFicha(f, students) {
+  const st = students.filter(s => s.fichaId === f.id); if (!st.length) return '';
+  const g = {}; st.forEach(s => { const n = grupoDe(s); g[n || 0] = (g[n || 0] || 0) + 1; });
+  const chips = Object.keys(g).filter(k => k !== '0').sort((a, b) => a - b).map(k => `<span class="px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 font-bold">G${k} · ${g[k]}</span>`).join(' ');
+  return `<div class="text-[10px] text-slate-600 flex flex-wrap gap-1 items-center">👥 ${chips || '<span>Sin grupos de trabajo.</span>'}${g[0] ? ` <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">${g[0]} sin grupo</span>` : ''}<button data-act="viewFichaStudents" data-a1="${esc(f.id)}" class="text-violet-700 font-bold hover:underline ml-1">Asignar grupos</button></div>`;
+}
 function renderApprentices() {
   const fInst = isSuperAdmin() ? $id('filter-apr-inst').value : 'all';
   const fSchool = $id('filter-apr-school').value;
@@ -170,6 +178,9 @@ function renderApprentices() {
       <tr class="hover:bg-slate-50">
         <td class="p-3"><div class="font-bold text-slate-900">${esc(st.name)}</div><div class="font-mono text-[10px] text-slate-500">CC: ${esc(st.doc)}${st.needsReset ? ' <span class="px-1.5 rounded bg-red-100 text-red-700 font-bold" title="Su cuenta antigua no se pudo migrar: usa 🔑 Acceso">restablecer acceso</span>' : ''}</div></td>
         <td class="p-3"><div class="text-slate-700 truncate max-w-[160px]">${sc ? esc(sc.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20] font-bold">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
+        <td class="p-3"><select data-grupo-de="${esc(st.id)}" class="border rounded-lg px-1.5 py-1 text-xs font-bold ${grupoDe(st) ? 'bg-violet-50 border-violet-300 text-violet-800' : 'bg-white text-slate-500'}" title="Los aprendices con el mismo número de grupo comparten la bodega 3D">
+          <option value="">Sin grupo</option>${Array.from({ length: MAX_GRUPOS }, (_, i) => `<option value="${i + 1}" ${st.grupo === i + 1 ? 'selected' : ''}>Grupo ${i + 1}</option>`).join('')}</select>
+          ${grupoDe(st) ? `<div class="text-[10px] text-slate-500 mt-0.5">${integrantesGrupo(st.fichaId, st.grupo).length} integrante(s)</div>` : ''}</td>
         <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${esc(stats.wh.company.name)}</div><div class="text-[10px] font-mono text-[#39a900]">${stats.wh.catalog.length} SKUs</div></td>
         <td class="p-3 font-mono font-bold text-slate-800">${stats.elements} <span class="text-[10px] font-sans font-normal text-slate-500">elementos</span>${stats.wh.teacherObs ? ' <span title="Tiene retroalimentación tuya">💬</span>' : ''}</td>
         <td class="p-3 font-mono font-bold ${stats.pendingCount ? 'text-amber-600' : 'text-slate-400'}">${stats.pendingCount}</td>
@@ -274,3 +285,18 @@ $on('btn-apr-next', 'click', () => { Session.aprPage++; renderApprentices(); });
 
 // =========================================================================
 // MODALES: COLEGIO, FICHA, INVITACIÓN, CLAVE APRENDIZ, SUPER ADMIN, ORDEN
+
+// El instructor asigna el número de grupo desde la tabla de aprendices
+$on('table-apprentices-body', 'change', async e => {
+  const sel = e.target.closest('select[data-grupo-de]'); if (!sel) return;
+  const st = DB.users.find(u => u.id === sel.dataset.grupoDe); if (!st) return;
+  const n = sel.value ? parseInt(sel.value, 10) : null;
+  const doc = { ...st }; if (n) doc.grupo = n; else delete doc.grupo;
+  sel.disabled = true;
+  const ok = await saveDocCloud('lms_users', st.id, doc);
+  sel.disabled = false;
+  if (!ok) { renderApprentices(); return; }
+  if (n) st.grupo = n; else delete st.grupo;
+  showToast(n ? `${st.name} quedó en el Grupo ${n}: trabajará en la bodega compartida del grupo.` : `${st.name} quedó sin grupo: vuelve a su bodega individual.`, 'success');
+  renderActiveInstructorView();
+});
