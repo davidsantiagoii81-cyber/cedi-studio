@@ -541,6 +541,7 @@
                 <label for="wms-vehicle" class="block text-[10px] font-bold text-sky-300 uppercase">🚚 Vehículo para esta orden (tú decides)</label>
                 <select id="wms-vehicle" class="w-full bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-[11px] text-white"></select>
                 <div id="wms-vehicle-hint" class="text-[10px] text-slate-400 leading-snug"></div>
+                <button type="button" id="btn-wms-ficha-veh" class="text-[10px] font-bold text-sky-300 underline">📋 Ver ficha técnica del vehículo</button>
               </div>
               <div class="bg-slate-900/95 border-2 border-amber-500/80 active-mission-pulse rounded-xl p-3 space-y-2">
                 <div class="flex justify-between items-start gap-2"><h4 id="wms-step-title" class="text-sm font-bold text-white">--</h4><span id="wms-dist-badge" class="font-mono text-[11px] bg-slate-800 px-2 py-0.5 rounded text-amber-400">-- m</span></div>
@@ -906,6 +907,18 @@
     </div>
   </div>
   <!-- Modal plan de ruta y cargue del camión -->
+  <!-- Panel genérico de los procesos de las guías (20-procesos.js): formatos, documentos y decisiones -->
+  <div id="modal-proc" class="hidden fixed inset-0 z-[130] bg-slate-900/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="proc-box" class="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
+      <div class="flex justify-between items-center border-b pb-2 gap-2"><h3 id="proc-title" class="font-extrabold text-[#1b5e20] text-sm"></h3></div>
+      <div id="proc-body" class="space-y-3 max-h-[68vh] overflow-y-auto pr-1"></div>
+      <div id="proc-msg" class="text-[11px] font-bold text-red-700 min-h-[1em]" role="alert"></div>
+      <div class="flex justify-end gap-2 pt-1 border-t">
+        <button type="button" id="btn-proc-cancel" class="px-3 py-2 rounded-lg border font-bold text-slate-600">Cancelar</button>
+        <button type="button" id="btn-proc-ok" class="px-4 py-2 rounded-lg bg-[#39a900] text-white font-bold">Confirmar</button>
+      </div>
+    </div>
+  </div>
   <div id="modal-cargue" class="hidden fixed inset-0 z-[125] bg-slate-900/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-5xl w-full p-4 sm:p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
       <div class="flex justify-between items-center border-b pb-2"><h3 id="cargue-title" class="font-extrabold text-[#1b5e20] text-sm"></h3><button type="button" id="btn-cargue-cancel" aria-label="Cerrar">✕</button></div>

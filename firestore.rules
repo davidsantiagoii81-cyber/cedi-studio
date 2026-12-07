@@ -68,7 +68,9 @@ service cloud.firestore {
 
       // Resumen de la práctica que el aprendiz guarda al cerrar (sin notas): claves y tipos acotados
       function validPractica(p) {
-        return p is map && p.keys().hasOnly(['err', 'est', 'carg', 'huecos', 'docs1', 'docs', 'docsInt', 'ent', 'par', 'c29', 'd04', 'c06', 'c14', 'choq', 'reac', 'cuad', 'opt', 'km', 'gal', 'costo', 'corr', 'dev', 'rem', 'tmax', 'normaP', 'hora', 'eqN', 'eqOk', 't', 'vehOk', 'lifo', 'lr', 'cg', 'amarre', 'novOk', 'frio', 'veh', 'nov', 'placa', 'dia'])
+        return p is map && p.keys().hasOnly(['err', 'est', 'carg', 'huecos', 'docs1', 'docs', 'docsInt', 'ent', 'par', 'c29', 'd04', 'c06', 'c14', 'choq', 'reac', 'cuad', 'opt', 'km', 'gal', 'costo', 'corr', 'dev', 'rem', 'tmax', 'normaP', 'hora', 'eqN', 'eqOk', 't', 'vehOk', 'lifo', 'lr', 'cg', 'amarre', 'novOk', 'frio', 'veh', 'nov', 'placa', 'dia', 'proc'])
+          // Procesos de las guías (20-procesos.js): mapa pequeño de números y booleanos
+          && (!('proc' in p) || (p.proc is map && p.proc.size() <= 60))
           && (!('err' in p) || p.err is number)
           && (!('est' in p) || p.est is number)
           && (!('carg' in p) || p.carg is number)

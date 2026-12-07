@@ -21,6 +21,18 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Versión 5.5: los procesos de las guías dentro del CEDI 3D (diciembre 2026)
+
+Lo que enseña cada guía (sección 3.4 del manual) se practica dentro de la simulación, en el paso de la orden donde ocurre. Solo aparecen los procesos de las guías que el instructor habilitó en la ficha del aprendiz.
+
+- **Despacho (guías 01, 07 y 08):** cubicaje de la orden (peso, volumen y qué limita), verificación de las estibas contra la lista de empaque con una diferencia oculta, cargue físico estiba por estiba en el camión (con equipo si la bodega lo tiene), amarre con correas, cierre de puertas y precinto, y llamada al cliente con el protocolo.
+- **Recibo y almacenamiento (guías 02, 05, 09 y 10):** cita y cotejo de orden de compra, remisión y factura; conteo físico de las estibas con vencimiento y temperatura; cuarentena; tipo de estiba y capacidad; ubicación por ABC; kárdex promedio ponderado y conteo cíclico.
+- **Alistamiento y empaque (guías 00, 04, 06 y 07):** tipo de carga, método y tecnología de picking, ruta de picking con lotes FEFO/FIFO, armado del pallet por tendidos, rotulado ISO 780 y consolidación en contenedor.
+- **Operación (guías 02, 03 y 09):** preoperacional de los equipos (con fallas y "fuera de servicio"), ronda del cuarto frío con el formato de temperatura y tiempo de exposición, y auditoría de BPA.
+- **Cierre de la orden (guías 00, 01, 09 y 10):** devolución con causal y disposición final, PQRS por chat con radicado y plazo de la Ley 1755 de 2015, costo logístico total y tablero de indicadores con plan de mejora.
+
+Cada resultado se guarda en `practica.proc` de la orden (máximo 60 valores) y el instructor lo ve en **Ver práctica**. Hay que volver a publicar `firestore.rules` porque las reglas ahora aceptan ese campo. Con todas las guías activas una orden toma más tiempo: conviene dar más minutos de plazo.
+
 ## Versión 5.4: equipos, cuarto frío, flota, cargue y ruteo en la ciudad (diciembre 2026)
 
 - **12 equipos de manutención** (pestaña 🚜 Equipos del arquitecto): transpaletas manual y eléctrica, apilador, montacargas eléctrico y a gas (GLP), retráctil, trilateral, recogepedidos, carro plataforma, zorra, banda transportadora y estación de carga. El aprendiz decide cuáles comprar y ubicar; se habilitan cuando el instructor activa el cuarto de manutención (guía 02). En la simulación se sube con **F** (o E cerca del equipo) y la terminal WMS evalúa si usó el equipo adecuado en cada tarea. El montacargas a gas dentro del cuarto frío genera alerta.

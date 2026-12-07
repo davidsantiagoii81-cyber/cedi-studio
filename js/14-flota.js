@@ -250,7 +250,8 @@ function checklistPreoperacional(ord, onOk) {
 }
 function resumenNorma() {
   const n = S3D.normaLog; if (!n) return '';
-  return n.avisos.length ? `${n.placa}: ${n.avisos.length} pendiente(s) de normativa.` : `${n.placa} al día con la normativa.`;
+  const pl = n.placa || 'Vehículo sin placa';
+  return n.avisos.length ? `${pl}: ${n.avisos.length} pendiente(s) de normativa.` : `${pl} al día con la normativa.`;
 }
 $on('btn-apr-fleet', 'click', () => openFleetModal(Session.currentUser.id));
 $on('btn-3d-fleet', 'click', () => openFleetModal(Session.activeWarehouseOwnerId, S3D.wmsVehicle || undefined));

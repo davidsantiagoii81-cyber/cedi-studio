@@ -26,6 +26,7 @@ function construirPractica(ord, aTiempo) {
   if (n) { p.placa = String(n.placa || '').slice(0, 8); p.normaP = n.avisos.length; }
   if (S3D.salida) { p.dia = S3D.salida.dia; p.hora = S3D.salida.hora; }
   if (Array.isArray(S3D.eqLog) && S3D.eqLog.length) { p.eqN = S3D.eqLog.length; p.eqOk = S3D.eqLog.filter(x => x.nivel === 'ok').length; }
+  if (typeof procParaGuardar === 'function') { const pr = procParaGuardar(); if (Object.keys(pr).length) p.proc = pr; }
   return p;
 }
 
@@ -43,6 +44,38 @@ function practicaBadges(o) {
     ${'frio' in p ? b(p.frio, `🌡️ ${p.tmax}°`, 'Temperatura máxima del furgón') : ''}
     ${'nov' in p ? b(p.novOk || p.nov === 'cerrada', '⚠️ novedad', 'Manejo de la novedad') : ''}
   </div><button data-act="verPractica" data-a1="${esc(o.id)}" class="mt-1 text-[10px] font-bold text-sky-700 hover:underline">📊 Ver práctica</button>`;
+}
+// Procesos de las guías practicados en el CEDI 3D (ord.practica.proc)
+function cardsProcesos(q, li, card) {
+  const has = k => k in q, b = (k, t, f) => has(k) ? [li(!!q[k], q[k] ? t : f)] : [];
+  const n = (k, ok, t) => has(k) ? [li(ok, t)] : [];
+  return [
+    card('📥 Recibo y almacenamiento (guías 02, 05, 09, 10)', [...b('cita', 'Cita de recibo bien manejada', 'Cita de recibo mal manejada'),
+      ...b('docRec', 'Cotejo OC / remisión / factura', 'Cotejo documental con errores'),
+      ...n('conteo', q.conteo === q.conteoN, `Conteo físico: ${q.conteo}/${q.conteoN} estibas bien contadas`), ...b('inspDec', 'Decisión de recibo correcta', 'Decisión de recibo equivocada'),
+      ...b('cuarentena', 'Cuarentena y rótulo rojo', 'Cuarentena mal aplicada'), ...b('estiba', 'Tipo de estiba y capacidad', 'Estiba o capacidad mal elegida'),
+      ...b('ubic', 'Ubicación por ABC, nivel y segregación', 'Ubicación mal elegida'), ...b('capac', 'Capacidad de la ubicación bien calculada', 'Capacidad mal calculada'),
+      ...b('kardex', 'Kárdex promedio ponderado', 'Kárdex mal calculado'), ...b('ciclico', 'Conteo cíclico y exactitud', 'Conteo cíclico mal registrado')]),
+    card('🧺 Alistamiento y empaque (guías 00, 04, 06, 07)', [...b('tipoCarga', 'Tipo de carga identificado', 'Tipo de carga mal identificado'),
+      ...b('metodo', 'Método de picking adecuado', 'Método de picking inadecuado'), ...b('tecno', 'Tecnología de picking adecuada', 'Tecnología de picking inadecuada'),
+      ...n('pickErr', !q.pickErr, `${q.pickErr || 0} error(es) en ${q.lineas || 0} línea(s) de picking`), ...b('fefo', 'Rotación FEFO / FIFO', 'No respetó FEFO / FIFO'),
+      ...n('lph', null, `Productividad: ${q.lph} líneas por hora`), ...b('empaques', 'Niveles de empaque', 'Niveles de empaque equivocados'),
+      ...b('pallet', 'Pallet armado (tendidos, peso y altura)', 'Pallet mal armado'), ...b('rotulo', 'Rotulado ISO 780 y protección', 'Rótulos o protección incompletos'),
+      ...b('consol', 'Consolidación por destino', 'Consolidación equivocada'), ...b('contenedor', 'Contenedor adecuado', 'Contenedor inadecuado')]),
+    card('🚚 Despacho físico (guías 01, 07, 08)', [...b('cubOk', 'Cubicaje: peso, volumen y limitante', 'Cubicaje con errores'),
+      ...n('verifN', !!q.verifOk, q.verifOk ? 'Verificación: detectó la diferencia' : 'Verificación: no detectó la diferencia'),
+      ...n('cargFis', q.cargFisLifo !== false, `Cargó ${q.cargFis} estiba(s) en el camión${q.cargFisLifo === false ? ' fuera de orden LIFO' : ' en orden LIFO'}`),
+      ...n('manualKg', !q.manualKg, `${q.manualKg} kg levantados a mano sin equipo`), ...n('correas', q.correas > 0, `${q.correas} correa(s) de amarre`),
+      ...b('precinto', 'Precinto registrado', 'Precinto mal registrado'), ...b('precRoto', 'Sabe qué hacer con un precinto roto', 'No sabe qué hacer con un precinto roto'),
+      ...b('llamada', 'Llamada al cliente con el protocolo', 'Llamada sin el protocolo')]),
+    card('🏭 Operación del CEDI (guías 02, 03, 09)', [...n('preopEqN', q.preopEqOk === q.preopEqN, `Preoperacional de equipos: ${q.preopEqOk || 0}/${q.preopEqN} bien decididos`),
+      ...b('formT', 'Formato de control de temperatura', 'Formato de temperatura con errores'), ...b('frioEv', 'Evento de frío bien manejado', 'Evento de frío mal manejado'),
+      ...b('frioMant', 'Mantenimiento del cuarto frío', 'Mantenimiento del cuarto frío equivocado'), ...n('frioPausa', false, `${q.frioPausa} vez/veces superó el tiempo de exposición al frío`),
+      ...n('bpa', q.bpa === q.bpaN, `Auditoría BPA: ${q.bpa}/${q.bpaN} hallazgos bien resueltos`)]),
+    card('📊 Cierre (guías 00, 01, 09, 10)', [...b('devOk', 'Devolución: causal y disposición final', 'Devolución mal clasificada'), ...b('devDoc', 'Documentos de la devolución', 'Devolución sin documentar'),
+      ...b('pqrs', 'PQRS con protocolo y plazo legal', 'PQRS sin protocolo o plazo'), ...b('costoTot', 'Costo logístico total', 'Costo logístico mal calculado'),
+      ...b('kpiPlan', 'Plan de mejora enfocado en la causa', 'Plan de mejora sin foco'), ...n('kpiRojos', !q.kpiRojos, `${q.kpiRojos || 0} indicador(es) por debajo de la meta`)])
+  ];
 }
 function openPracticaModal(id) {
   const o = DB.orders.find(x => x.id === id) || OrderHist.items.find(x => x.id === id); if (!o || !o.practica) return;
@@ -66,7 +99,8 @@ function openPracticaModal(id) {
     card('🚓 Comparendos (referencia)', 'ent' in p ? Object.entries(COMPARENDOS).map(([k, [cod, t]]) => li(!p[k], `${cod} ${t}: ${p[k] || 0}`)) : []),
     card('⚠️ Novedad y logística inversa', 'nov' in p ? [li(p.novOk || p.nov === 'cerrada', { averia: 'Estiba averiada', ausente: 'Cliente ausente', cerrada: 'Vía cerrada por obra' }[p.nov] + (p.nov === 'cerrada' ? ': encontró otra ruta' : p.novOk ? ': bien manejada' : ': mal manejada')),
       li(null, `${p.dev || 0} estiba(s) devueltas al CEDI`)] : []),
-    card('🌡️ Cadena de frío', 'frio' in p ? [li(p.frio, `Máxima del furgón: ${p.tmax} °C (límite 8 °C)`)] : [])
+    card('🌡️ Cadena de frío', 'frio' in p ? [li(p.frio, `Máxima del furgón: ${p.tmax} °C (límite 8 °C)`)] : []),
+    ...cardsProcesos(p.proc || {}, li, card)
   ];
   $id('practica-title').textContent = `📊 ${o.code} · ${st ? st.name : ''} · ${ORDER_TYPE_ES[o.type] || o.type}`;
   $id('practica-body').innerHTML = secs.join('') + `<div class="sm:col-span-2 text-[11px] text-slate-600 bg-slate-50 rounded-lg p-2"><strong>Retroalimentación:</strong> ${esc(o.feedback || '')}</div>`;

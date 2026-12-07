@@ -100,7 +100,7 @@ La flota se guarda dentro del documento de la bodega (`fleet`), sin lecturas ext
 
 ## Resumen de la práctica (versión 5.4 ampliada)
 
-Al cerrar una orden, el navegador del aprendiz guarda `practica`: un mapa plano con números, sí/no y textos cortos (vehículo, placa, día, novedad). Las reglas (`validPractica`) solo aceptan las claves conocidas, revisan el tipo de cada una y limitan el largo de los textos; cualquier otro campo se rechaza. No contiene notas ni datos personales. Como todo lo que envía el navegador, es un registro de la práctica, no una prueba infalsificable. Hay que publicar las reglas de nuevo (`npm run deploy:reglas`).
+Al cerrar una orden, el navegador del aprendiz guarda `practica`: un mapa plano con números, sí/no y textos cortos (vehículo, placa, día, novedad). Las reglas (`validPractica`) solo aceptan las claves conocidas, revisan el tipo de cada una y limitan el largo de los textos; cualquier otro campo se rechaza. Los procesos de las guías van en `practica.proc`, un mapa de máximo 60 valores (números o sí/no). No contiene notas ni datos personales. Como todo lo que envía el navegador, es un registro de la práctica, no una prueba infalsificable. Hay que publicar las reglas de nuevo (`npm run deploy:reglas`).
 
 ## Límites que siguen existiendo
 

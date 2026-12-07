@@ -197,6 +197,8 @@ function setupWMSSimulation(orderId) {
 
   S3D.wmsStepIdx = 0; S3D.wmsDamageReported = false; S3D.wmsErrors = 0; S3D.carryingCargo = false;
   S3D.cargueLog = null; S3D.preopOk = false; S3D.normaLog = null; S3D.rutaLog = null; S3D.docsLog = null; S3D.salida = null; S3D.eqLog = S3D.eqLog || [];
+  if (typeof resetProcesos === 'function') resetProcesos();
+  if (typeof prepararProcesosOrden === 'function') prepararProcesosOrden(ord);
   updateWMSUI();
 }
 
@@ -254,11 +256,14 @@ function updateWMSUI() {
   const ord = DB.orders.find(o => o.id === Session.activeOrderId);
   const step = S3D.wmsSteps[S3D.wmsStepIdx];
   if (!ord || !step) return;
+  // Si hay una microtarea en curso (proceso de una guía), la terminal muestra esa tarea
+  const micro = typeof microCur === 'function' ? microCur() : null;
+  const T = (typeof wmsTarget === 'function' && wmsTarget()) || step.target;
   $id('wms-order-code').textContent = ord.code;
   $id('wms-step-label').textContent = `Paso ${S3D.wmsStepIdx + 1} / ${S3D.wmsSteps.length}`;
-  $id('wms-step-title').textContent = step.title;
-  $id('wms-step-desc').textContent = step.desc;
-  if ($id('wms-how-box')) $id('wms-how-box').innerHTML = `<strong>👉 ¿Qué hacer?</strong> ${step.how}`;
+  $id('wms-step-title').textContent = micro ? `${step.title} · ${micro.titulo || 'Proceso'}` : step.title;
+  $id('wms-step-desc').textContent = micro ? micro.label : step.desc;
+  if ($id('wms-how-box')) $id('wms-how-box').innerHTML = `<strong>👉 ¿Qué hacer?</strong> ${micro ? (micro.how || 'Camina al punto amarillo y pulsa E.') : step.how}`;
   if ($id('wms-tip-box')) $id('wms-tip-box').innerHTML = `<strong>💡 Tip Logístico:</strong> ${step.tip}`;
   if ($id('wms-progress-dots')) {
     $id('wms-progress-dots').innerHTML = S3D.wmsSteps.map((s, idx) => {
@@ -270,20 +275,22 @@ function updateWMSUI() {
   $id('wms-sku-box').innerHTML = `
     <div class="flex justify-between"><span class="text-slate-400">PRODUCTOS:</span><span class="text-white">${lines.length} · ${esc(lines.reduce((a, l) => a + (Number(l.qty) || 0), 0))} un</span></div>
     <div class="pt-1 border-t border-slate-800 space-y-0.5">${lines.map(it => `<div class="flex justify-between gap-2 text-[10px]"><span class="text-emerald-300 truncate"><span class="text-slate-500">${esc(it.skuCode)}</span> ${esc(it.skuName)}</span><span class="text-white font-bold shrink-0">${esc(it.qty)} un</span></div>`).join('')}</div>
-    <div class="flex justify-between pt-1 border-t border-slate-800"><span class="text-slate-400">DESTINO:</span><span class="text-amber-300 font-bold">${esc(step.target.label)}</span></div>`;
+    <div class="flex justify-between pt-1 border-t border-slate-800"><span class="text-slate-400">DESTINO:</span><span class="text-amber-300 font-bold">${esc(T.label)}</span></div>`;
 
-  if (S3D.beaconRing) { S3D.beaconRing.visible = true; S3D.beaconRing.position.set(step.target.x, step.target.y + 0.08, step.target.z); }
-  if (S3D.targetPillar) { S3D.targetPillar.visible = true; S3D.targetPillar.position.set(step.target.x, step.target.y + 3.6, step.target.z); }
+  if (S3D.beaconRing) { S3D.beaconRing.visible = true; S3D.beaconRing.position.set(T.x, T.y + 0.08, T.z); }
+  if (S3D.targetPillar) { S3D.targetPillar.visible = true; S3D.targetPillar.position.set(T.x, T.y + 3.6, T.z); }
   if (S3D.targetLabelSprite) { S3D.simGroup.remove(S3D.targetLabelSprite); S3D.targetLabelSprite = null; }
-  S3D.targetLabelSprite = makeTargetLabelSprite(`📍 PASO ${S3D.wmsStepIdx + 1}: ${step.target.label}`);
-  S3D.targetLabelSprite.position.set(step.target.x, step.target.y + 5.1, step.target.z);
+  S3D.targetLabelSprite = makeTargetLabelSprite(micro ? `📍 ${T.label}` : `📍 PASO ${S3D.wmsStepIdx + 1}: ${T.label}`);
+  S3D.targetLabelSprite.position.set(T.x, T.y + 5.1, T.z);
   S3D.simGroup.add(S3D.targetLabelSprite);
 
   if (typeof window.updateSimGuideBanner === 'function') window.updateSimGuideBanner(99, false);
 }
 
-async function executeWMSStep() {
+// fromProc = true cuando lo llama un proceso al terminar (no se vuelve a exigir la distancia)
+async function executeWMSStep(fromProc) {
   if (!requireEPP()) return;
+  if (typeof microActive === 'function' && microActive()) return microAct();
   const ord = DB.orders.find(o => o.id === Session.activeOrderId);
   if (ord && !S3D.wmsVehicle) {
     sfx.err(); showToast('🚚 Primero elige el vehículo para esta orden en la terminal WMS.', 'warn');
@@ -296,7 +303,7 @@ async function executeWMSStep() {
   const dist = Math.hypot(S3D.playerPos.x - step.target.x, S3D.playerPos.z - step.target.z);
   const dy = Math.abs(S3D.playerPos.y - step.target.y);
   // Validación real de distancia horizontal Y altura (obliga a subir al mezanine en 2do nivel)
-  if (dist > 4.6 || dy > 1.6) {
+  if (fromProc !== true && (dist > 4.6 || dy > 1.6)) {
     sfx.err(); S3D.wmsErrors++;
     const msg = dy > 1.6
       ? 'Debes subir al 2do nivel (3.4 m) por la escalera lateral del Mezanine.'
@@ -305,10 +312,12 @@ async function executeWMSStep() {
     return showToast(msg, 'warn');
   }
   if (step.isMezzanine && S3D.equip) { sfx.err(); return showToast('Bájate del equipo (F) para subir la escalera del mezanine a pie.', 'warn'); }
-  // Despacho: plan de ruta y cargue del camión en el muelle; revisión preoperacional en portería
-  if (step.cargue && ord.type === 'outbound' && !S3D.cargueLog && typeof openCargueModal === 'function') { openCargueModal(ord, () => executeWMSStep()); return; }
-  if (step.cargue && ord.type === 'outbound' && !S3D.docsLog && typeof openDocsModal === 'function') { openDocsModal(ord, () => executeWMSStep()); return; }
-  if (step.tarea === 'porteria' && ord.type === 'outbound' && !S3D.preopOk && typeof checklistPreoperacional === 'function') { checklistPreoperacional(ord, () => { S3D.preopOk = true; executeWMSStep(); }); return; }
+  // Procesos de las guías habilitadas (20-procesos.js y siguientes), en orden, antes de cerrar el paso:
+  // plan de cargue, verificación, cargue físico, documentos, preoperacional, conteo, picking...
+  if (typeof siguienteProceso === 'function') {
+    const h = siguienteProceso(step, ord);
+    if (h) { h.run(ord, () => executeWMSStep(true)); return; }
+  }
   sfx.ok();
   if (typeof registrarEquipoEnPaso === 'function') registrarEquipoEnPaso(step);
   S3D.carryingCargo = !!step.carriesAfter;
@@ -327,6 +336,11 @@ async function executeWMSStep() {
 
 // Cierre de la orden: retroalimentación concreta (máx. 300 caracteres) y regreso al portal
 async function finishWMSOrder(ord) {
+  // Cierre de la orden según las guías: devoluciones, PQRS, indicadores, costos
+  if (typeof siguienteCierre === 'function') {
+    const h = siguienteCierre(ord);
+    if (h) { h.run(ord, () => finishWMSOrder(ord)); return; }
+  }
   {
     const veh = evaluateVehicle(ord, S3D.wmsVehicle);
     const aTiempo = Date.now() <= ord.deadlineAt;
@@ -342,7 +356,8 @@ async function finishWMSOrder(ord) {
       typeof resumenRuta === 'function' ? resumenRuta() : '',
       typeof resumenNorma === 'function' ? resumenNorma() : '',
       typeof resumenFrio === 'function' ? resumenFrio() : '',
-      typeof resumenEquipos === 'function' ? resumenEquipos() : ''
+      typeof resumenEquipos === 'function' ? resumenEquipos() : '',
+      typeof resumenProcesos === 'function' ? resumenProcesos() : ''
     ];
     ord.status = aTiempo ? 'completada' : 'vencida';
     delete ord.grade;
@@ -669,8 +684,8 @@ window.addEventListener('keydown', e => {
   if (!$id('view-3d').classList.contains('hidden') && k === 'e' && Session.studioMode !== 'architect') {
     if (toggleNearestDoor() || Session.studioMode !== 'simulation') return;
     // E también sirve para subirse a un equipo cercano, si no estás en el punto de la tarea
-    const st = S3D.wmsSteps[S3D.wmsStepIdx];
-    const enPunto = st && Math.hypot(st.target.x - S3D.playerPos.x, st.target.z - S3D.playerPos.z) <= 4.6;
+    const st = typeof wmsTarget === 'function' ? wmsTarget() : (S3D.wmsSteps[S3D.wmsStepIdx] || {}).target;
+    const enPunto = st && Math.hypot(st.x - S3D.playerPos.x, st.z - S3D.playerPos.z) <= 4.6;
     if (!S3D.equip && !enPunto && nearestEquipment(2.4)) { toggleEquipment(); return; }
     executeWMSStep();
   }
@@ -784,7 +799,7 @@ function animate3D() {
     $id('hud-3d-level').textContent = S3D.playerPos.y > 2.0 ? `Piso 2 (${S3D.playerPos.y.toFixed(1)}m)` : `Piso 1 (${S3D.playerPos.y.toFixed(1)}m)`;
 
     if (Session.studioMode === 'simulation' && S3D.wmsSteps[S3D.wmsStepIdx]) {
-      const st = S3D.wmsSteps[S3D.wmsStepIdx];
+      const st = { target: (typeof wmsTarget === 'function' && wmsTarget()) || S3D.wmsSteps[S3D.wmsStepIdx].target };
       const dist = Math.hypot(st.target.x - S3D.playerPos.x, st.target.z - S3D.playerPos.z);
       S3D.guideArrow.visible = true; S3D.guideArrow.position.copy(S3D.playerPos);
       S3D.guideArrow.rotation.y = Math.atan2(st.target.x - S3D.playerPos.x, st.target.z - S3D.playerPos.z);

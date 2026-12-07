@@ -139,6 +139,8 @@ function evaluarCargue() {
   items.push({ ok: cgOk, txt: `Centro de gravedad al ${Math.round(cgPct)}% de la plataforma desde la cabina${cgOk ? '' : cgPct > 60 ? ' · muy atrás: la dirección pierde agarre' : ' · muy adelante: sobrecarga el eje delantero'}` });
   const am = evaluarAmarre(leerAmarre(), placed < v.pallets);
   items.push({ ok: am.ok, txt: `Aseguramiento: ${am.txt}` });
+  const vol = typeof itemVolumenCargue === 'function' ? itemVolumenCargue(CARGUE.ord, v) : null;
+  if (vol) items.push(vol);
   const n = NORMA_CO.config[v.id], pbv = n.tara + kg;
   items.push({ ok: kg <= v.ton * 1000 && pbv <= n.pbvMax, txt: `Peso: ${fmtKg(kg)} de ${fmtKg(v.ton * 1000)} · peso bruto ${fmtKg(pbv)} de ${fmtKg(n.pbvMax)} legales (${n.conf})` });
   return { items, placed, total, lifo, huecos, lrOk, cgOk, cgPct, lrPct, kg, amarre: Object.assign(leerAmarre(), { ok: am.ok }) };
