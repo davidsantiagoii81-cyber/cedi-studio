@@ -271,17 +271,7 @@ function buildWarehouseShell(w, d) {
     bx(S3D.shellGroup, 0.9, 0.18, 0.4, M3(0x1e293b, { emissive: 0xfef3c7, emissiveIntensity: 0.8 }), px, 8.5, pz);
   });
 
-  // Paso cebra y carriles hacia portería
-  const paintW = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-  const paintY = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
-  for (let zx = -3.2; zx <= 3.2; zx += 0.9) {
-    const st = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 2.4), paintW);
-    st.rotation.x = -Math.PI / 2; st.position.set(zx, -0.02, d / 2 + 5.5); S3D.shellGroup.add(st);
-  }
-  [-3.8, 3.8].forEach(lx => {
-    const lane = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 16), paintY);
-    lane.rotation.x = -Math.PI / 2; lane.position.set(lx, -0.02, d / 2 + 10); S3D.shellGroup.add(lane);
-  });
+  // Sin paso cebra ni carriles pintados en el patio: la señalización la ubica el grupo de aprendices
 
   // Portería exterior detallada + talanquera rayada
   const gz = d / 2 + 15;

@@ -93,7 +93,7 @@ function buildColdAnnex(g, it) {
   bx(a, 2 * P + 0.8, 0.12, 0.16, acero, P / 2, 3.86, zp - 0.02);
   const slide = new THREE.Group(); slide.position.set(0, 0, zp); a.add(slide);
   bx(slide, P + 0.24, 3.7, 0.14, M3(0xe0f2fe, { roughness: 0.3 }), 0, 1.86, 0);
-  bx(slide, P + 0.28, 0.14, 0.18, azul, 0, 3.7, 0); bx(slide, P + 0.28, 0.3, 0.18, M3(0xfacc15), 0, 0.16, 0);
+  bx(slide, P + 0.28, 0.14, 0.18, azul, 0, 3.7, 0); bx(slide, P + 0.28, 0.3, 0.18, azul, 0, 0.16, 0);
   bx(slide, 0.6, 0.45, 0.16, M3(0x7dd3fc, { metalness: 0.7, roughness: 0.1 }), 0, 2.2, 0);
   bx(slide, 0.08, 0.9, 0.12, oscuro, P / 2 - 0.25, 1.3, -0.12);
   const door = { itemId: it.id, mesh: slide, type: 'cold_door', slide: P + 0.2, isOpen: false, pos: new THREE.Vector3(G.puerta.x, 0, G.puerta.z), label: 'Puerta ' + (it.label || 'Cuarto Frío') };

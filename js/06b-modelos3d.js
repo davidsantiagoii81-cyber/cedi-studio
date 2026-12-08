@@ -72,11 +72,8 @@ function industrialWallMaterial() {
   }
   x.fillStyle = '#39a900'; x.fillRect(0, 330, 512, 12);
   x.fillStyle = '#64748b'; x.fillRect(0, 342, 512, 130);
-  x.fillStyle = '#facc15'; x.fillRect(0, 472, 512, 40);
-  x.fillStyle = '#0f172a';
-  for (let px = -40; px < 560; px += 48) {
-    x.beginPath(); x.moveTo(px, 512); x.lineTo(px + 24, 512); x.lineTo(px + 48, 472); x.lineTo(px + 24, 472); x.closePath(); x.fill();
-  }
+  // Sin franja amarilla/negra pintada: la señalización y demarcación la ubica el grupo de aprendices
+  x.fillStyle = '#475569'; x.fillRect(0, 472, 512, 40);
   const t = finishTex(new THREE.CanvasTexture(c));
   t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(4, 1);
   return (_tex.wall = new THREE.MeshStandardMaterial({ map: t, roughness: 0.5, metalness: 0.35, bumpMap: t, bumpScale: 0.8 }));
@@ -119,7 +116,7 @@ function floorMaterial(w, d) {
   x.strokeStyle = 'rgba(15,23,42,0.42)'; x.lineWidth = 2;
   for (let px = 0; px <= c.width; px += c.width / (w / 5)) { x.beginPath(); x.moveTo(px, 0); x.lineTo(px, c.height); x.stroke(); }
   for (let py = 0; py <= c.height; py += c.height / (d / 5)) { x.beginPath(); x.moveTo(0, py); x.lineTo(c.width, py); x.stroke(); }
-  x.strokeStyle = '#facc15'; x.lineWidth = 10; x.strokeRect(16, 16, c.width - 32, c.height - 32);
+  // Sin línea amarilla perimetral: la demarcación de piso la pinta el grupo de aprendices
   const t = finishTex(new THREE.CanvasTexture(c));
   // Concreto pulido con laca epóxica: reflejos suaves y micro-relieve
   return new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.42, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.35, bumpMap: noiseBump('concreto', Math.max(4, Math.round(w / 6))), bumpScale: 0.35 });
