@@ -351,56 +351,9 @@ function sugerenciasEquipos(wh) {
 // La cortina NO se pone sola con la puerta: el aprendiz decide si la ubica.
 // Sin cortina, cada segundo con la puerta abierta el cuarto pierde frío.
 // =========================================================================
-ASSETS_3D.push({ id: 'asset_cold_curtain', category: 'asset', name: 'Cortina PVC Cuarto Frío (opcional)', w: 2.6, d: 0.3, pallets: 0, role: 'cold_curtain', icon: '🎐',
-  hint: 'Tiras de PVC transparentes de 3–4 mm que se cruzan caminando o con el equipo. Ubícala junto a la puerta del cuarto frío para que no se escape el frío.' });
-function buildColdCurtain(g, item) {
-  const w = item.w || 2.6;
-  bx(g, w + 0.2, 0.14, 0.18, M3(0x94a3b8, { metalness: 0.6 }), 0, 2.75, 0);
-  const strips = new THREE.Group(); strips.name = 'curtainStrips'; g.add(strips);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xbfe7ff, transparent: true, opacity: 0.38, roughness: 0.1, metalness: 0.1, side: THREE.DoubleSide, depthWrite: false });
-  const n = Math.max(6, Math.round(w / 0.2));
-  for (let i = 0; i < n; i++) {
-    const p = new THREE.Group(); p.position.set(-w / 2 + (i + 0.5) * (w / n), 2.7, (i % 2) * 0.03); strips.add(p);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w / n + 0.03, 2.66, 0.006), mat); m.position.y = -1.33; p.add(m);
-  }
-  // Sin colisión: se cruza caminando o con el equipo
-}
 // Temperatura del cuarto frío durante la simulación
 const COLD = { SET: -18, ALARMA: -15, QUIEBRE: -12 };
-function resetColdSim() { S3D.coldTemp = COLD.SET; S3D.coldMax = COLD.SET; S3D.coldOpenSecs = 0; S3D.coldAlarmed = false; }
-function coldCurtainNearDoor() {
-  const doors = S3D.items.filter(i => i.role === 'cold_door');
-  return doors.length > 0 && doors.every(d => S3D.items.some(c => c.role === 'cold_curtain' && Math.hypot(c.x - d.x, c.z - d.z) < 3.2));
-}
-function updateColdRoom(dt) {
-  const hud = $id('hud-3d-cold');
-  if (!S3D.items.some(i => i.role === 'cold_room')) { if (hud) hud.classList.add('hidden'); return; }
-  if (S3D.coldTemp === undefined) resetColdSim();
-  const open = S3D.doors.some(d => d.type === 'cold_door' && d.isOpen);
-  const cortina = coldCurtainNearDoor();
-  if (open) {
-    S3D.coldOpenSecs += dt;
-    S3D.coldTemp = Math.min(8, S3D.coldTemp + dt * (cortina ? 0.03 : 0.25)); // la cortina frena el intercambio de aire
-  } else S3D.coldTemp = Math.max(COLD.SET, S3D.coldTemp - dt * 0.12); // el equipo de frío recupera
-  S3D.coldMax = Math.max(S3D.coldMax, S3D.coldTemp);
-  if (S3D.coldTemp > COLD.ALARMA && !S3D.coldAlarmed && Session.studioMode === 'simulation') {
-    S3D.coldAlarmed = true; sfx.err();
-    showToast(`🌡️ El cuarto frío subió a ${S3D.coldTemp.toFixed(1)} °C: cierra la puerta${cortina ? '' : ' (una cortina PVC evita esta pérdida)'}.`, 'warn');
-  }
-  if (hud) {
-    hud.classList.remove('hidden');
-    const t = S3D.coldTemp, c = t > COLD.QUIEBRE ? 'text-red-400' : t > COLD.ALARMA ? 'text-amber-300' : 'text-sky-300';
-    hud.innerHTML = `❄️ <strong class="${c}">${t.toFixed(1)} °C</strong> ${open ? '🚪<strong class="text-amber-300">abierta</strong>' : '🚪cerrada'}${cortina ? ' · 🎐' : ' · <span class="text-amber-300">sin cortina</span>'}`;
-    hud.title = 'Temperatura del cuarto frío (meta −18 °C). La cortina PVC frena la pérdida de frío con la puerta abierta.';
-  }
-  // Las tiras se abren al pasar
-  S3D.itemsGroup.children.forEach(gp => {
-    const st = gp.getObjectByName('curtainStrips'); if (!st) return;
-    const near = Math.hypot(gp.position.x - S3D.playerPos.x, gp.position.z - S3D.playerPos.z) < 1.6;
-    st.children.forEach((p, i) => { p.rotation.x += ((near ? 0.9 * (i % 2 ? 1 : -1) * 0.6 : Math.sin(simTime * 2 + i) * 0.02) - p.rotation.x) * 0.15; });
-  });
-  if (S3D.equip && S3D.equip.combustion && playerInColdRoom()) warnGas();
-}
+// resetColdSim, updateColdRoom y la cortina de cada cuarto frío están en 28-cuarto-frio.js
 function resumenFrio() {
   if (S3D.coldMax === undefined || S3D.coldMax <= COLD.ALARMA) return '';
   return S3D.coldMax > COLD.QUIEBRE ? `Cuarto frío llegó a ${S3D.coldMax.toFixed(0)} °C: riesgo de romper la cadena de frío.` : `Cuarto frío subió a ${S3D.coldMax.toFixed(0)} °C con la puerta abierta.`;
@@ -413,7 +366,7 @@ const coldSuitComplete = () => coldSuitMissing().length === 0;
 // Nadie entra al cuarto frío sin el traje completo, aunque la puerta esté abierta
 function coldRoomBlocks(nx, nz) {
   if (Session.studioMode !== 'simulation' || coldSuitComplete()) return false;
-  const inside = (x, z) => S3D.items.some(r => r.role === 'cold_room' && (() => { const { lx, lz } = worldToLocal({ x: r.x, z: r.z, rot: r.rotation }, x, z); return Math.abs(lx) < r.w / 2 && Math.abs(lz) < r.d / 2; })());
+  const inside = (x, z) => S3D.items.some(r => r.role === 'cold_room' && (() => { const { lx, lz } = worldToLocal({ x: r.x, z: r.z, rot: r.rotation }, x, z); return Math.abs(lx) < r.w / 2 + 0.7 && Math.abs(lz) < r.d / 2 + 0.7; })()); // incluye el marco de la puerta
   if (inside(nx, nz) && !inside(S3D.playerPos.x, S3D.playerPos.z)) {
     if (!S3D._coldWarnAt || Date.now() - S3D._coldWarnAt > 3000) {
       S3D._coldWarnAt = Date.now(); sfx.err();

@@ -415,7 +415,7 @@ $on('insp-toggle-handling-room', 'change', e => applyInstructorZoneToggle('handl
 
 function render3DCatalog(tab) {
   const wh = Session.activeWarehouseOwnerId ? ensureWarehouse(Session.activeWarehouseOwnerId) : null;
-  const list = tab === 'zones' ? ZONES_3D : tab === 'equipos' ? ASSETS_3D.filter(a => a.role === 'equipment') : ASSETS_3D.filter(a => a.role !== 'equipment');
+  const list = tab === 'zones' ? ZONES_3D : tab === 'equipos' ? ASSETS_3D.filter(a => a.role === 'equipment') : tab === 'senales' ? ASSETS_3D.filter(a => a.senal) : ASSETS_3D.filter(a => a.role !== 'equipment' && !a.senal);
   // Las zonas especiales se ven siempre: bloqueadas (🔒) hasta que el instructor las active
   $id('studio-catalog-list').innerHTML = list.map(it => {
     const locked = isCatalogItemLocked(it, wh);
@@ -436,12 +436,13 @@ function render3DCatalog(tab) {
   }));
 }
 function selectCatalogTab(tab) {
-  ['zones', 'assets', 'equipos'].forEach(t => { const b = $id('studio-tab-' + t); if (b) b.className = 'py-1.5 rounded-lg text-xs font-bold ' + (t === tab ? 'bg-[#39a900] text-white' : 'text-slate-400'); });
+  ['zones', 'assets', 'equipos', 'senales'].forEach(t => { const b = $id('studio-tab-' + t); if (b) b.className = 'py-1.5 rounded-lg text-xs font-bold ' + (t === tab ? 'bg-[#39a900] text-white' : 'text-slate-400'); });
   render3DCatalog(tab);
 }
 $on('studio-tab-zones', 'click', () => selectCatalogTab('zones'));
 $on('studio-tab-assets', 'click', () => selectCatalogTab('assets'));
 $on('studio-tab-equipos', 'click', () => selectCatalogTab('equipos'));
+$on('studio-tab-senales', 'click', () => selectCatalogTab('senales'));
 $on('btn-3d-select-tool', 'click', () => { S3D.activeTool = null; if (typeof updateGhost === 'function') updateGhost(null); if (typeof window.updateArchitectActionBar === 'function') window.updateArchitectActionBar(); });
 
 $on('btn-3d-back', 'click', () => {
@@ -662,7 +663,7 @@ function toggleNearestDoor() {
   let ok = false;
   S3D.doors.forEach(d => {
     if (Math.hypot(S3D.playerPos.x - d.pos.x, S3D.playerPos.z - d.pos.z) < 5.0) {
-      if (d.type === 'cold_door' && !d.isOpen && !S3D.eppEquipped) {
+      if (d.type === 'cold_door' && !d.isOpen && !S3D.eppEquipped && Session.studioMode === 'simulation') {
         sfx.err();
         showToast('❄️ Acceso bloqueado: para el Cuarto Frío necesitas el traje completo. Te falta: ' + coldSuitMissing().join(', ') + ' (botón 🦺 EPP).', 'warn');
         if ($id('wms-status-log')) $id('wms-status-log').textContent = '> ❄️ BLOQUEADO: ponte el traje de cuarto frío completo.';
@@ -799,6 +800,7 @@ function animate3D() {
       if (d.type === 'gate') d.mesh.position.y += ((d.isOpen ? 3.5 : 0) - d.mesh.position.y) * 0.12;
       else if (d.type === 'door') d.mesh.rotation.y += ((d.isOpen ? Math.PI / 2 : 0) - d.mesh.rotation.y) * 0.14;
       else if (d.type === 'barrier') d.mesh.rotation.z += ((d.isOpen ? Math.PI / 2.2 : 0) - d.mesh.rotation.z) * 0.12;
+      else if (d.type === 'cold_door') d.mesh.position.x += ((d.isOpen ? d.slide : 0) - d.mesh.position.x) * (1 - Math.exp(-dt * 3.5)); // puerta corrediza del cuarto frío
     });
     $id('btn-3d-context-action').classList.toggle('hidden', !near);
     $id('hud-3d-pos').textContent = `${S3D.playerPos.x.toFixed(1)}, ${S3D.playerPos.z.toFixed(1)}`;

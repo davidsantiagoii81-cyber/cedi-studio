@@ -245,8 +245,8 @@ const PRESETS = [
 // Bloqueadas por defecto. Compatibilidad: si una bodega antigua ya las tenía colocadas, siguen activas.
 const SPECIAL_ZONES = {
   cold_room: { label: 'Cuarto Frío', icon: '❄️', items: () => [
-    { id: uid('z'), category: 'zone', typeId: 'zone_cuarto_frio', role: 'cold_room', label: 'Cuarto Frío ZAF-1', color: '#0284c7', x: 13, z: -2, w: 10, d: 7, rotation: 0 },
-    { id: uid('a'), category: 'asset', typeId: 'asset_cold_door', role: 'cold_door', label: 'Puerta Cuarto Frío', x: 8, z: -2, w: 2.4, d: 1.2, pallets: 0, rotation: 90 }] },
+    // Anexo afuera del muro oriental; la puerta va en el muro (acceso desde la bodega). El aprendiz lo mueve y lo equipa.
+    { id: uid('z'), category: 'zone', typeId: 'zone_cuarto_frio', role: 'cold_room', label: 'Cuarto Frío ZAF-1', color: '#0284c7', x: 27.5, z: -4, w: 10, d: 7, rotation: 0 }] },
   handling_room: { label: 'Cuarto de Equipos de Manutención', icon: '🚜', items: () => [
     { id: uid('z'), category: 'zone', typeId: 'zone_manutencion', role: 'handling_room', label: 'Equipos Manutención', color: '#f59e0b', x: 13, z: 7, w: 9, d: 6, rotation: 0 }] }
 };
@@ -263,7 +263,11 @@ function setSpecialZone(wh, role, enabled) {
   if (!Array.isArray(wh.items)) wh.items = [];
   if (enabled) {
     // Se coloca en una posición sugerida; el aprendiz la puede mover, redimensionar o quitar
-    if (!wh.items.some(i => i.role === role)) wh.items.push(...SPECIAL_ZONES[role].items());
+    if (!wh.items.some(i => i.role === role)) {
+      const nuevos = SPECIAL_ZONES[role].items();
+      nuevos.forEach(n => { if (n.role === 'cold_room') n.x = (wh.w || 44) / 2 + 0.21 + n.w / 2; });
+      wh.items.push(...nuevos);
+    }
   } else {
     wh.items = wh.items.filter(i => i.role !== role && !(role === 'cold_room' && (i.role === 'cold_door' || i.role === 'cold_curtain')) && !(role === 'handling_room' && i.role === 'equipment'));
   }
@@ -293,7 +297,6 @@ function createDefaultWarehouseData(ownerId, idx = 0) {
       { id: uid('a'), category: 'asset', typeId: 'asset_pallet', role: 'pallet', label: 'Estiba Vacía #1', x: -13, z: -10, w: 1.4, d: 1.2, pallets: 1, rotation: 0, cargo: { sku: '', qty: 0 } },
       { id: uid('a'), category: 'asset', typeId: 'asset_qc_table', role: 'qc_table', label: 'Mesa QC-01', x: -14, z: -2, w: 3, d: 2, pallets: 0, rotation: 0 },
       { id: uid('a'), category: 'asset', typeId: 'asset_packing_station', role: 'packing_table', label: 'Mesa Packing #1', x: -6, z: 10, w: 3, d: 2, pallets: 0, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_demarc_lane', role: 'demarcation', label: 'Demarcación Pasillo', x: 2, z: 11, w: 8, d: 1.6, pallets: 0, rotation: 0 },
       { id: uid('a'), category: 'asset', typeId: 'asset_mezzanine', role: 'mezzanine', label: 'Mezanine 2do Nivel', x: -5, z: 2, w: 6, d: 5, pallets: 0, rotation: 0 }
     ]
   };

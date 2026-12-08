@@ -21,6 +21,31 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Cuarto frío como anexo exterior y señalización del aprendiz (diciembre 2026)
+
+**Cuarto frío.** Ya no se pone dentro de la bodega encima de las estanterías:
+
+- Va **afuera**, pegado a un muro de la bodega. Al moverlo se pega solo al muro más cercano; con R se cambian el largo y el fondo.
+- Se entra **desde la bodega** por una **puerta corrediza de 3,2 m** abierta en ese muro, con tecla E y animación. Por ahí pasan los equipos de manutención.
+- Sus muros aislados son sólidos: no se atraviesan ni desde la bodega ni desde el patio. Sin el traje térmico completo no se entra aunque la puerta esté abierta.
+- En las propiedades de cada cuarto frío, el aprendiz decide si le pone:
+  - **unidad de refrigeración**: evaporador adentro y condensadora afuera. Sin ella el cuarto no enfría.
+  - **cortina PVC en la puerta**: va montada en el marco, no es un objeto aparte.
+  - **termómetro**: va junto a la puerta y muestra la temperatura real. Sin él, el HUD no muestra la temperatura.
+- Se pueden tener varios cuartos fríos, cada uno con su propia temperatura, y llevar racks y estibas adentro.
+- Las bodegas que tenían el cuarto frío adentro lo pasan al muro más cercano. La puerta suelta se quita y la cortina suelta pasa a ser la opción del cuarto.
+
+**Señalización (pestaña 🪧 Señales del diseñador).** La plataforma no la pone: el aprendiz la ubica donde y cuando quiera, según lo visto en clase. Incluye:
+
+- letreros de área colgantes, con texto editable
+- señal de salida luminosa, puerta de emergencia con barra antipánico, flechas de ruta de evacuación y punto de encuentro
+- extintor con su señal y demarcación, y primeros auxilios
+- señales de obligación (EPP), advertencia (montacargas) y prohibición (no fumar)
+- demarcación de piso: línea amarilla, sendero peatonal, franja amarilla y negra y esquineros de estiba, con medidas ajustables
+- guardaescoba curvo sanitario
+
+El validador solo recuerda qué tipos de señalización faltan, no dónde ponerlos. Fuera del diseñador, las zonas se ven como un tinte suave, para que la demarcación que se ve sea la que pintó el aprendiz. Las bodegas nuevas ya no traen demarcación puesta.
+
 ## Interventoría del instructor: hallazgos en la bodega (diciembre 2026)
 
 Cuando el instructor inspecciona una bodega (**🔍 Inspeccionar**), el panel de la derecha tiene la sección **🔎 Interventoría**. Sirve para recorrer la bodega como un interventor y dejar comentarios de mejora en el lugar exacto:

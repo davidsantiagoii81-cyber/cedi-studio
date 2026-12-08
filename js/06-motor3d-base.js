@@ -6,7 +6,7 @@ const ZONES_3D = [
   { id: 'zone_recepcion', category: 'zone', name: 'Recepción IN', color: '#eab308', w: 8, d: 7, role: 'recepcion', hint: 'Zona de arribo y descarga de vehículos de proveedores.' },
   { id: 'zone_qc', category: 'zone', name: 'Control Calidad', color: '#f97316', w: 6, d: 5, role: 'qc', hint: 'Área de verificación física y reporte de averías QC.' },
   { id: 'zone_almacen', category: 'zone', name: 'Carga General', color: '#3b82f6', w: 14, d: 10, role: 'almacen', hint: 'Almacenamiento de carga seca / general con racks y estibas.' },
-  { id: 'zone_cuarto_frio', category: 'zone', name: 'Cuarto Frío', color: '#0ea5e9', w: 10, d: 8, role: 'cold_room', hint: 'Cámara refrigerada/congelada: requiere EPP puesto para ingresar.' },
+  { id: 'zone_cuarto_frio', category: 'zone', name: 'Cuarto Frío (anexo exterior)', color: '#0ea5e9', w: 10, d: 7, role: 'cold_room', hint: 'Va afuera, pegado a un muro de la bodega; se entra desde la bodega por una puerta corrediza de 3,2 m (pasan los equipos). Requiere traje térmico.' },
   { id: 'zone_manutencion', category: 'zone', name: 'Equipos Manutención', color: '#f59e0b', w: 9, d: 7, role: 'handling_room', hint: 'Parqueo, carga y resguardo de montacargas y estibadores.' },
   { id: 'zone_picking', category: 'zone', name: 'Picking ABC', color: '#06b6d4', w: 10, d: 7, role: 'picking', hint: 'Área de alistamiento ágil para pedidos de alta rotación.' },
   { id: 'zone_packing', category: 'zone', name: 'Packing y Guías', color: '#10b981', w: 8, d: 6, role: 'packing', hint: 'Estación de embalaje, pesaje y rotulado de envíos.' },
@@ -23,7 +23,6 @@ const ASSETS_3D = [
   { id: 'asset_qc_table', category: 'asset', name: 'Mesa Control Calidad', w: 3, d: 2, pallets: 0, role: 'qc_table', icon: '🔍', hint: 'Mesa de inspección con monitor WMS y área de muestras.' },
   { id: 'asset_packing_station', category: 'asset', name: 'Mesa Packing + Báscula', w: 3, d: 2, pallets: 0, role: 'packing_table', icon: '⚖️', hint: 'Estación de embalaje con báscula digital e impresora.' },
   { id: 'asset_mezzanine', category: 'asset', name: 'Mezanine 2N + Escalera', w: 8, d: 6, pallets: 0, role: 'mezzanine', icon: '🪜', hint: 'Plataforma de 2do nivel (3.4 m) con escalera funcional en cualquier giro.' },
-  { id: 'asset_cold_door', category: 'asset', name: 'Puerta Cuarto Frío + EPP', w: 2.4, d: 1.2, pallets: 0, role: 'cold_door', icon: '❄️', hint: 'Bloquea el acceso al Cuarto Frío si el operario no tiene puestos los EPP.' },
   { id: 'asset_demarc_lane', category: 'asset', name: 'Demarcación / Señalización', w: 6, d: 1.5, pallets: 0, role: 'demarcation', icon: '🚧', hint: 'Señalización de pasillos, seguridad y demarcación de piso.' }
 ];
 
@@ -310,6 +309,7 @@ function buildWarehouseShell(w, d) {
     else if (Math.abs(it.x + w / 2) < 2.6) ops.W.push({ min: it.z - ow / 2, max: it.z + ow / 2, itemId: it.id, side: 'W' });
     else if (Math.abs(it.x - w / 2) < 2.6) ops.E.push({ min: it.z - ow / 2, max: it.z + ow / 2, itemId: it.id, side: 'E' });
   });
+  if (typeof vanosFrio === 'function') vanosFrio(w, d).forEach(o => ops[o.side].push(o)); // puerta de cada cuarto frío anexo
   ['N', 'S', 'W', 'E'].forEach(s => { ops[s].sort((a, b) => a.min - b.min); S3D.wallOpenings.push(...ops[s]); });
 
   const wallMat = industrialWallMaterial();
@@ -356,6 +356,7 @@ function buildWarehouseShell(w, d) {
 }
 
 function sync3DItems() {
+  if (typeof ajustarAnexos === 'function') ajustarAnexos(); // cuartos fríos: afuera y pegados al muro
   buildWarehouseShell(S3D.w, S3D.d);
   while (S3D.itemsGroup.children.length) S3D.itemsGroup.remove(S3D.itemsGroup.children[0]);
   S3D.colliders = [];
@@ -375,7 +376,8 @@ function sync3DItems() {
       const baseHex = isCold ? '#0284c7' : (item.color || '#3b82f6');
       const c = document.createElement('canvas'); c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = isCold ? 'rgba(14, 165, 233, 0.24)' : ((item.color || '#3b82f6') + '26');
+      const plano = Session.studioMode === 'architect'; // fuera del diseñador la zona es solo un tinte: la demarcación la pinta el aprendiz
+      ctx.fillStyle = isCold ? 'rgba(14, 165, 233, 0.24)' : ((item.color || '#3b82f6') + (plano ? '26' : '12'));
       ctx.fillRect(0, 0, 512, 512);
       if (isCold) {
         ctx.strokeStyle = 'rgba(125, 211, 252, 0.42)';
@@ -388,7 +390,7 @@ function sync3DItems() {
       ctx.strokeStyle = isCold ? '#38bdf8' : (item.color || '#3b82f6');
       ctx.lineWidth = isCold ? 18 : 14;
       if (!isCold && !isHandling) ctx.setLineDash([28, 14]);
-      ctx.strokeRect(10, 10, 492, 492);
+      if (plano || isCold) ctx.strokeRect(10, 10, 492, 492);
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(15,23,42,0.88)';
       ctx.fillRect(32, 206, 448, isCold ? 100 : 84);
@@ -412,23 +414,7 @@ function sync3DItems() {
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       const m = new THREE.Mesh(new THREE.PlaneGeometry(item.w, item.d), new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false }));
       m.rotation.x = -Math.PI / 2; m.position.y = 0.025; g.add(m);
-      if (isCold) {
-        // Muro perimetral bajo acristalado de cámara fría
-        const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, roughness: 0.15, metalness: 0.4, side: THREE.DoubleSide });
-        const trimMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5, roughness: 0.35 });
-        const mh = 1.6;
-        const nWall = new THREE.Mesh(new THREE.BoxGeometry(item.w, mh, 0.1), glassMat); nWall.position.set(0, mh / 2, -item.d / 2); g.add(nWall);
-        const sWall = new THREE.Mesh(new THREE.BoxGeometry(item.w, mh, 0.1), glassMat); sWall.position.set(0, mh / 2, item.d / 2); g.add(sWall);
-        const wWall = new THREE.Mesh(new THREE.BoxGeometry(0.1, mh, item.d), glassMat); wWall.position.set(-item.w / 2, mh / 2, 0); g.add(wWall);
-        const eWall = new THREE.Mesh(new THREE.BoxGeometry(0.1, mh, item.d), glassMat); eWall.position.set(item.w / 2, mh / 2, 0); g.add(eWall);
-        const topTrim = new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.07, item.d), trimMat);
-        // Hollow border frame around top of cold room
-        const fN = new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.07, 0.12), trimMat); fN.position.set(0, mh, -item.d / 2); g.add(fN);
-        const fS = new THREE.Mesh(new THREE.BoxGeometry(item.w, 0.07, 0.12), trimMat); fS.position.set(0, mh, item.d / 2); g.add(fS);
-        const fW = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, item.d), trimMat); fW.position.set(-item.w / 2, mh, 0); g.add(fW);
-        const fE = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, item.d), trimMat); fE.position.set(item.w / 2, mh, 0); g.add(fE);
-        void topTrim;
-      }
+      if (isCold && typeof buildColdAnnex === 'function') buildColdAnnex(g, item);
     } else {
       build3DAsset(g, item, wh);
     }
@@ -541,12 +527,12 @@ function run3DValidator() {
   const coldEnabled = zoneUnlocked(wh, 'cold_room');
   const handEnabled = zoneUnlocked(wh, 'handling_room');
   if (!coldEnabled) alerts.push('🔒 Cuarto Frío bloqueado: tu instructor lo activa cuando corresponda.');
-  else if (!zones.some(z => z.role === 'cold_room')) alerts.push('❄️ Cuarto Frío habilitado: colócalo en el plano y agrega su Puerta EPP.');
+  else if (!zones.some(z => z.role === 'cold_room')) alerts.push('❄️ Cuarto Frío habilitado: ubícalo afuera, junto a un muro de la bodega; su puerta queda en el muro con acceso desde adentro.');
   if (!handEnabled) alerts.push('🔒 Cuarto de Equipos de Manutención bloqueado: tu instructor lo activa cuando corresponda.');
   else if (!zones.some(z => z.role === 'handling_room')) alerts.push('🚜 Equipos de Manutención habilitado: colócalo en el plano para parquear equipos.');
   if (typeof sugerenciasEquipos === 'function') alerts.push(...sugerenciasEquipos(wh));
-  if (coldEnabled && zones.some(z => z.role === 'cold_room') && !assets.some(a => a.role === 'cold_curtain'))
-    alerts.push('ℹ️ Cuarto frío sin cortina PVC: cada vez que abras la puerta se escapará el frío. Tú decides si la pones.');
+  if (coldEnabled && typeof alertasFrio === 'function') alerts.push(...alertasFrio());
+  if (typeof alertasSenal === 'function') alerts.push(...alertasSenal());
   if (!alerts.some(a => a.startsWith('🚨'))) alerts.push('✅ Diseño óptimo: flujo logístico y demarcación listos.');
 
   // Sin nota: el validador solo cuenta lo que falta o se puede mejorar

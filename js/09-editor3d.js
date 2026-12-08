@@ -51,6 +51,7 @@ function updateGhost(pt) {
   if (!t || !isArch()) { if (S3D.ghostMesh) S3D.ghostMesh.visible = false; return; }
   if (!S3D.ghostMesh) { S3D.ghostMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.45, depthWrite: false })); S3D.scene.add(S3D.ghostMesh); }
   if (pt) S3D.ghostPt = { x: snap5(pt.x), z: snap5(pt.z) };
+  if (pt && t.role === 'cold_room' && typeof snapGhostAnexo === 'function') S3D.ghostPt = snapGhostAnexo(S3D.ghostPt, t, S3D.previewRot);
   if (!S3D.ghostPt) return;
   const g = S3D.ghostMesh, h = t.category === 'zone' ? 0.08 : t.role === 'rack' ? 2.2 : t.role === 'picking_rack' ? 1.3 : t.role === 'mezzanine' ? 3.4 : 0.8;
   g.scale.set(t.w, h, t.d); g.position.set(S3D.ghostPt.x, h / 2, S3D.ghostPt.z); g.rotation.y = (S3D.previewRot * Math.PI) / 180;
@@ -86,7 +87,10 @@ function bind3DCanvasEvents(canvas) {
     const pt = pick(e); if (!pt) return;
     if (drag) {
       const it = selItem(); if (!it) return;
-      it.x = Math.max(-S3D.w / 2, Math.min(S3D.w / 2, snap5(pt.x - drag.ox))); it.z = Math.max(-S3D.d / 2, Math.min(S3D.d / 2, snap5(pt.z - drag.oz)));
+      const nx = snap5(pt.x - drag.ox), nz = snap5(pt.z - drag.oz);
+      // Se puede llevar mercancía, racks y equipos dentro de un cuarto frío anexo (que está afuera del muro)
+      if (typeof dentroAnexo === 'function' && dentroAnexo(nx, nz, it.id)) { it.x = nx; it.z = nz; }
+      else { it.x = Math.max(-S3D.w / 2, Math.min(S3D.w / 2, nx)); it.z = Math.max(-S3D.d / 2, Math.min(S3D.d / 2, nz)); }
       const grp = S3D.itemsGroup.children.find(c => c.userData.itemId === it.id); if (grp) grp.position.set(it.x, 0, it.z);
       drag.moved = true; return;
     }
@@ -163,12 +167,15 @@ function updateItemPanel() {
   if (!it || !isArch()) return p.classList.add('hidden');
   p.classList.remove('hidden');
   $id('prop-label').value = it.label; $id('prop-x').value = it.x; $id('prop-z').value = it.z; $id('prop-w').value = it.w; $id('prop-d').value = it.d;
-  $id('prop-w').disabled = $id('prop-d').disabled = it.category !== 'zone';
+  const medible = it.category === 'zone' || (typeof senalRedimensionable === 'function' && senalRedimensionable(it));
+  $id('prop-w').disabled = $id('prop-d').disabled = !medible;
+  if (typeof panelFrioProps === 'function') panelFrioProps(it);
 }
 ['prop-label', 'prop-x', 'prop-z', 'prop-w', 'prop-d'].forEach(id => $on(id, 'change', () => {
   const it = selItem(); if (!it) return;
   pushUndoState();
   it.label = $id('prop-label').value.trim() || it.label; it.x = Number($id('prop-x').value) || 0; it.z = Number($id('prop-z').value) || 0;
   if (it.category === 'zone') { it.w = Math.max(2, Number($id('prop-w').value) || it.w); it.d = Math.max(2, Number($id('prop-d').value) || it.d); }
+  else if (typeof senalRedimensionable === 'function' && senalRedimensionable(it)) { it.w = Math.max(0.1, Number($id('prop-w').value) || it.w); it.d = Math.max(0.05, Number($id('prop-d').value) || it.d); }
   sync3DItems();
 }));

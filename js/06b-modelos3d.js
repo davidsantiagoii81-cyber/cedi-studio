@@ -135,7 +135,7 @@ function build3DAsset(g, item, wh) {
   const blue = M3(0x1d4ed8, { metalness: 0.5 }), orange = M3(0xf97316), steel = M3(0x94a3b8, { metalness: 0.65, roughness: 0.35 }), dark = M3(0x1e293b), yellow = M3(0xfacc15);
   const t = item.typeId;
   if (typeof isEquipmentItem === 'function' && isEquipmentItem(item)) return buildEquipmentAsset(g, item);
-  if (t === 'asset_cold_curtain') return buildColdCurtain(g, item);
+  if (typeof isSenal === 'function' && isSenal(item)) return buildSenal(g, item);
 
   if (t === 'asset_pallet') {
     palletModel(g, 0, 0, 0);
@@ -207,17 +207,6 @@ function build3DAsset(g, item, wh) {
     bx(g, 0.65, 0.42, 0.07, M3(0x0f172a, { emissive: 0x39a900, emissiveIntensity: 0.7 }), 0.8, 4.6, -0.2);
     S3D.mezzanines.push({ x: item.x, z: item.z, w, d, rot: item.rotation });
     addMezzanineColliders(item);
-  } else if (t === 'asset_cold_door') {
-    [-1.2, 1.2].forEach(x => bx(g, 0.22, 2.8, 0.35, M3(0x0284c7, { metalness: 0.4 }), x, 1.4, 0));
-    bx(g, 2.62, 0.22, 0.35, M3(0x0284c7), 0, 2.8, 0);
-    bx(g, 0.52, 0.32, 0.1, M3(0x0f172a, { emissive: 0x0ea5e9, emissiveIntensity: 0.75 }), 0, 3.12, 0.08);
-    bx(g, 0.55, 0.9, 0.45, M3(0xe0f2fe), -1.65, 0.45, 0.2);
-    bx(g, 0.35, 0.24, 0.32, M3(0x38bdf8), -1.65, 1.02, 0.2);
-    const pivot = new THREE.Group(); pivot.position.set(-1.1, 0, 0);
-    bx(pivot, 2.2, 2.65, 0.18, M3(0xbae6fd, { roughness: 0.25, metalness: 0.2 }), 1.1, 1.325, 0);
-    bx(pivot, 1.9, 0.14, 0.22, M3(0x0369a1), 1.1, 1.3, 0);
-    g.add(pivot);
-    S3D.doors.push({ itemId: item.id, mesh: pivot, type: 'cold_door', isOpen: false, pos: new THREE.Vector3(item.x, 0, item.z), label: item.label });
   } else if (t === 'asset_demarc_lane') {
     bx(g, item.w, 0.025, item.d, new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.32 }), 0, 0.014, 0);
     [-item.d / 2 + 0.08, item.d / 2 - 0.08].forEach(z => bx(g, item.w, 0.03, 0.14, new THREE.MeshBasicMaterial({ color: 0xfacc15 }), 0, 0.018, z));
