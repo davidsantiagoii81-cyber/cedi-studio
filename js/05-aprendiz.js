@@ -68,6 +68,7 @@ function renderApprenticePortal() {
   renderApprenticeAttendance(u, fc);
   if (typeof renderApprenticeGuias === 'function') renderApprenticeGuias(u, fc);
   if (typeof renderSecuenciaCEDI === 'function') renderSecuenciaCEDI();
+  if (typeof intvRenderPortal === 'function') intvRenderPortal();
   updateLiveSLATimers();
 }
 

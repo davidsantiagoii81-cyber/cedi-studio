@@ -17,15 +17,15 @@ const $on = (id, evt, fn) => {
 
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'cedi-studio-lms-3d';
-const COLLECTIONS = ['lms_users', 'lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders', 'lms_progress'];
-const MAP_KEY = { lms_users: 'users', lms_schools: 'schools', lms_fichas: 'fichas', lms_warehouses: 'warehouses', lms_orders: 'orders', lms_progress: 'progress' };
+const COLLECTIONS = ['lms_users', 'lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_orders', 'lms_progress', 'lms_hallazgos'];
+const MAP_KEY = { lms_users: 'users', lms_schools: 'schools', lms_fichas: 'fichas', lms_warehouses: 'warehouses', lms_orders: 'orders', lms_progress: 'progress', lms_hallazgos: 'hallazgos' };
 // Limpieza de la versión anterior, que guardaba TODA la base (con contraseñas) en localStorage
 try { localStorage.removeItem('cedi_studio_v5_db'); localStorage.removeItem('cedi_session_uid'); } catch (e) {}
 
 let FB = {}, fbApp = null, db = null, auth = null, fbUser = null, cloudReady = false, uiTimer = null, fbConfig = null;
 let _resolveCloud = null;
 const cloudInitDone = new Promise(r => { _resolveCloud = r; });
-const DB = { users: [], schools: [], fichas: [], warehouses: [], orders: [], progress: [] };
+const DB = { users: [], schools: [], fichas: [], warehouses: [], orders: [], progress: [], hallazgos: [] };
 const Session = { currentUser: null, account: null, instNav: 'dashboard', aprPage: 1, aprPageSize: 15, studioMode: 'architect', activeWarehouseOwnerId: null, activeOrderId: null, tempLogoDataUrl: '' };
 
 function isCreatorEmail(email) {
@@ -144,12 +144,17 @@ async function withProvisioningApp(fn) {
 let _unsubs = [];
 const _parts = {};
 // Bodega del aprendiz: la de su grupo (o la individual). Si el instructor lo cambia de grupo, la escucha cambia.
-const WhLive = { id: null, unsub: null, ready: false, lastAt: 0 };
+const WhLive = { id: null, unsub: null, unsubH: null, ready: false, lastAt: 0 };
 function listenWarehouseOf(user) {
   const id = bodegaIdDe(user);
   if (WhLive.id === id && WhLive.unsub) return;
   if (WhLive.unsub) { try { WhLive.unsub(); } catch (e) {} }
+  if (WhLive.unsubH) { try { WhLive.unsubH(); } catch (e) {} }
   Object.assign(WhLive, { id, ready: false, lastAt: 0 });
+  // Hallazgos de interventoría que el instructor dejó en esta bodega
+  WhLive.unsubH = FB.onSnapshot(FB.query(colRef('lms_hallazgos'), FB.where('whId', '==', id)), snap => {
+    const items = []; snap.forEach(d => items.push({ ...d.data(), id: d.data().id || d.id })); setPart('hallazgos', 'me', items);
+  }, err => console.warn('onSnapshot', 'lms_hallazgos', id, err.code || err));
   WhLive.unsub = FB.onSnapshot(docRef('lms_warehouses', id), d => {
     const w = d.exists() ? { ...d.data(), id: d.data().id || d.id } : null;
     // Aviso cuando un compañero del grupo guarda cambios
@@ -159,7 +164,7 @@ function listenWarehouseOf(user) {
     setPart('warehouses', 'me', w ? [w] : []);
   }, err => { WhLive.ready = true; console.warn('onSnapshot', 'lms_warehouses', id, err.code || err); });
 }
-function stopListeners() { if (WhLive.unsub) { try { WhLive.unsub(); } catch (e) {} } Object.assign(WhLive, { id: null, unsub: null, ready: false, lastAt: 0 }); if (typeof resetOrderHistory === 'function') resetOrderHistory(); _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress'].forEach(k => { DB[k] = []; }); }
+function stopListeners() { if (WhLive.unsub) { try { WhLive.unsub(); } catch (e) {} } if (WhLive.unsubH) { try { WhLive.unsubH(); } catch (e) {} } Object.assign(WhLive, { id: null, unsub: null, unsubH: null, ready: false, lastAt: 0 }); if (typeof resetOrderHistory === 'function') resetOrderHistory(); _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress', 'hallazgos'].forEach(k => { DB[k] = []; }); }
 function setPart(key, part, items) {
   _parts[key] = _parts[key] || {};
   _parts[key][part] = items;
@@ -193,6 +198,7 @@ function startListenersForRole(user) {
     listenQuery('lms_users', 'mine', [FB.where('instructorId', '==', me)]);
     ['lms_schools', 'lms_fichas', 'lms_warehouses', 'lms_progress'].forEach(c => listenQuery(c, 'mine', [FB.where('instructorId', '==', me)]));
     listenQuery('lms_orders', 'live', [FB.where('instructorId', '==', me), FB.where('status', '==', 'pendiente')]);
+    listenQuery('lms_hallazgos', 'mine', [FB.where('instructorId', '==', me)]);
   } else {
     listenDoc('lms_users', 'me', me);
     listenWarehouseOf(user);
@@ -210,6 +216,7 @@ function refreshActiveView() {
   if (fresh && fresh.role === 'apprentice' && !isCreatorSession() && bodegaIdDe(fresh) !== WhLive.id) listenWarehouseOf(fresh);
   if (u.role === 'instructor' && !$id('view-instructor').classList.contains('hidden')) renderActiveInstructorView();
   else if (u.role === 'apprentice' && !$id('view-apprentice').classList.contains('hidden')) renderApprenticePortal();
+  if (typeof intvRefresh === 'function') intvRefresh();
 }
 
 // Utilidades & Presets

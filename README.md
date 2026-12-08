@@ -21,6 +21,18 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Interventoría del instructor: hallazgos en la bodega (diciembre 2026)
+
+Cuando el instructor inspecciona una bodega (**🔍 Inspeccionar**), el panel de la derecha tiene la sección **🔎 Interventoría**. Sirve para recorrer la bodega como un interventor y dejar comentarios de mejora en el lugar exacto:
+
+1. El instructor toca **📍 Registrar hallazgo** y hace clic en la bodega, sobre la estiba, el rack o el punto del piso. Arrastrar sigue girando la cámara; solo el clic ubica el hallazgo. Escape cancela.
+2. Elige el **tipo** (estiba o mercancía mal ubicada, señalización, seguridad, orden y aseo, almacenamiento, documentos u otro) y la **gravedad** (leve, moderada o crítica). Luego escribe qué encontró y qué deben mejorar.
+3. En la bodega aparece un **pin numerado (H1, H2…)**. Es rojo si está abierto, amarillo si el grupo lo corrigió y verde si el instructor lo cerró. Todo el grupo ve los pines al diseñar y en la simulación.
+4. En su portal, el grupo ve la lista de hallazgos. Con **📍 Ver en la bodega** abren el diseñador enfocado en el pin. Corrigen el problema, escriben qué hicieron y tocan **✅ Marcar corregido**.
+5. El instructor ve la respuesta en el panel de inspección. Con **✔ Verificar y cerrar** cierra el hallazgo y con **↺ Reabrir** lo devuelve al grupo si no quedó bien. También puede eliminarlo.
+
+Los hallazgos se guardan en su propia colección (`lms_hallazgos`), no dentro de la bodega. Así el aprendiz no puede borrar ni cambiar lo que escribió el instructor: solo puede marcarlo como corregido y responder.
+
 ## Computador de la bodega: inventario, kárdex y registros (diciembre 2026)
 
 En la simulación, al acercarse a un puesto con computador aparece **💻 Usar el computador (K)**. Los puestos son la mesa de control de calidad, la estación de packing y la estación de auditoría del mezanine, que se usa desde arriba. Se abre con la tecla K o tocando el botón (sirve en el celular), y Escape lo cierra. El sistema tiene cinco pestañas:

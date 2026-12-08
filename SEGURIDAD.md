@@ -122,3 +122,12 @@ npm run test:reglas   # 83 pruebas de las reglas en el emulador de Firestore (re
 - Los integrantes no pueden cambiar la observación docente, las zonas bloqueadas, la ficha ni el grupo de la bodega.
 - `lastBy` y `lastAt` registran quién guardó por última vez.
 - Hay que volver a publicar `firestore.rules`. Las pruebas de `tests/reglas.test.cjs` cubren estos casos.
+
+## Hallazgos de interventoría (`lms_hallazgos`)
+
+- Solo el instructor crea hallazgos, a su nombre (`instructorId`), siempre en estado `abierto` y solo en bodegas que son suyas (el servidor lo verifica leyendo la bodega).
+- Los leen el instructor que los creó, el creador y los aprendices dueños de esa bodega: el aprendiz individual o los integrantes del grupo. Otro grupo no los ve.
+- El aprendiz solo puede cambiar `estado` a `corregido` y escribir `respuesta`, `respAt` y `respPor`. No puede cambiar el texto, el tipo, la gravedad ni la ubicación, ni cerrarlo, borrarlo o tocar uno ya cerrado.
+- Cerrar, reabrir y borrar es solo del instructor.
+- Los textos tienen límite (600 caracteres el hallazgo y la respuesta) y el tipo, la gravedad y el estado solo aceptan los valores conocidos.
+

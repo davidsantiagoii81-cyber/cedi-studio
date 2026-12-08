@@ -217,3 +217,24 @@ test('instructor lee y crea bodegas de grupo de su ficha', async () => {
   await assertSucceeds(setDoc(doc(as.instA(), P('lms_warehouses', 'g_ficA_4')), gWh({ id: 'g_ficA_4', ownerId: 'g_ficA_4', grupo: 4 })));
 });
 test('instructor B no crea bodegas de grupo en la ficha de A', () => assertFails(setDoc(doc(as.instB(), P('lms_warehouses', 'g_ficA_5')), gWh({ id: 'g_ficA_5', ownerId: 'g_ficA_5', grupo: 5, instructorId: 'instB' }))));
+
+// ---- Interventoría: hallazgos del instructor en la bodega ----
+const hall = (id, whId, extra = {}) => Object.assign({ id, whId, instructorId: 'instA', studentId: 'apr1', x: 3, z: -2, itemId: 'it1', itemLabel: 'Rack A1', tipo: 'ubicacion', gravedad: 'moderada', texto: 'Estiba de electrónica en la zona de químicos', estado: 'abierto', creadoAt: 1, num: 1 }, extra);
+test('instructor registra un hallazgo en la bodega de su aprendiz', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_hallazgos', 'h1')), hall('h1', 'apr1'))));
+test('instructor registra un hallazgo en la bodega de un grupo', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_hallazgos', 'h2')), hall('h2', 'g_ficA_1', { studentId: 'aprG1' }))));
+test('instructor B no registra hallazgos en bodegas de A', () => assertFails(setDoc(doc(as.instB(), P('lms_hallazgos', 'h3')), hall('h3', 'apr1', { instructorId: 'instB' }))));
+test('aprendiz no registra hallazgos', () => assertFails(setDoc(doc(as.apr1(), P('lms_hallazgos', 'h4')), hall('h4', 'apr1'))));
+test('hallazgo que nace cerrado es rechazado', () => assertFails(setDoc(doc(as.instA(), P('lms_hallazgos', 'h5')), hall('h5', 'apr1', { estado: 'cerrado' }))));
+test('hallazgo con tipo desconocido es rechazado', () => assertFails(setDoc(doc(as.instA(), P('lms_hallazgos', 'h6')), hall('h6', 'apr1', { tipo: 'chisme' }))));
+test('aprendiz consulta los hallazgos de su bodega', () => assertSucceeds(getDocs(query(collection(as.apr1(), P('lms_hallazgos')), where('whId', '==', 'apr1')))));
+test('integrante del grupo consulta los hallazgos de la bodega del grupo', () => assertSucceeds(getDocs(query(collection(as.g1b(), P('lms_hallazgos')), where('whId', '==', 'g_ficA_1')))));
+test('aprendiz de otro grupo no consulta esos hallazgos', () => assertFails(getDocs(query(collection(as.g2(), P('lms_hallazgos')), where('whId', '==', 'g_ficA_1')))));
+test('aprendiz no lista todos los hallazgos', () => assertFails(getDocs(collection(as.apr1(), P('lms_hallazgos')))));
+test('aprendiz no cambia el texto del hallazgo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_hallazgos', 'h1')), { texto: 'todo bien' })));
+test('aprendiz no cierra el hallazgo', () => assertFails(updateDoc(doc(as.apr1(), P('lms_hallazgos', 'h1')), { estado: 'cerrado' })));
+test('aprendiz no borra el hallazgo', () => assertFails(deleteDoc(doc(as.apr1(), P('lms_hallazgos', 'h1')))));
+test('aprendiz marca el hallazgo corregido con su respuesta', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_hallazgos', 'h1')), { estado: 'corregido', respuesta: 'Movimos la estiba al rack de electrónica', respAt: 2, respPor: 'Ana' })));
+test('instructor verifica y cierra el hallazgo', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_hallazgos', 'h1')), { estado: 'cerrado', cerradoAt: 3 })));
+test('aprendiz no reabre ni cambia un hallazgo cerrado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_hallazgos', 'h1')), { estado: 'corregido', respuesta: 'otra vez' })));
+test('instructor lista sus hallazgos', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_hallazgos')), where('instructorId', '==', 'instA')))));
+test('instructor B no lista hallazgos de A', () => assertFails(getDocs(query(collection(as.instB(), P('lms_hallazgos')), where('instructorId', '==', 'instA')))));

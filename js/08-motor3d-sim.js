@@ -150,6 +150,7 @@ function open3DStudio(mode, ownerId, orderId) {
     refreshInspectionValidatorUI(wh);
     updateInspectionCompanyBox(wh);
   }
+  if (typeof intvRefresh === 'function') intvRefresh(true); // pines y panel de interventoría
   requestAnimationFrame(handle3DResize); // tamaño final tras mostrar/ocultar paneles
 }
 

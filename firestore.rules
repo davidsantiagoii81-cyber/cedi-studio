@@ -290,6 +290,38 @@ service cloud.firestore {
         allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
       }
 
+      // ------------------------------------------- interventoría: hallazgos del instructor en la bodega 3D
+      // El instructor los registra en las bodegas de SUS aprendices; los integrantes de la bodega solo pueden
+      // marcarlos como corregidos con una respuesta (no pueden borrarlos ni cambiar lo que escribió el instructor).
+      function validHallazgo(h) {
+        return h.keys().hasOnly(['id', 'whId', 'instructorId', 'studentId', 'x', 'z', 'y', 'itemId', 'itemLabel', 'tipo', 'gravedad', 'texto', 'estado', 'creadoAt', 'respuesta', 'respAt', 'respPor', 'cerradoAt', 'num'])
+          && h.whId is string && h.x is number && h.z is number
+          && h.tipo in ['ubicacion', 'senalizacion', 'seguridad', 'orden', 'almacenamiento', 'documentos', 'otro']
+          && h.gravedad in ['leve', 'moderada', 'critica']
+          && h.estado in ['abierto', 'corregido', 'cerrado']
+          && str(h.texto, 600)
+          && (!('itemLabel' in h) || str(h.itemLabel, 120))
+          && (!('respuesta' in h) || str(h.respuesta, 600))
+          && (!('respPor' in h) || str(h.respPor, 120));
+      }
+      function bodegaDelInstructor(whId) { return get(d('lms_warehouses', whId)).data.instructorId == myId(); }
+      match /lms_hallazgos/{hId} {
+        allow read: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId())
+          || miBodega(resource.data.whId);
+        allow create: if isCreator()
+          || (isInstructor() && incoming().id == hId && incoming().instructorId == myId()
+              && incoming().estado == 'abierto' && validHallazgo(incoming()) && bodegaDelInstructor(incoming().whId));
+        allow update: if isCreator()
+          || (isInstructor() && resource.data.instructorId == myId() && incoming().instructorId == myId()
+              && !changed().hasAny(['whId', 'id']) && validHallazgo(incoming()))
+          || (isApprentice() && miBodega(resource.data.whId)
+              && changed().hasOnly(['estado', 'respuesta', 'respAt', 'respPor'])
+              && incoming().estado == 'corregido' && resource.data.estado != 'cerrado'
+              && validHallazgo(incoming()));
+        allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
+      }
+
       // ------------------------------------------- registro de actividad de seguridad
       // Solo agregar: cada usuario registra eventos propios con la hora del servidor; nadie los edita.
       match /lms_audit/{eventId} {
