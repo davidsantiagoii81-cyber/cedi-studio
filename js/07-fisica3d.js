@@ -48,8 +48,27 @@ function hitsAnyCollider(x, z, r) {
   return false;
 }
 
+// Altura de la superficie que hay en (x, z) alcanzable desde la altura py: piso, peldaño o plataforma del mezanine
+function supportHeight(x, z, py) {
+  const reach = py + PHYS.STEP_UP;
+  let h = 0;
+  S3D.mezzanines.forEach(m => {
+    const { lx, lz } = worldToLocal(m, x, z);
+    if (Math.abs(lx) <= m.w / 2 && Math.abs(lz) <= m.d / 2 && PHYS.DECK_Y <= reach) h = Math.max(h, PHYS.DECK_Y);
+    const sz = stairZone(m);
+    if (lx >= sz.x0 && lx <= sz.x1 && lz >= sz.z0 && lz <= sz.z1) {
+      const y = Math.max(0, Math.min(PHYS.DECK_Y, PHYS.STEP_H * ((sz.zFirst - lz) / PHYS.STEP_D + 1)));
+      if (y <= reach) h = Math.max(h, y);
+    }
+  });
+  return h;
+}
+
 function collidesWithObstacles(nx, nz, py) {
   const r = S3D.inForklift ? PHYS.FORK_R : PHYS.WALK_R;
+  // En altura (escalera o mezanine) no se puede caminar al vacío: arriba de la escalera hay que girar hacia la
+  // plataforma. Antes, seguir derecho hacía caer al operario sobre las barandas del piso y quedaba trabado.
+  if (py > PHYS.STEP_UP && py - supportHeight(nx, nz, py) > PHYS.STEP_UP) return true;
   if (py <= 1.8 && hitsAnyCollider(nx, nz, r)) return true; // estanterías, estibas, mesas, columnas
   if (typeof coldRoomBlocks === 'function' && coldRoomBlocks(nx, nz)) return true; // traje de cuarto frío obligatorio
   // Muros perimetrales: solo se cruza por un vano cuya puerta/portón esté abierto
@@ -73,25 +92,24 @@ function collidesWithObstacles(nx, nz, py) {
 // Mueve en micro-pasos (sin "túnel") y desliza por ejes contra los obstáculos
 function movePlayer(dx, dz) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2)), sx = dx / n, sz = dz / n, P = S3D.playerPos;
+  const r = S3D.inForklift ? PHYS.FORK_R : PHYS.WALK_R;
+  // Si el operario ya quedó metido dentro de un obstáculo (p. ej. después de una caída), puede salir caminando
+  const atrapado = (x, z) => P.y <= 1.8 && hitsAnyCollider(x, z, r);
+  const libre = (x, z) => !collidesWithObstacles(x, z, P.y) || (atrapado(P.x, P.z) && !collidesWithObstaclesSinPiezas(x, z, P.y));
   for (let i = 0; i < n; i++) {
-    if (sx && !collidesWithObstacles(P.x + sx, P.z, P.y)) P.x += sx;
-    if (sz && !collidesWithObstacles(P.x, P.z + sz, P.y)) P.z += sz;
+    if (sx && libre(P.x + sx, P.z)) P.x += sx;
+    if (sz && libre(P.x, P.z + sz)) P.z += sz;
   }
+}
+// Igual que collidesWithObstacles pero sin estanterías/columnas (muros, puertas y cuarto frío siguen bloqueando)
+function collidesWithObstaclesSinPiezas(nx, nz, py) {
+  const cs = S3D.colliders; S3D.colliders = [];
+  try { return collidesWithObstacles(nx, nz, py); } finally { S3D.colliders = cs; }
 }
 
 // Altura: solo se sube a una superficie si está a ≤ STEP_UP sobre los pies (escalera → mezanine)
 function updatePlayerHeight(dt) {
-  const P = S3D.playerPos, reach = P.y + PHYS.STEP_UP;
-  let target = 0;
-  S3D.mezzanines.forEach(m => {
-    const { lx, lz } = worldToLocal(m, P.x, P.z);
-    if (Math.abs(lx) <= m.w / 2 && Math.abs(lz) <= m.d / 2 && PHYS.DECK_Y <= reach) target = Math.max(target, PHYS.DECK_Y);
-    const z = stairZone(m);
-    if (lx >= z.x0 && lx <= z.x1 && lz >= z.z0 && lz <= z.z1) {
-      const y = Math.max(0, Math.min(PHYS.DECK_Y, PHYS.STEP_H * ((z.zFirst - lz) / PHYS.STEP_D + 1)));
-      if (y <= reach) target = Math.max(target, y);
-    }
-  });
+  const P = S3D.playerPos, target = supportHeight(P.x, P.z, P.y);
   P.y += (target - P.y) * (1 - Math.exp(-(dt || 0.016) * 15));
   if (Math.abs(target - P.y) < 0.01) P.y = target;
 }
