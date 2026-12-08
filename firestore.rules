@@ -63,6 +63,8 @@ service cloud.firestore {
           && (!('catalog' in w) || (w.catalog is list && w.catalog.size() <= 200))
           && (!('fleet' in w) || (w.fleet is list && w.fleet.size() <= 5))
           && (!('lastBy' in w) || str(w.lastBy, 120))
+          // Registro de entradas y salidas que consulta el computador del CEDI
+          && (!('movs' in w) || (w.movs is list && w.movs.size() <= 300))
           && (!('lastAt' in w) || w.lastAt is number)
           && (!('company' in w) || (w.company is map && validLogo(w.company)
               && (!('name' in w.company) || str(w.company.name, 120))));

@@ -9,7 +9,7 @@ window.THREE = Object.assign({}, T);
 
 const APP_SCRIPTS = [
   '00-config', '01-core', '02-datos-auth', '03-instructor', '04-modales-empresa', '05-aprendiz',
-  '06-motor3d-base', '06b-modelos3d', '07-fisica3d', '08-motor3d-sim', '09-editor3d', '10-guia-aprendiz', '11-guias-contenido', '11-guias', '12-secuencia', '13-equipos', '14-flota', '15-cargue', '16-ruta', '17-documentos', '18-operacion', '19-practica', '20-procesos', '21-despacho', '22-recibo', '23-alistamiento', '24-operacion-cedi', '25-cierre'
+  '06-motor3d-base', '06b-modelos3d', '07-fisica3d', '08-motor3d-sim', '09-editor3d', '10-guia-aprendiz', '11-guias-contenido', '11-guias', '12-secuencia', '13-equipos', '14-flota', '15-cargue', '16-ruta', '17-documentos', '18-operacion', '19-practica', '20-procesos', '21-despacho', '22-recibo', '23-alistamiento', '24-operacion-cedi', '25-cierre', '26-computador'
 ];
 
 for (const name of APP_SCRIPTS) {

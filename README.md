@@ -21,6 +21,25 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
    - Exportación de **Inventario Consolidado (CSV)** por bodega desde el portal del aprendiz y desde la inspección docente.
    - Tarjeta de **Mi Registro de Asistencia** visible en el portal del aprendiz leyendo directamente desde `lms_fichas`.
 
+## Computador de la bodega: inventario, kárdex y registros (diciembre 2026)
+
+En la simulación, al acercarse a un puesto con computador aparece **💻 Usar el computador (K)**. Los puestos son la mesa de control de calidad, la estación de packing y la estación de auditoría del mezanine, que se usa desde arriba. Se abre con la tecla K o tocando el botón (sirve en el celular), y Escape lo cierra. El sistema tiene cinco pestañas:
+
+- **Inventario:** cajas y unidades por producto y por ubicación, con la ocupación de la bodega.
+- **Kárdex:** por producto, con el método de promedio ponderado (entradas, salidas, saldo, costo unitario y valor). Avisa si no coincide con el inventario físico.
+- **Entradas y Salidas:** documento, fecha y hora, proveedor o cliente, producto, cantidad, ubicación y quién lo registró.
+- **Mis prácticas:** las órdenes ya cerradas, con su retroalimentación.
+
+Cada pestaña se puede descargar en CSV.
+
+Al cerrar una orden, el inventario se mueve de verdad:
+
+- El recibo ubica las unidades en el rack del put-away, o donde haya espacio.
+- El despacho las saca de las ubicaciones, primero de picking.
+- Si falta espacio o existencia, el aprendiz recibe un aviso.
+
+Los movimientos se guardan en la bodega (`movs`, máximo 300), así que todo el grupo los ve.
+
 ## Bodegas por grupo de trabajo (diciembre 2026)
 
 La bodega 3D ya no es de cada aprendiz sino de su **grupo de trabajo**.

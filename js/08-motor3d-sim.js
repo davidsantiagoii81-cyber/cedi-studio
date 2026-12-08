@@ -369,6 +369,8 @@ async function finishWMSOrder(ord) {
     ord.feedback = notas.filter(Boolean).reduce((fb, n) => (fb + ' ' + n).trim().length <= 300 ? (fb + ' ' + n).trim() : fb, '');
     await saveDocCloud('lms_orders', ord.id, ord);
     moveOrderToHistory(ord);
+    // Registro de entradas/salidas e inventario físico de la bodega (lo consulta el computador del CEDI)
+    if (typeof registrarMovimientosOrden === 'function') await registrarMovimientosOrden(ord);
     showToast(aTiempo ? `¡Orden ${ord.code} completada a tiempo!` : `Orden ${ord.code} terminada fuera de tiempo.`, aTiempo ? 'success' : 'warn');
     setTimeout(() => { showView('view-apprentice'); renderApprenticePortal(); }, 950);
   }
