@@ -1,21 +1,23 @@
 // Cuarto frío anexo + señalización
-module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, errs }) => {
+module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, errs, ubicarZonas }) => {
   const cambiaClave = async (p, docN, nueva) => { if (await visible(p, 'modal-change-pass')) { await p.fill('#cp-current', docN); await p.fill('#cp-new', nueva); await p.fill('#cp-new2', nueva); await p.click('#form-change-pass button[type=submit]'); await p.waitForTimeout(2500); } };
   let p = await page();
   await instLogin(p, 'profe@colegio.co', 'profe2026');
   await p.evaluate(() => window.CEDI.inspectWarehouse('apr_a')); await p.waitForTimeout(2500);
   await p.check('#insp-toggle-cold-room'); await p.waitForTimeout(2500);
   await p.check('#insp-toggle-senal'); await p.waitForTimeout(2500);
-  const c1 = await p.evaluate(() => { const c = S3D.items.find(i => i.role === 'cold_room'); return { lado: c.lado, x: c.x, z: c.z, w: c.w, d: c.d, fuera: c.x - c.w / 2 >= S3D.w / 2, puertas: S3D.items.filter(i => i.role === 'cold_door').length, vano: S3D.wallOpenings.some(o => o.itemId === c.id) }; });
-  log('frio ' + JSON.stringify(c1));
-  check(c1.fuera && c1.lado === 'E', 'el cuarto frío queda afuera, pegado al muro oriental');
-  check(c1.vano && c1.puertas === 0, 'su puerta es un vano en el muro de la bodega (sin puerta suelta)');
+  check(await p.evaluate(() => !S3D.items.some(i => i.role === 'cold_room')), 'habilitar el cuarto frío no lo coloca: lo ubica el aprendiz');
   await p.close();
 
   p = await page();
   await aprLogin(p, '1012345678', '1012345678'); await cambiaClave(p, '1012345678', 'Bodega2026z');
-  await p.waitForFunction(() => ensureWarehouse(Session.currentUser.id).items.some(i => i.role === 'cold_room'), null, { timeout: 20000 }).catch(() => {});
+  await p.waitForFunction(() => zoneUnlocked(ensureWarehouse(Session.currentUser.id), 'cold_room'), null, { timeout: 20000 }).catch(() => {});
   await p.click('#btn-apr-open-architect'); await p.waitForTimeout(3000);
+  check(await ubicarZonas(p, ['cold_room']), 'el aprendiz ubica su cuarto frío');
+  const c1 = await p.evaluate(() => { const c = S3D.items.find(i => i.role === 'cold_room'); return { lado: c.lado, x: c.x, z: c.z, w: c.w, d: c.d, fuera: c.x - c.w / 2 >= S3D.w / 2, puertas: S3D.items.filter(i => i.role === 'cold_door').length, vano: S3D.wallOpenings.some(o => o.itemId === c.id) }; });
+  log('frio ' + JSON.stringify(c1));
+  check(c1.fuera && c1.lado === 'E', 'el cuarto frío queda afuera, pegado al muro oriental');
+  check(c1.vano && c1.puertas === 0, 'su puerta es un vano en el muro de la bodega (sin puerta suelta)');
   log('apr ' + JSON.stringify(await p.evaluate(() => ({ roles: S3D.items.map(i => i.role).join(','), uz: ensureWarehouse(Session.currentUser.id).unlockedZones, wh: ensureWarehouse(Session.currentUser.id).id }))));
   // Equipar el cuarto y poner señales como lo haría el aprendiz
   await p.evaluate(() => { S3D.selectedId = S3D.items.find(i => i.role === 'cold_room').id; sync3DItems(); });

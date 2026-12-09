@@ -1,4 +1,4 @@
-module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, check, log }) => {
+module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, check, log, ubicarZonas }) => {
   const toast = p => p.evaluate(() => document.getElementById('toast-container').textContent);
   log('Instructor habilita cuarto frío y equipos de manutención');
   let p = await page();
@@ -13,6 +13,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, check,
   await aprLogin(p, '1012345678', '1012345678');
   if (await visible(p, 'modal-change-pass')) { await p.fill('#cp-current', '1012345678'); await p.fill('#cp-new', 'Bodega2026z'); await p.fill('#cp-new2', 'Bodega2026z'); await p.click('#form-change-pass button[type=submit]'); await p.waitForTimeout(2500); }
   await p.evaluate(() => open3DStudio('architect', Session.currentUser.id, null)); await p.waitForTimeout(2500);
+  check(await ubicarZonas(p), 'el aprendiz ubica su cuarto frío y su cuarto de equipos');
   await p.click('#studio-tab-equipos'); await p.waitForTimeout(300);
   const nEq = await p.locator('#studio-catalog-list .cat3d-btn').count();
   const lockedEq = await p.locator('#studio-catalog-list [data-locked]').count();
