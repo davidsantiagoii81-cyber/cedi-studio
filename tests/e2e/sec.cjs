@@ -28,7 +28,17 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   await p.click('[data-auth-tab="apr-join"]');
   await p.fill('#apr-join-code', 'CEDI-VENCIDO1'); await p.fill('#apr-join-doc', '1033333333'); await p.fill('#apr-join-name', 'Tardío Pérez'); await p.fill('#apr-join-pass', 'tardio2026');
   await p.click('#form-apr-join button[type=submit]'); await p.waitForTimeout(3000);
-  check(!(await visible(p, 'view-apprentice')) && /venció/.test(await toast(p)), 'no se puede unir con un código vencido');
+  check(!(await visible(p, 'view-apprentice')) && /venció/.test(await p.textContent('#auth-notice')), 'no se puede unir con un código vencido');
+  // Código incompleto (como CEDI-Q8DW): aviso claro, sin el falso «cuenta no vinculada», y luego se une con el correcto
+  await p.fill('#apr-join-code', 'CEDI-Q8DW'); await p.fill('#apr-join-doc', '1044444444'); await p.fill('#apr-join-name', 'Nuevo Pérez'); await p.fill('#apr-join-pass', 'nuevo2026');
+  await p.click('#form-apr-join button[type=submit]'); await p.waitForTimeout(3000);
+  const aviso = await p.textContent('#auth-notice');
+  log('aviso código incompleto: ' + aviso);
+  check(/no existe/.test(aviso) && /8 letras o números/.test(aviso) && !/no está vinculada/.test(await p.textContent('body')), 'con un código incompleto dice que no existe y cómo debe ser, sin «cuenta no vinculada»');
+  await p.fill('#apr-join-code', 'CEDI-ABCDEFGH');
+  await p.click('#form-apr-join button[type=submit]');
+  await p.waitForFunction(() => !document.getElementById('view-apprentice').classList.contains('hidden') || !document.getElementById('modal-datos').classList.contains('hidden'), null, { timeout: 20000 }).catch(() => {});
+  check(await p.evaluate(() => !document.getElementById('view-apprentice').classList.contains('hidden') || !document.getElementById('modal-datos').classList.contains('hidden')), 'con el código completo se une enseguida (el intento fallido no dejó la cuenta bloqueada)');
   await p.close();
 
   log('4) Instructor: renovar código, límite de archivos, inscribir y revisar actividad');

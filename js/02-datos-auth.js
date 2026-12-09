@@ -153,12 +153,17 @@ async function logoutUser() {
 $on('btn-topbar-logout', 'click', logoutUser);
 $on('btn-apr-logout', 'click', logoutUser);
 
+// Mientras se crea una cuenta nueva, la sesión existe unos instantes antes que el perfil:
+// no se muestra «cuenta no vinculada» en ese momento (el formulario de registro informa el resultado).
+let REGISTRO_EN_CURSO = false;
+const limpiarAvisoAuth = () => { const b = $id('auth-notice'); if (b) { b.className = 'hidden'; b.innerHTML = ''; } };
+
 // ---- Estado de autenticación (Firebase Authentication es la única fuente de verdad) ----
 async function onAuthChanged(user) {
   if (!user || user.isAnonymous) { if (Session.currentUser) { stopListeners(); Session.currentUser = null; showView('view-auth'); } return; }
   try {
     const accSnap = await FB.getDoc(docRef('lms_accounts', user.uid));
-    if (!accSnap.exists()) return showAuthNotice('Tu cuenta no está vinculada a ningún perfil de CEDI Studio. Pide ayuda a tu instructor.', 'error');
+    if (!accSnap.exists()) return REGISTRO_EN_CURSO ? undefined : showAuthNotice('Tu cuenta no está vinculada a ningún perfil de CEDI Studio. Pide ayuda a tu instructor.', 'error');
     const acc = accSnap.data();
     Session.account = acc;
     const uSnap = await FB.getDoc(docRef('lms_users', acc.userId));
@@ -302,7 +307,7 @@ $on('form-inst-register', 'submit', async e => {
   const pass = $id('inst-reg-pass').value;
   const malo = validarNombre($id('inst-reg-name').value) || validarCorreo(email);
   if (malo) return showToast(malo, 'warn');
-  busy(e.target, true);
+  busy(e.target, true); limpiarAvisoAuth(); REGISTRO_EN_CURSO = true;
   try {
     const cred = await FB.createUserWithEmailAndPassword(auth, email, pass);
     const uid = cred.user.uid;
@@ -315,7 +320,7 @@ $on('form-inst-register', 'submit', async e => {
     showToast('Cuenta creada. Revisa tu correo para verificarla.', 'success');
     showVerifyEmailNotice(cred.user);
   } catch (err) { showToast(authErrorEs(err), 'error'); }
-  finally { busy(e.target, false); }
+  finally { REGISTRO_EN_CURSO = false; busy(e.target, false); }
 });
 
 $on('form-apr-login', 'submit', async e => {
@@ -351,6 +356,9 @@ async function createApprenticeProfile(dbi, uid, email, data, invite, inviteCode
   return { st, wh };
 }
 
+// El error del código se muestra fijo arriba del formulario (un aviso que se va solo se pierde)
+function codigoMalo(msg) { showAuthNotice(msg, 'error'); const i = $id('apr-join-code'); if (i) i.focus(); }
+
 $on('form-apr-join', 'submit', async e => {
   e.preventDefault();
   if (!(await cloudOrWarn())) return;
@@ -360,20 +368,22 @@ $on('form-apr-join', 'submit', async e => {
   if (!docNum) return showToast('Escribe tu número de documento.', 'warn');
   const malo = validarDocumento($id('apr-join-doc').value) || validarNombre($id('apr-join-name').value) || validarCorreo($id('apr-join-email').value, true);
   if (malo) return showToast(malo, 'warn');
-  busy(e.target, true);
+  if (!/^CEDI-[A-Z0-9]{4,}$/.test(code)) return codigoMalo(`«${code || '(vacío)'}» no parece un código de ficha. Debe empezar por CEDI- (ejemplo: CEDI-Q8DW7K2M).`);
+  busy(e.target, true); limpiarAvisoAuth(); REGISTRO_EN_CURSO = true;
   let cred = null;
   try {
     cred = await FB.createUserWithEmailAndPassword(auth, apprenticeEmail(docNum), pass);
     const inv = await FB.getDoc(docRef('lms_invites', code));
-    if (!inv.exists()) { await cred.user.delete(); cred = null; return showToast('Código de invitación inválido.', 'error'); }
-    if (inv.data().expiresAt && Date.now() > inv.data().expiresAt) { await cred.user.delete(); cred = null; return showToast('Ese código de ficha ya venció. Pide a tu instructor el código nuevo.', 'error'); }
+    if (!inv.exists()) { await cred.user.delete(); cred = null; return codigoMalo(`El código ${code} no existe. Revisa que lo escribiste completo: son 8 letras o números después de «CEDI-» (ejemplo: CEDI-Q8DW7K2M). Si sigue fallando, pide el código a tu instructor.`); }
+    if (inv.data().expiresAt && Date.now() > inv.data().expiresAt) { await cred.user.delete(); cred = null; return codigoMalo(`El código ${code} ya venció. Pide a tu instructor el código nuevo de tu ficha.`); }
     await createApprenticeProfile(db, cred.user.uid, apprenticeEmail(docNum), { name: nombreLimpio($id('apr-join-name').value), doc: docNum, email: $id('apr-join-email').value.trim() }, inv.data(), code, Math.floor(Math.random() * 3));
+    REGISTRO_EN_CURSO = false;
     showToast('¡Bienvenido! Tu empresa y bodega 3D fueron creadas.', 'success');
     onAuthChanged(cred.user);
   } catch (err) {
     if (cred) { try { await cred.user.delete(); } catch (x) {} }
-    showToast(authErrorEs(err), 'error');
-  } finally { busy(e.target, false); }
+    showAuthNotice(authErrorEs(err), 'error');
+  } finally { REGISTRO_EN_CURSO = false; busy(e.target, false); }
 });
 
 // Cambiar mi contraseña (aprendices e instructores).
