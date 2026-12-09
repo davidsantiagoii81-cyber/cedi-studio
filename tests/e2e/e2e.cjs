@@ -66,6 +66,8 @@ const ONLY = process.env.ONLY || '';
     if (u.startsWith('https://fonts.')) return r.abort();
     return r.continue();
   });
+  // En GitHub (sin tarjeta gráfica) cada acción sobre la escena 3D puede tardar más
+  if (process.env.CI) ctx.setDefaultTimeout(90000);
   const page = async () => {
     const p = await ctx.newPage();
     p.on('pageerror', e => errs.push('[pageerror] ' + e.message));

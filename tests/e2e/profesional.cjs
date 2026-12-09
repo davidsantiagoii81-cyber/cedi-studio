@@ -116,7 +116,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   const q = await p.evaluate(() => {
     // Se parte de «media» para que haya a dónde bajar (un equipo de 2 núcleos ya arranca en «baja»)
     localStorage.removeItem('cedi3dQuality'); localStorage.setItem('cedi3dQualityAuto', 'media');
-    const antes = getQuality(); localStorage.removeItem('cedi3dQualityAuto');
+    const antes = getQuality();
     S3D.init = false; window.setupPostProcessing = () => {}; // sin escena 3D: solo la decisión
     reiniciarMedicionRendimiento();
     for (let i = 0; i < 100; i++) medirRendimiento(0.1); // 10 cuadros/s
@@ -236,7 +236,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   let xl = null;
   try {
     const py = "import json,sys,openpyxl\nwb=openpyxl.load_workbook(sys.argv[1])\nprint(json.dumps({ws.title:[[c for c in r] for r in ws.iter_rows(values_only=True)] for ws in wb.worksheets}, default=str))";
-    xl = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', py, rX], { encoding: 'utf8' }));
+    xl = JSON.parse(require('child_process').execFileSync('python3', ['-c', py, rX], { encoding: 'utf8' }));
   } catch (e) { log('openpyxl: ' + e.message.slice(0, 200)); }
   if (xl) {
     const seg = xl['Seguimiento'] || [];
