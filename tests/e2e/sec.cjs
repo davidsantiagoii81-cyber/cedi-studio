@@ -30,7 +30,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   await p.click('#form-apr-join button[type=submit]'); await p.waitForTimeout(3000);
   check(!(await visible(p, 'view-apprentice')) && /venció/.test(await p.textContent('#auth-notice')), 'no se puede unir con un código vencido');
   // Código incompleto (como CEDI-Q8DW): aviso claro, sin el falso «cuenta no vinculada», y luego se une con el correcto
-  await p.fill('#apr-join-code', 'CEDI-Q8DW'); await p.fill('#apr-join-doc', '1044444444'); await p.fill('#apr-join-name', 'Nuevo Pérez'); await p.fill('#apr-join-pass', 'nuevo2026');
+  await p.fill('#apr-join-code', 'CEDI-Q8DW'); await p.fill('#apr-join-doc', '1055555555'); await p.fill('#apr-join-name', 'Nuevo Pérez'); await p.fill('#apr-join-pass', 'nuevo2026');
   await p.click('#form-apr-join button[type=submit]'); await p.waitForTimeout(3000);
   const aviso = await p.textContent('#auth-notice');
   log('aviso código incompleto: ' + aviso);
