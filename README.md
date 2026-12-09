@@ -35,12 +35,15 @@ Plataforma modular de formación logística multi-colegio con simulador 3D PBR, 
 - Se pueden tener varios cuartos fríos, cada uno con su propia temperatura, y llevar racks y estibas adentro.
 - Las bodegas que tenían el cuarto frío adentro lo pasan al muro más cercano. La puerta suelta se quita y la cortina suelta pasa a ser la opción del cuarto.
 
-**Señalización (pestaña 🪧 Señales del diseñador).** La plataforma no la pone: el aprendiz la ubica donde y cuando quiera, según lo visto en clase. Incluye:
+**Señalización (pestaña 🪧 Señales del diseñador).** Es una opción que habilita el instructor: en la inspección de la bodega, casilla **🪧 Habilitar señalización y demarcación**, o para toda la ficha en **Zonas especiales**. Mientras no esté habilitada, la pestaña sale bloqueada; cuando la activa, al aprendiz se le abre en vivo. Si la quita, lo que ya está ubicado se conserva.
 
-- letreros de área colgantes, con texto editable
-- señal de salida luminosa, puerta de emergencia con barra antipánico, flechas de ruta de evacuación y punto de encuentro
-- extintor con su señal y demarcación, y primeros auxilios
-- señales de obligación (EPP), advertencia (montacargas) y prohibición (no fumar)
+La plataforma no pone señales: el aprendiz las ubica donde y cuando quiera, según lo visto en clase. Incluye:
+
+- una biblioteca de 68 avisos como los comerciales, con buscador y en colores NTC 1461: salvamento (salida de emergencia, ruta de evacuación, botiquín, camilla, punto de encuentro…), contra incendio, prohibición (no fumar, no parquear, área restringida…), obligación (EPP, casco, gafas, tapabocas, traje térmico…), advertencia (riesgo eléctrico, montacargas, zona de carga, sustancias químicas…) e informativas de área (baño, vestier, cafetería, oficina, archivo, despacho, cuarto frío…)
+- cada aviso va en la pared, en un poste o colgado del techo, y se puede cambiar de aviso o de montaje en «Objeto seleccionado»
+- letreros de área colgantes con texto propio
+- puerta de emergencia con barra antipánico y flechas de ruta de evacuación en el piso
+- extintor con su base y demarcación
 - demarcación de piso: línea amarilla, sendero peatonal, franja amarilla y negra y esquineros de estiba, con medidas ajustables
 - guardaescoba curvo sanitario
 

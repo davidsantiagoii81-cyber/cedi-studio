@@ -161,7 +161,10 @@ function listenWarehouseOf(user) {
     if (w && WhLive.ready && w.lastAt && w.lastAt !== WhLive.lastAt && w.lastBy && Session.currentUser && w.lastBy !== Session.currentUser.name)
       showToast(`👥 ${w.lastBy} guardó cambios en la bodega del grupo.`, 'info');
     WhLive.lastAt = w ? w.lastAt || 0 : 0; WhLive.ready = true;
+    const senAntes = !!(DB.warehouses.find(x => x.id === id)?.unlockedZones?.senalizacion);
     setPart('warehouses', 'me', w ? [w] : []);
+    // Si el instructor habilita/quita la señalización con la pestaña abierta, se actualiza de una vez
+    if (!!(w && w.unlockedZones && w.unlockedZones.senalizacion) !== senAntes && typeof S3D !== 'undefined' && S3D.catalogTab === 'senales' && typeof render3DCatalog === 'function') { render3DCatalog('senales'); if (S3D.init && typeof run3DValidator === 'function') try { run3DValidator(); } catch (e) {} }
   }, err => { WhLive.ready = true; console.warn('onSnapshot', 'lms_warehouses', id, err.code || err); });
 }
 function stopListeners() { if (WhLive.unsub) { try { WhLive.unsub(); } catch (e) {} } if (WhLive.unsubH) { try { WhLive.unsubH(); } catch (e) {} } Object.assign(WhLive, { id: null, unsub: null, unsubH: null, ready: false, lastAt: 0 }); if (typeof resetOrderHistory === 'function') resetOrderHistory(); _unsubs.forEach(u => { try { u(); } catch (e) {} }); _unsubs = []; Object.keys(_parts).forEach(k => delete _parts[k]); ['users', 'schools', 'fichas', 'warehouses', 'orders', 'progress', 'hallazgos'].forEach(k => { DB[k] = []; }); }
@@ -261,6 +264,7 @@ function setSpecialZone(wh, role, enabled) {
   wh.unlockedZones = Object.assign({ cold_room: zoneUnlocked(wh, 'cold_room'), handling_room: zoneUnlocked(wh, 'handling_room') }, wh.unlockedZones || {});
   wh.unlockedZones[role] = !!enabled;
   if (!Array.isArray(wh.items)) wh.items = [];
+  if (!SPECIAL_ZONES[role]) return wh; // opciones sin zona (p. ej. señalización): solo se guarda la casilla; lo ubicado se conserva
   if (enabled) {
     // Se coloca en una posición sugerida; el aprendiz la puede mover, redimensionar o quitar
     if (!wh.items.some(i => i.role === role)) {
@@ -278,7 +282,7 @@ function createDefaultWarehouseData(ownerId, idx = 0) {
   const p = PRESETS[idx % PRESETS.length];
   return {
     id: ownerId, ownerId, w: 44, d: 32, pallets: 61, teacherObs: '',
-    unlockedZones: { cold_room: false, handling_room: false },
+    unlockedZones: { cold_room: false, handling_room: false, senalizacion: false },
     company: JSON.parse(JSON.stringify(p.company)), catalog: JSON.parse(JSON.stringify(p.catalog)),
     items: [
       { id: uid('z'), category: 'zone', typeId: 'zone_recepcion', role: 'recepcion', label: 'Recepción IN', color: '#eab308', x: -14, z: -10, w: 9, d: 7, rotation: 0 },

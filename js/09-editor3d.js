@@ -106,6 +106,7 @@ function bind3DCanvasEvents(canvas) {
       pushUndoState();
       const t = S3D.activeTool;
       const it = { id: uid('it'), category: t.category, typeId: t.id, role: t.role, label: t.name, color: t.color || '#3b82f6', x: S3D.ghostPt.x, z: S3D.ghostPt.z, w: t.w, d: t.d, pallets: t.pallets || 0, rotation: S3D.previewRot };
+      if (t.aviso) { it.aviso = t.aviso; it.montaje = t.montaje || 'poste'; }
       if (t.storage) it.cargo = { lines: [] };
       S3D.items.push(it); S3D.selectedId = it.id; sfx.beep(520, 0.06, 'triangle');
       if (!e.shiftKey) { S3D.activeTool = null; updateGhost(null); showToast('Colocado ✔ Arrástralo para moverlo · Shift+clic para seguir colocando.', 'success'); }
@@ -170,6 +171,7 @@ function updateItemPanel() {
   const medible = it.category === 'zone' || (typeof senalRedimensionable === 'function' && senalRedimensionable(it));
   $id('prop-w').disabled = $id('prop-d').disabled = !medible;
   if (typeof panelFrioProps === 'function') panelFrioProps(it);
+  if (typeof panelSenalProps === 'function') panelSenalProps(it);
 }
 ['prop-label', 'prop-x', 'prop-z', 'prop-w', 'prop-d'].forEach(id => $on(id, 'change', () => {
   const it = selItem(); if (!it) return;

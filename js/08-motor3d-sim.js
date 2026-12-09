@@ -147,6 +147,7 @@ function open3DStudio(mode, ownerId, orderId) {
     if (S3D.targetPillar) S3D.targetPillar.visible = false;
     if ($id('insp-toggle-cold-room')) $id('insp-toggle-cold-room').checked = zoneUnlocked(wh, 'cold_room');
     if ($id('insp-toggle-handling-room')) $id('insp-toggle-handling-room').checked = zoneUnlocked(wh, 'handling_room');
+    if ($id('insp-toggle-senal')) $id('insp-toggle-senal').checked = zoneUnlocked(wh, 'senalizacion');
     refreshInspectionValidatorUI(wh);
     updateInspectionCompanyBox(wh);
   }
@@ -383,6 +384,7 @@ function specialRoleOf(it) {
   if (it.role === 'cold_room' || it.role === 'cold_door') return 'cold_room';
   if (it.role === 'handling_room' || it.role === 'equipment') return 'handling_room';
   if (it.role === 'cold_curtain') return 'cold_room';
+  if (it.senal) return 'senalizacion';
   return null;
 }
 function isCatalogItemLocked(it, wh) {
@@ -406,14 +408,18 @@ async function applyInstructorZoneToggle(role, enabled) {
   sync3DItems();
   refreshInspectionValidatorUI(wh);
   await saveDocCloud('lms_warehouses', wh.id, wh);
-  const label = SPECIAL_ZONES[role].label;
+  if (S3D.catalogTab) render3DCatalog(S3D.catalogTab);
+  const label = SPECIAL_ZONES[role] ? SPECIAL_ZONES[role].label : 'Señalización';
   showToast(enabled ? `✅ ${label} activado: el aprendiz ya lo puede ubicar y modificar.` : `🔒 ${label} desactivado para el aprendiz.`, 'success');
 }
 
 $on('insp-toggle-cold-room', 'change', e => applyInstructorZoneToggle('cold_room', e.target.checked));
 $on('insp-toggle-handling-room', 'change', e => applyInstructorZoneToggle('handling_room', e.target.checked));
+$on('insp-toggle-senal', 'change', e => applyInstructorZoneToggle('senalizacion', e.target.checked));
 
 function render3DCatalog(tab) {
+  S3D.catalogTab = tab;
+  if (tab === 'senales' && typeof renderSenalesTab === 'function') { renderSenalesTab($id('studio-catalog-list')); return; }
   const wh = Session.activeWarehouseOwnerId ? ensureWarehouse(Session.activeWarehouseOwnerId) : null;
   const list = tab === 'zones' ? ZONES_3D : tab === 'equipos' ? ASSETS_3D.filter(a => a.role === 'equipment') : tab === 'senales' ? ASSETS_3D.filter(a => a.senal) : ASSETS_3D.filter(a => a.role !== 'equipment' && !a.senal);
   // Las zonas especiales se ven siempre: bloqueadas (🔒) hasta que el instructor las active

@@ -533,10 +533,10 @@ function openZonesModal(fichaId) {
   const f = DB.fichas.find(x => x.id === fichaId); if (!f) return;
   const studs = DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fichaId);
   const whs = studs.map(st => ensureWarehouse(st.id));
-  const nCold = whs.filter(w => zoneUnlocked(w, 'cold_room')).length, nHand = whs.filter(w => zoneUnlocked(w, 'handling_room')).length;
+  const nCold = whs.filter(w => zoneUnlocked(w, 'cold_room')).length, nHand = whs.filter(w => zoneUnlocked(w, 'handling_room')).length, nSen = whs.filter(w => zoneUnlocked(w, 'senalizacion')).length;
   $id('zones-ficha-code').textContent = f.code;
   // Si solo algunos aprendices la tienen, la casilla queda "indeterminada" y no se cambia salvo que la toques
-  [['zones-cold', nCold], ['zones-handling', nHand]].forEach(([id, n]) => {
+  [['zones-cold', nCold], ['zones-handling', nHand], ['zones-senal', nSen]].forEach(([id, n]) => {
     const el = $id(id);
     el.checked = studs.length > 0 && n === studs.length;
     el.indeterminate = n > 0 && n < studs.length;
@@ -544,8 +544,8 @@ function openZonesModal(fichaId) {
     el.dataset.touched = '';
     el.onchange = () => { el.dataset.touched = '1'; };
   });
-  $id('zones-summary').textContent = `${studs.length} aprendices · Cuarto Frío activo en ${nCold} · Manutención activa en ${nHand}.` +
-    ((nCold > 0 && nCold < studs.length) || (nHand > 0 && nHand < studs.length) ? ' Las casillas con guion (–) están activas solo para algunos: si no las tocas, no cambian.' : '');
+  $id('zones-summary').textContent = `${studs.length} aprendices · Cuarto Frío activo en ${nCold} · Manutención activa en ${nHand} · Señalización en ${nSen}.` +
+    ([nCold, nHand, nSen].some(n => n > 0 && n < studs.length) ? ' Las casillas con guion (–) están activas solo para algunos: si no las tocas, no cambian.' : '');
   $id('form-zones').dataset.ficha = fichaId;
   $id('modal-zones').classList.remove('hidden');
 }
@@ -553,14 +553,16 @@ $on('form-zones', 'submit', async e => {
   e.preventDefault();
   const fichaId = e.target.dataset.ficha;
   const apply = id => { const el = $id(id); return el.dataset.mixed && !el.dataset.touched ? null : el.checked; };
-  const cold = apply('zones-cold'), hand = apply('zones-handling');
+  const cold = apply('zones-cold'), hand = apply('zones-handling'), sen = apply('zones-senal');
   const studs = DB.users.filter(u => u.role === 'apprentice' && u.fichaId === fichaId);
   let n = 0;
   for (const st of studs) {
     const wh = ensureWarehouse(st.id);
     const changeCold = cold !== null && zoneUnlocked(wh, 'cold_room') !== cold;
     const changeHand = hand !== null && zoneUnlocked(wh, 'handling_room') !== hand;
-    if (!changeCold && !changeHand) continue;
+    const changeSen = sen !== null && zoneUnlocked(wh, 'senalizacion') !== sen;
+    if (!changeCold && !changeHand && !changeSen) continue;
+    if (changeSen) setSpecialZone(wh, 'senalizacion', sen);
     if (changeCold) setSpecialZone(wh, 'cold_room', cold);
     if (changeHand) setSpecialZone(wh, 'handling_room', hand);
     if (!wh.instructorId) wh.instructorId = st.instructorId;
