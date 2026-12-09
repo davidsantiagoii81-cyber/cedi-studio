@@ -179,7 +179,10 @@ service cloud.firestore {
         allow update: if isCreator()
           // Cada quien edita su nombre (y puede borrar su clave antigua), nunca rol, aprobación ni grupo
           || (hasAcct() && myId() == userId && noPass()
-              && changed().hasOnly(['name', 'spec', 'pass', 'mustChangePass', 'datos', 'ultimoIngreso'])
+              && changed().hasOnly(['name', 'spec', 'pass', 'mustChangePass', 'datos', 'ultimoIngreso', 'email'])
+              // Correo de contacto: solo el aprendiz (el del instructor es el de su cuenta y no cambia aquí)
+              && (!changed().hasAny(['email']) || (resource.data.role == 'apprentice' && str(incoming().email, 120)
+                  && incoming().email.matches('^[^@ ]+@[^@ .]+([.][^@ .]+)+$')))
               && !('mustChangePass' in incoming())   // solo puede QUITARSE la marca, nunca ponérsela/quitarla a otro
               && (!changed().hasAny(['datos']) || validDatos(incoming().datos))
               // Último ingreso: solo con la hora del servidor (alerta de aprendices rezagados)

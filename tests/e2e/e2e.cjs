@@ -78,6 +78,7 @@ const ONLY = process.env.ONLY || '';
   // Si aparece la autorización de datos (cuentas creadas durante la prueba), se acepta como lo haría el usuario
   const aceptarDatos = async p => {
     if (!(await p.evaluate(() => { const e = document.getElementById('modal-datos'); return !!e && !e.classList.contains('hidden'); }))) return false;
+    if (await p.evaluate(() => !document.getElementById('datos-correo-box').classList.contains('hidden'))) await p.fill('#datos-correo', 'aprendiz.prueba@correo.com');
     await p.check('#datos-acepto'); await p.click('#form-datos button[type=submit]'); await p.waitForTimeout(1200); return true;
   };
   const instLogin = async (p, email, pass) => { await p.fill('#inst-login-email', email); await p.fill('#inst-login-pass', pass); await p.click('#form-inst-login button[type=submit]'); await p.waitForTimeout(3000); await aceptarDatos(p); };

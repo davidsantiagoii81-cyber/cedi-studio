@@ -17,7 +17,7 @@
 |---|---|---|
 | 1 | **No indexar la base de datos** | Toda consulta filtra por instructor, aprendiz o estado, y las que ordenan tienen índice compuesto en `firestore.indexes.json` (historial de órdenes y, desde ahora, el registro de actividad). El panel de actividad ya no descarga todo el historial: pide solo los últimos 30 días y máximo 300 eventos. El historial de órdenes va por páginas. Límite conocido: el Instructor Creador sigue recibiendo todos los colegios, fichas, aprendices y bodegas al entrar; está bien para cientos de aprendices, pero con decenas de miles habría que paginarlo. |
 | 2 | **Pedirle todo de una vez** | La app está dividida en 38 módulos pequeños (`js/00-config.js` … `js/35-comentarios.js`), cada uno con una responsabilidad, y los cambios se hacen por partes con pruebas en cada una. |
-| 3 | **No revisar lo que te da** | 140 pruebas de reglas y 12 grupos de pruebas de punta a punta corren solas en GitHub en cada cambio. Al revisar esta vez aparecieron dos fallas reales que ya están corregidas: (1) un aprendiz que ya había aceptado la autorización de datos quedaba «bloqueado» para su instructor, que no podía cambiarle el grupo, el nombre ni restablecerle la clave, porque la fecha de la autorización se convertía en otro tipo de dato al guardar; (2) las pruebas de reglas fallaban si el emulador conservaba datos de otra corrida. |
+| 3 | **No revisar lo que te da** | 144 pruebas de reglas y 12 grupos de pruebas de punta a punta corren solas en GitHub en cada cambio. Al revisar esta vez aparecieron dos fallas reales que ya están corregidas: (1) un aprendiz que ya había aceptado la autorización de datos quedaba «bloqueado» para su instructor, que no podía cambiarle el grupo, el nombre ni restablecerle la clave, porque la fecha de la autorización se convertía en otro tipo de dato al guardar; (2) las pruebas de reglas fallaban si el emulador conservaba datos de otra corrida. |
 | 4 | **Dejar las API keys en el frontend** | No hay claves secretas en el código. La `apiKey` de Firebase y la clave de sitio de reCAPTCHA son públicas por diseño; la seguridad la ponen las reglas del servidor. |
 | 5 | **No poner límites de uso** | Firebase limita los intentos de inicio de sesión y el plan gratuito se detiene en vez de cobrar. La app limita los eventos del registro (uno cada 3 o 30 s) y los comentarios (uno por minuto), y el servidor limita el tamaño de cada campo. Queda lista **App Check** (reCAPTCHA v3), apagada hasta que pongas la clave: con ella activa, Firebase rechaza los pedidos que no vengan de tu página (robots, scripts). Pasos en el README. |
 | 6 | **No usar caché** | Los datos llegan con escuchas en vivo: se descargan una vez y luego solo llegan los cambios. El paquete de la app lleva su huella en el nombre (`paquete/app.<huella>.js`), así el navegador lo guarda un año y solo lo vuelve a bajar cuando cambia; las librerías se guardan 7 días. No se guarda la base de datos en el disco del navegador a propósito: muchos aprendices usan computadores compartidos del colegio. |
@@ -138,7 +138,7 @@ Al cerrar una orden, el navegador del aprendiz guarda `practica`: un mapa plano 
 
 ```bash
 npm install
-npm run test:reglas   # 140 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:reglas   # 144 pruebas de las reglas en el emulador de Firestore (requiere Java)
 npm run test:e2e      # pruebas de punta a punta (con emuladores y `npm run servir` corriendo)
 ```
 

@@ -40,11 +40,17 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   await p.click('#form-datos button[type=submit]'); await p.waitForTimeout(400);
   check(await visible(p, 'modal-datos'), 'menor sin acudiente no puede continuar');
   await p.fill('#datos-acudiente', 'María Fernanda Ruiz'); await p.check('#datos-acudiente-ok');
+  check(await visible(p, 'datos-correo-box'), 'si el aprendiz no tiene correo, se le pide antes de aceptar');
+  check(/COLEGIO DEMO/.test(await p.textContent('#datos-texto')) && /Bogotá D\.C\./.test(await p.textContent('#datos-texto')), 'la autorización nombra como responsable al colegio de su ficha, en Bogotá D.C.');
+  await p.fill('#datos-correo', 'luis@@correo'); await p.click('#form-datos button[type=submit]'); await p.waitForTimeout(400);
+  check(await visible(p, 'modal-datos'), 'con un correo mal escrito no deja continuar');
+  await p.fill('#datos-correo', 'Luis.Aprendiz@Correo.com');
   await p.click('#form-datos button[type=submit]');
   await p.waitForFunction(() => document.getElementById('modal-datos').classList.contains('hidden'), null, { timeout: 15000 }).catch(() => {});
   const ua = await leerUsuario('apr_a');
   log('datos ' + JSON.stringify(ua.datos));
   check(ua.datos && ua.datos.version === '2026-12' && ua.datos.menor === true && ua.datos.acudiente === 'María Fernanda Ruiz' && ua.datos.at, 'la autorización queda en la nube con versión, fecha del servidor y acudiente');
+  check(ua.email === 'luis.aprendiz@correo.com', 'el correo de contacto queda guardado en su registro');
 
   // ---------- 3) Reporte del aprendiz (su propio reporte) ----------
   await p.click('[data-act="abrirReporteAprendiz"]');
@@ -127,6 +133,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   p = await page();
   await p.goto(BASE + '/privacidad.html');
   const pol = await p.textContent('body');
+  check(!/\[[A-ZÁÉÍÓÚ ]{4,}/.test(pol) && /Bogotá D\.C\./.test(pol), 'la política no tiene datos pendientes entre corchetes y dice Bogotá D.C.');
   check(/Ley 1581 de 2012/.test(pol) && /Derechos del titular/.test(pol) && /Niñas, niños y adolescentes/.test(pol), 'la política de tratamiento de datos está publicada');
   await p.close();
 

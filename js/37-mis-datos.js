@@ -21,7 +21,7 @@ function filasMisDatos(u) {
   const filas = [
     ['Nombre', u.name], ['Rol', u.role === 'instructor' ? 'Instructor' : 'Aprendiz'],
     u.role === 'apprentice' ? ['Documento', u.doc] : ['Correo', u.email],
-    u.role === 'apprentice' ? ['Correo (opcional)', u.email || '—'] : ['Especialidad', u.spec],
+    u.role === 'apprentice' ? ['Correo de contacto', u.email || '—'] : ['Especialidad', u.spec],
     u.role === 'apprentice' ? ['Ficha', fc ? fc.code + (fc.shift ? ' · ' + fc.shift : '') : '—'] : null,
     u.role === 'apprentice' ? ['Institución', sc ? sc.name : '—'] : null,
     u.role === 'apprentice' && u.grupo ? ['Grupo de trabajo', 'Grupo ' + u.grupo] : null,
