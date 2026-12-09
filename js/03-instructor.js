@@ -112,7 +112,7 @@ function renderGroups() {
             <h3 class="font-extrabold text-sm text-slate-900">🏫 ${esc(sc.name)}</h3>
             <p class="text-xs text-slate-500">${esc(sc.city)} ${isSuperAdmin() && owner ? '· Instructor: ' + esc(owner.name) : ''}</p>
           </div>
-          <span class="text-xs font-mono font-bold text-[#0b3c6e]">${scFichas.length} Ficha(s)</span>
+          <span class="flex items-center gap-3"><span class="text-xs font-mono font-bold text-[#0b3c6e]">${scFichas.length} Ficha(s)</span>${scFichas.length ? '' : `<button data-act="borrarColegio" data-a1="${esc(sc.id)}" class="text-[11px] font-bold text-red-600 hover:underline">🗑️ Eliminar colegio</button>`}</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           ${scFichas.map(f => {
@@ -130,6 +130,7 @@ function renderGroups() {
                   </span>
                 </div>
                 <div class="text-[10px] ${inviteExpired(f) ? 'text-red-600 font-bold' : 'text-slate-500'}">${f.inviteExpiresAt ? (inviteExpired(f) ? '⛔ Código para unirse vencido el ' : 'Código para unirse válido hasta el ') + esc(new Date(f.inviteExpiresAt).toLocaleDateString('es-CO')) : 'Código para unirse sin vencimiento. Renuévalo solo si se compartió fuera del grupo.'}</div>
+                <div class="flex justify-end pt-1 border-t border-slate-200"><button data-act="abrirBorrarFicha" data-a1="${esc(f.id)}" class="text-[11px] font-bold text-red-600 hover:underline" title="Eliminar la ficha con sus aprendices y todo su trabajo">🗑️ Eliminar ficha</button></div>
               </div>`;
           }).join('') || '<div class="text-xs text-slate-400">Sin fichas aún.</div>'}
         </div>

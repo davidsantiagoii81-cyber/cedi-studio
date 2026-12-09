@@ -90,6 +90,9 @@ En el sitio publicado (https) aparece el botón **📲 Instalar app**: CEDI Stud
 ### 15. Colores: azul logístico
 La marca pasó del verde al **azul marino** (confianza, orden, el color más usado en transporte y logística) con **naranja de seguridad** de acento (acción y visibilidad, como los chalecos y la señalización de bodega). El verde se conserva solo donde significa algo: «correcto / completada / presente», las zonas del piso 3D, los semáforos y las señales de salida y seguridad (NTC 1461), que por norma son verdes.
 
+
+### 16. Eliminar fichas y colegios
+En **Mis Grupos y Colegios**, cada ficha tiene **🗑️ Eliminar ficha**. Se confirma escribiendo el número de la ficha y borra la ficha, su código de invitación y todo lo de sus aprendices (perfil, acceso por documento, bodegas 3D individuales y de grupo, avance en las guías, órdenes y hallazgos). Sirve también para atender una solicitud de eliminación de la Ley 1581. Descarga el respaldo antes: no se puede deshacer. El registro de **Actividad de seguridad** se conserva y anota quién eliminó qué ficha. La cuenta de inicio de sesión del aprendiz en Firebase Authentication queda sin perfil y ya no puede entrar; si quieres borrarla del todo, hazlo en la consola de Firebase (Authentication). Un colegio se puede eliminar (**🗑️ Eliminar colegio**) cuando ya no tiene fichas.
 ## Novedades incluidas en esta versión
 1. **Correcciones técnicas 3D:**
    - Cuadrícula única en `y = 0.015` (sin superposición con zonas) controlable desde el botón **▦ Cuadrícula** en todos los modos.

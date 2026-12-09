@@ -211,7 +211,8 @@ service cloud.firestore {
         allow update: if isCreator()
           || (isInstructor() && incoming().keys().hasOnly(['email', 'userId'])
               && instructorOf(resource.data.userId) == myId() && instructorOf(incoming().userId) == myId());
-        allow delete: if isCreator();
+        // El instructor borra el acceso por documento de SUS aprendices (al eliminar una ficha)
+        allow delete: if isCreator() || (isInstructor() && instructorOf(resource.data.userId) == myId());
       }
 
       // ------------------------------------------------- códigos de invitación
@@ -282,7 +283,8 @@ service cloud.firestore {
           || (miBodega(ownerId)
               && !changed().hasAny(['teacherObs', 'unlockedZones', 'instructorId', 'ownerId', 'id', 'fichaId', 'grupo'])
               && validWarehouse(incoming()));
-        allow delete: if isCreator();
+        // El instructor borra las bodegas de sus aprendices y grupos (al eliminar una ficha)
+        allow delete: if isCreator() || (isInstructor() && resource.data.instructorId == myId());
       }
 
       // ------------------------------------------ avance en las guías de aprendizaje
@@ -346,7 +348,7 @@ service cloud.firestore {
           && incoming().keys().hasOnly(['type', 'userId', 'role', 'instructorId', 'at', 'detail', 'ua', 'targetId'])
           && incoming().userId == myId() && incoming().role == acct().role
           && incoming().at == request.time
-          && incoming().type in ['fallos_previos', 'permiso_denegado', 'cambio_clave', 'restablecer_acceso', 'error_app', 'comentario', 'solicitud_datos']
+          && incoming().type in ['fallos_previos', 'permiso_denegado', 'cambio_clave', 'restablecer_acceso', 'error_app', 'comentario', 'solicitud_datos', 'borrar_ficha']
           // Los comentarios y las solicitudes sobre datos personales pueden ser más largos que los eventos automáticos
           && (str(incoming().detail, 200) || (incoming().type in ['comentario', 'solicitud_datos'] && str(incoming().detail, 600)))
           && str(incoming().ua, 200)

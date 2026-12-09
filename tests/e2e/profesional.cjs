@@ -267,4 +267,40 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   check(!cache.some(u => /lms_|googleapis|identitytoolkit|securetoken|documents/.test(u)) && cache.every(u => /\.(html|js|css|png|svg|jpg|webp|glb|json|webmanifest|woff2?)$/.test(new URL(u).pathname)), 'solo guarda archivos de la app: ningún dato de aprendices ni sesiones');
   await p.evaluate(() => navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))));
   await p.close();
+
+  // ---------- 15) Eliminar ficha (con todo lo de sus aprendices) y colegio vacío ----------
+  const { collection, getDocs, query, where } = require('firebase/firestore');
+  const existe = async (col, id) => { let e; await env.withSecurityRulesDisabled(async ctx => { e = (await getDoc(doc(ctx.firestore(), P(col, id)))).exists(); }); return e; };
+  const contar = async (col, campo, valor) => { let n; await env.withSecurityRulesDisabled(async ctx => { n = (await getDocs(query(collection(ctx.firestore(), P(col)), where(campo, '==', valor)))).size; }); return n; };
+  check(await existe('lms_fichas', 'fic_a') && await contar('lms_orders', 'fichaId', 'fic_a') > 0 && await contar('lms_accounts', 'userId', 'apr_a') === 1, 'antes de borrar: la ficha, sus órdenes y el acceso del aprendiz existen');
+  p = await page();
+  await instLogin(p, 'profe@colegio.co', 'profe2026'); await p.waitForTimeout(1500);
+  await p.evaluate(() => switchNav('groups')); await p.waitForTimeout(800);
+  await p.click('[data-act="abrirBorrarFicha"][data-a1="fic_a"]'); await p.waitForTimeout(300);
+  check(await visible(p, 'modal-borrar-ficha') && /2 aprendices/.test(await p.textContent('#borrar-ficha-detalle')), 'al eliminar una ficha se avisa cuántos aprendices se borran');
+  await p.fill('#borrar-ficha-codigo', '2900002'); await p.click('#btn-borrar-ficha-ok'); await p.waitForTimeout(800);
+  check(await visible(p, 'modal-borrar-ficha') && await existe('lms_fichas', 'fic_a'), 'con un número de ficha equivocado no borra nada');
+  await p.fill('#borrar-ficha-codigo', '2900001');
+  await shot(p, 'p10-borrar-ficha.png', 300);
+  await p.click('#btn-borrar-ficha-ok');
+  await p.waitForFunction(() => document.getElementById('modal-borrar-ficha').classList.contains('hidden'), null, { timeout: 60000 }).catch(() => {});
+  await p.waitForTimeout(800);
+  const quedan = {
+    ficha: await existe('lms_fichas', 'fic_a'), invite: await existe('lms_invites', 'CEDI-ABCDEFGH'),
+    users: (await existe('lms_users', 'apr_a')) || (await existe('lms_users', 'apr_b')),
+    logins: (await existe('lms_logins', '1012345678')) || (await existe('lms_logins', '1087654321')),
+    cuentas: (await contar('lms_accounts', 'userId', 'apr_a')) + (await contar('lms_accounts', 'userId', 'apr_b')),
+    ordenes: await contar('lms_orders', 'fichaId', 'fic_a'), bodegas: await contar('lms_warehouses', 'instructorId', 'inst_a'),
+    progreso: (await existe('lms_progress', 'apr_a')) || (await existe('lms_progress', 'apr_b'))
+  };
+  log('después de borrar: ' + JSON.stringify(quedan));
+  check(!quedan.ficha && !quedan.invite, 'la ficha y su código de invitación se borran');
+  check(!quedan.users && !quedan.logins && quedan.cuentas === 0, 'los aprendices quedan sin perfil ni acceso');
+  check(quedan.ordenes === 0 && quedan.bodegas === 0 && !quedan.progreso, 'se borran sus órdenes, bodegas y avance');
+  check(/Ficha 2900001 eliminada/.test(await p.textContent('body')), 'el instructor ve la confirmación');
+  check(await contar('lms_audit', 'type', 'borrar_ficha') === 1, 'queda registro en Actividad de seguridad');
+  check(await p.evaluate(() => !document.querySelector('[data-a1="fic_a"]')), 'la ficha desaparece del panel');
+  await p.click('[data-act="borrarColegio"][data-a1="sch_a"]'); await p.waitForTimeout(1500);
+  check(!(await existe('lms_schools', 'sch_a')), 'el colegio sin fichas se puede eliminar');
+  await p.close();
 };

@@ -768,6 +768,21 @@
       <div class="flex justify-between gap-2 pt-2 border-t"><button id="btn-novedades-tour" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🧭 Ver el recorrido de bienvenida</button><button id="btn-novedades-ok" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-extrabold">Entendido</button></div>
     </div>
   </div>
+  <!-- Eliminar ficha (con confirmación escribiendo su número) -->
+  <div id="modal-borrar-ficha" class="hidden fixed inset-0 z-[70] bg-slate-900/70 flex items-center justify-center p-4 overflow-y-auto">
+    <form id="form-borrar-ficha" class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3 my-auto text-xs">
+      <h3 class="font-extrabold text-red-700 text-sm border-b pb-2">🗑️ Eliminar ficha</h3>
+      <p id="borrar-ficha-titulo" class="font-extrabold text-slate-900 text-sm"></p>
+      <p id="borrar-ficha-detalle" class="text-slate-700 leading-relaxed"></p>
+      <p class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">💾 Antes de borrar, descarga el respaldo desde el inicio del panel («Descargar respaldo») o el Excel de la ficha.</p>
+      <label class="block space-y-1"><span class="font-bold text-slate-800">Para confirmar, escribe el número de la ficha: <span id="borrar-ficha-pide" class="font-mono text-red-700"></span></span>
+        <input id="borrar-ficha-codigo" autocomplete="off" maxlength="40" class="w-full border rounded-xl px-3 py-2 font-mono" /></label>
+      <div class="flex justify-between gap-2 pt-2 border-t">
+        <button type="button" id="btn-borrar-ficha-cancelar" class="px-3 py-2 rounded-xl bg-slate-100 font-bold text-slate-600">Cancelar</button>
+        <button type="submit" id="btn-borrar-ficha-ok" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold">🗑️ Eliminar definitivamente</button>
+      </div>
+    </form>
+  </div>
   <!-- Mis datos personales (Ley 1581): ver, descargar y solicitar -->
   <div id="modal-mis-datos" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3 my-auto text-xs">

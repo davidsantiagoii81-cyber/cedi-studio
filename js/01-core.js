@@ -112,6 +112,7 @@ const AUDIT_TYPES = {
   permiso_denegado: { label: 'Acción rechazada', icon: '⛔', alert: true },
   cambio_clave: { label: 'Cambio de contraseña', icon: '🔒', alert: false },
   restablecer_acceso: { label: 'Acceso restablecido', icon: '🔑', alert: false },
+  borrar_ficha: { label: 'Ficha eliminada', icon: '🗑️', alert: true },
   error_app: { label: 'Error de la aplicación', icon: '🐞', alert: false },
   comentario: { label: 'Comentario de un usuario', icon: '💬', alert: false },
   solicitud_datos: { label: 'Solicitud sobre datos personales', icon: '🔐', alert: true }

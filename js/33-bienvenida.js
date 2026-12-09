@@ -9,6 +9,7 @@
 const APP_VERSION = '5.5';
 const NOVEDADES = [
   { v: '5.5', fecha: 'Diciembre 2026', items: [
+    ['🗑️', 'Eliminar fichas', 'En «Mis Grupos y Colegios» puedes eliminar una ficha con sus aprendices y todo su trabajo (y el colegio, cuando queda sin fichas).'],
     ['🎨', 'Nuevos colores', 'Azul marino con naranja de seguridad, los colores de la logística. El verde queda solo para lo que está bien hecho.'],
     ['🔐', 'Mis datos', 'Cada persona ve sus datos, los descarga y puede pedir corregirlos o eliminarlos.'],
     ['📊', 'Excel de la ficha', 'El instructor descarga el seguimiento de cada ficha en Excel: ingresos, guías, órdenes y asistencia.'],

@@ -52,6 +52,11 @@ before(async () => {
     await put('lms_invites', 'CEDI-BBBBBBBB', { fichaId: 'ficB', schoolId: 'schB', instructorId: 'instB' });
     await put('lms_invites', 'CEDI-VENCIDO1', { fichaId: 'ficA', schoolId: 'schA', instructorId: 'instA', expiresAt: PAST });
     await put('lms_users', 'apr2', { id: 'apr2', role: 'apprentice', name: 'Carla', doc: '4004004', instructorId: 'instA', schoolId: 'schA', fichaId: 'ficA', mustChangePass: true });
+    // Para eliminar fichas: acceso por documento y bodegas de aprendices de A y de B
+    await put('lms_logins', '4004004', { email: '4004004@aprendices.cedi-tiol.firebaseapp.com', userId: 'apr2' });
+    await put('lms_logins', '3003003', { email: '3003003@aprendices.cedi-tiol.firebaseapp.com', userId: 'aprB' });
+    await put('lms_warehouses', 'wh_borrar_a', { id: 'wh_borrar_a', ownerId: 'apr2', instructorId: 'instA' });
+    await put('lms_warehouses', 'wh_borrar_b', { id: 'wh_borrar_b', ownerId: 'aprB', instructorId: 'instB' });
     await put('lms_accounts', 'uidS2', { userId: 'apr2', role: 'apprentice' });
     await put('lms_warehouses', 'apr1', { id: 'apr1', ownerId: 'apr1', instructorId: 'instA', items: [], teacherObs: '' });
     await put('lms_orders', 'ordOk', { id: 'ordOk', studentId: 'apr1', instructorId: 'instA', status: 'pendiente', deadlineAt: FUTURE, feedback: '' });
@@ -266,3 +271,12 @@ test('instructor verifica y cierra el hallazgo', () => assertSucceeds(updateDoc(
 test('aprendiz no reabre ni cambia un hallazgo cerrado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_hallazgos', 'h1')), { estado: 'corregido', respuesta: 'otra vez' })));
 test('instructor lista sus hallazgos', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_hallazgos')), where('instructorId', '==', 'instA')))));
 test('instructor B no lista hallazgos de A', () => assertFails(getDocs(query(collection(as.instB(), P('lms_hallazgos')), where('instructorId', '==', 'instA')))));
+
+// ---------------------------------------------------------------- eliminar fichas
+test('el instructor borra el acceso por documento de SU aprendiz', () => assertSucceeds(deleteDoc(doc(as.instA(), P('lms_logins', '4004004')))));
+test('el instructor no borra el acceso de un aprendiz de otro', () => assertFails(deleteDoc(doc(as.instA(), P('lms_logins', '3003003')))));
+test('el aprendiz no borra accesos por documento', () => assertFails(deleteDoc(doc(as.apr1(), P('lms_logins', '3003003')))));
+test('el instructor borra la bodega de SU aprendiz', () => assertSucceeds(deleteDoc(doc(as.instA(), P('lms_warehouses', 'wh_borrar_a')))));
+test('el instructor no borra la bodega de un aprendiz de otro', () => assertFails(deleteDoc(doc(as.instA(), P('lms_warehouses', 'wh_borrar_b')))));
+test('el aprendiz no borra bodegas', () => assertFails(deleteDoc(doc(as.apr1(), P('lms_warehouses', 'wh_borrar_b')))));
+test('queda registro de la ficha eliminada', () => assertSucceeds(setDoc(doc(as.instA(), P('lms_audit', 'e_borrar')), { type: 'borrar_ficha', userId: 'instA', role: 'instructor', instructorId: 'instA', at: serverTimestamp(), detail: 'Ficha 111 eliminada con 2 aprendiz(es)', ua: 'test' })));
