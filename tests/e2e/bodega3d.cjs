@@ -1,4 +1,4 @@
-module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, drag, check, log }) => {
+module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, drag, check, log, ubicarZonas }) => {
   const toast = p => p.evaluate(() => document.getElementById('toast-container').textContent);
   const clearToasts = p => p.evaluate(() => { document.getElementById('toast-container').innerHTML = ''; });
 
@@ -6,7 +6,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, drag, 
   let p = await page();
   await aprLogin(p, '1012345678', '1012345678');
   check(await visible(p, 'view-apprentice'), 'aprendiz entra al portal');
-  check(/aparecerán en tu bodega cuando tu instructor/.test(await p.textContent('#apr-zones-notice')), 'portal avisa que las zonas especiales están bloqueadas');
+  check(/se desbloquearán en tu catálogo cuando tu instructor/.test(await p.textContent('#apr-zones-notice')), 'portal avisa que las zonas especiales están bloqueadas');
   await p.click('#btn-apr-open-architect'); await p.waitForTimeout(3000);
   check(await in3D(p), 'entra a la bodega 3D (arquitecto)');
   check(await p.evaluate(() => !!document.querySelector('[data-cat-id="zone_cuarto_frio"][data-locked]')), 'Cuarto Frío visible en el catálogo con 🔒');
@@ -96,7 +96,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, drag, 
   check(await in3D(p), 'instructor entra a inspección 3D');
   check(!(await p.evaluate(() => document.getElementById('insp-toggle-cold-room').checked)), 'en inspección el Cuarto Frío aparece desactivado');
   await p.check('#insp-toggle-cold-room'); await p.waitForTimeout(900);
-  check(await p.evaluate(() => S3D.items.some(i => i.role === 'cold_room' && i.x - i.w / 2 >= S3D.w / 2 - 0.01) && S3D.wallOpenings.some(o => S3D.items.some(i => i.role === 'cold_room' && i.id === o.itemId))), 'activar agrega el Cuarto Frío afuera con su puerta en el muro');
+  check(await p.evaluate(() => !S3D.items.some(i => i.role === 'cold_room')), 'activar el Cuarto Frío no lo coloca solo: lo ubica el aprendiz');
   // El aviso dura 3 s y con la escena 3D cargada cada cuadro puede tardar 1 s: se lee mientras se espera
   const tz = await p.waitForFunction(() => { const t = document.getElementById('toast-container').textContent; return /activado/.test(t) && t; }, null, { timeout: 25000, polling: 150 }).then(h => h.jsonValue()).catch(() => toast(p)); check(/activado/.test(tz), 'confirmación guardada en la nube: ' + tz.slice(0, 160));
   await shot(p, '34-inspeccion-cuarto-frio.png', 2500);
@@ -130,11 +130,30 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, drag, 
   check(/Tu instructor habilitó/.test(await p.textContent('#apr-zones-notice')), 'portal muestra las zonas habilitadas');
   await p.click('#btn-apr-open-architect'); await p.waitForTimeout(3000);
   check(await p.evaluate(() => !document.querySelector('[data-cat-id="zone_cuarto_frio"][data-locked]') && !document.querySelector('[data-cat-id="zone_manutencion"][data-locked]')), 'catálogo: Cuarto Frío y Manutención habilitados');
-  check(await p.evaluate(() => S3D.items.some(i => i.role === 'cold_room') && S3D.items.some(i => i.role === 'handling_room')), 'las zonas aparecen en su bodega');
+  check(await p.evaluate(() => !S3D.items.some(i => i.role === 'cold_room' || i.role === 'handling_room')), 'las zonas no se colocan solas');
+  check(await ubicarZonas(p), 'el aprendiz ubica el Cuarto Frío y el de Manutención');
+  check(await p.evaluate(() => S3D.items.some(i => i.role === 'cold_room' && i.x - i.w / 2 >= S3D.w / 2 - 0.01) && S3D.wallOpenings.some(o => S3D.items.some(i => i.role === 'cold_room' && i.id === o.itemId))), 'el Cuarto Frío queda afuera con su puerta en el muro');
   // el aprendiz mueve el cuarto frío
   const moved = await p.evaluate(() => { const it = S3D.items.find(i => i.role === 'cold_room'); it.x = 12; it.z = -5; sync3DItems(); return true; });
   await p.click('#btn-3d-save-cloud'); await p.waitForTimeout(2000);
   check(moved && /Bodega guardada/.test(await toast(p)), 'el aprendiz modifica y guarda el Cuarto Frío');
+  log('4b) El aprendiz decide tamaño y color de todo');
+  await p.evaluate(() => { S3D.selectedId = S3D.items.find(i => i.typeId === 'asset_rack_heavy').id; sync3DItems(); }); await p.waitForTimeout(300);
+  check(await p.evaluate(() => !document.getElementById('prop-w').disabled && !document.getElementById('prop-color-box').classList.contains('hidden')), 'un rack se puede redimensionar y colorear');
+  await p.fill('#prop-w', '11.5'); await p.dispatchEvent('#prop-w', 'change'); await p.waitForTimeout(300);
+  await p.fill('#prop-color', '#dc2626'); await p.dispatchEvent('#prop-color', 'change'); await p.waitForTimeout(300);
+  const rk = await p.evaluate(() => { const it = S3D.items.find(i => i.id === S3D.selectedId); return { w: it.w, tinte: it.tinte, pal: it.pallets }; });
+  check(rk.w === 11.5 && rk.tinte === '#dc2626' && rk.pal > 24, `rack a 11,5 m, rojo y con más capacidad (${rk.pal} estibas)`);
+  await p.evaluate(() => { S3D.selectedId = S3D.items.find(i => i.typeId === 'asset_door_ped').id; sync3DItems(); }); await p.waitForTimeout(300);
+  check(await p.evaluate(() => document.getElementById('prop-w').disabled && !document.getElementById('prop-color-box').classList.contains('hidden')), 'la puerta peatonal tiene medida fija pero se puede colorear');
+  await p.fill('#edif-w', '60'); await p.dispatchEvent('#edif-w', 'change'); await p.waitForTimeout(500);
+  check(await p.evaluate(() => S3D.w === 60 && /1\.920 m²|1920 m²/.test(document.getElementById('edif-area').textContent)), 'el edificio pasa a 60 × 32 m');
+  await p.fill('#edif-d', '500'); await p.dispatchEvent('#edif-d', 'change'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => S3D.d === 32), 'un fondo de 500 m se rechaza');
+  await p.click('#btn-3d-save-cloud'); await p.waitForTimeout(2000);
+  const guard = await p.evaluate(() => { const w = DB.warehouses.find(x => x.id === 'apr_a'); return w.w === 60 && w.items.some(i => i.tinte === '#dc2626'); });
+  check(guard, 'tamaño del edificio y color quedan guardados');
+  await p.fill('#edif-w', '44'); await p.dispatchEvent('#edif-w', 'change'); await p.click('#btn-3d-save-cloud'); await p.waitForTimeout(1500);
   log('5) Calidad 4K');
   await p.selectOption('#studio-quality-select', 'ultra'); await p.waitForTimeout(1500);
   const q = await p.evaluate(() => ({ q: S3D.quality, pr: S3D.renderer.getPixelRatio(), w: S3D.renderer.domElement.width }));

@@ -7,6 +7,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const { initializeTestEnvironment } = require('@firebase/rules-unit-testing');
 const { doc, setDoc } = require('firebase/firestore');
+const { bodegaEjemplo } = require('./bodega-ejemplo.cjs');
 const APPDIR = path.resolve(__dirname, '..', '..');
 const SUITE = process.argv[2] || process.env.SUITE || 'bodega3d';
 const OUT = process.argv[3] || path.join(__dirname, 'salida', SUITE);
@@ -48,6 +49,8 @@ const ONLY = process.env.ONLY || '';
     await put('lms_users', 'apr_b', { id: 'apr_b', role: 'apprentice', name: 'Bea Inscrita', doc: '1087654321', email: '', authUid: bUid, instructorId: 'inst_a', schoolId: 'sch_a', fichaId: 'fic_a', inviteCode: 'CEDI-ABCDEFGH', mustChangePass: true, datos: DATOS_OK });
     await put('lms_logins', '1087654321', { email: '1087654321@aprendices.cedi-tiol.firebaseapp.com', userId: 'apr_b' });
     await put('lms_invites', 'CEDI-VENCIDO1', { fichaId: 'fic_a', schoolId: 'sch_a', instructorId: 'inst_a', expiresAt: now - 864e5 });
+    // Luis ya diseñó su CEDI (la bodega de un aprendiz nuevo nace en blanco)
+    await put('lms_warehouses', 'apr_a', bodegaEjemplo('apr_a', { instructorId: 'inst_a' }));
     await put('lms_logins', '1012345678', { email: '1012345678@aprendices.cedi-tiol.firebaseapp.com', userId: 'apr_a' });
     await put('lms_schools', 'sch_a', { id: 'sch_a', instructorId: 'inst_a', name: 'COLEGIO DEMO', city: 'Bogotá' });
     await put('lms_fichas', 'fic_a', { id: 'fic_a', instructorId: 'inst_a', schoolId: 'sch_a', code: '2900001', shift: 'Mañana', inviteCode: 'CEDI-ABCDEFGH', attendance: {} });
@@ -101,7 +104,14 @@ const ONLY = process.env.ONLY || '';
     await p.mouse.up({ button: button || 'left' }); await p.waitForTimeout(400);
   };
   fs.writeFileSync(path.join(OUT, 'ctx.json'), '{}');
-  global.__t = { page, shot, instLogin, aprLogin, aceptarDatos, env, P, visible, in3D, drag, check, log, errs, OUT };
+  // El aprendiz ubica las zonas especiales habilitadas (ya no se colocan solas): en el diseñador abierto
+  const ubicarZonas = (p, roles = ['cold_room', 'handling_room']) => p.evaluate(rs => {
+    const pos = { cold_room: { typeId: 'zone_cuarto_frio', label: 'Cuarto Frío ZAF-1', color: '#0284c7', x: S3D.w / 2 + 0.21 + 5, z: -4, w: 10, d: 7 },
+      handling_room: { typeId: 'zone_manutencion', label: 'Equipos Manutención', color: '#f59e0b', x: 13, z: 7, w: 9, d: 6 } };
+    rs.forEach(r => { if (!S3D.items.some(i => i.role === r)) S3D.items.push(Object.assign({ id: uid('z'), category: 'zone', role: r, rotation: 0 }, pos[r])); });
+    sync3DItems(); return rs.every(r => S3D.items.some(i => i.role === r));
+  }, roles);
+  global.__t = { page, shot, instLogin, aprLogin, aceptarDatos, env, P, visible, in3D, drag, check, log, errs, OUT, ubicarZonas };
   const steps = require(process.env.STEPS ? path.resolve(process.env.STEPS) : path.join(__dirname, SUITE + '.cjs'));
   await steps(global.__t);
   console.log('\nErrores de página:', errs.length ? '\n' + [...new Set(errs)].join('\n') : 'ninguno');

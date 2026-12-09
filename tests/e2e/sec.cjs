@@ -39,6 +39,8 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   await p.click('#form-apr-join button[type=submit]');
   await p.waitForFunction(() => !document.getElementById('view-apprentice').classList.contains('hidden') || !document.getElementById('modal-datos').classList.contains('hidden'), null, { timeout: 20000 }).catch(() => {});
   check(await p.evaluate(() => !document.getElementById('view-apprentice').classList.contains('hidden') || !document.getElementById('modal-datos').classList.contains('hidden')), 'con el código completo se une enseguida (el intento fallido no dejó la cuenta bloqueada)');
+  const nueva = await p.evaluate(() => { const u = DB.users.find(x => x.doc === '1055555555'); const w = u && DB.warehouses.find(x => x.id === u.id); return w && { n: w.items.length, emp: w.company.name, cat: w.catalog.length }; });
+  check(nueva && nueva.n === 0 && nueva.emp === '' && nueva.cat === 0, `el CEDI del aprendiz nuevo nace en blanco (${JSON.stringify(nueva)})`);
   await p.close();
 
   log('4) Instructor: renovar código, límite de archivos, inscribir y revisar actividad');
