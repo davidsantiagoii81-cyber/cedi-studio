@@ -48,3 +48,9 @@ const LEGACY_MIGRATION = true;
 // Ya no existe "código especial de registro de instructor": era visible para cualquiera
 // en el código fuente. Ahora los instructores nuevos quedan "pendientes" hasta que el
 // Instructor Creador los aprueba en Control Global (lo verifican las reglas del servidor).
+
+// Firebase App Check (límite contra robots y scripts que usan tu base de datos sin pasar por la app).
+// Vacío = apagado. Para activarlo (ver README, «Límites de uso»): crea una clave de sitio de
+// reCAPTCHA v3, regístrala en Firebase Console → App Check y pega aquí la CLAVE DE SITIO
+// (la pública; la secreta va solo en la consola de Firebase, nunca aquí).
+const APP_CHECK_CLAVE_SITIO = "";

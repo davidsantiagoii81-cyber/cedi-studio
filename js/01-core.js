@@ -32,6 +32,32 @@ function limitarCampos(root = document) {
   root.querySelectorAll('input:not([maxlength])').forEach(i => { if (['text', 'email', 'search', 'tel', 'url', 'password', ''].includes(i.getAttribute('type') || '')) i.maxLength = i.type === 'password' ? 128 : 200; });
   root.querySelectorAll('textarea:not([maxlength])').forEach(t => { t.maxLength = 2000; });
 }
+// ===================== VALIDACIÓN DE DATOS DE PERSONAS =====================
+// Devuelven '' si el dato sirve o el mensaje que se le muestra a la persona. El servidor
+// (firestore.rules) vuelve a revisar el documento y el nombre al crear el perfil.
+function validarNombre(n) {
+  const v = String(n || '').trim().replace(/\s+/g, ' ');
+  if (v.length < 5 || v.length > 120) return 'Escribe el nombre completo (nombre y apellido).';
+  if (!/^[\p{L}][\p{L}'.\- ]*$/u.test(v)) return 'El nombre solo puede tener letras y espacios (sin números ni símbolos).';
+  if (v.split(' ').filter(w => w.replace(/[.'\-]/g, '').length >= 2).length < 2) return 'Escribe nombre y apellido.';
+  return '';
+}
+function validarDocumento(d) {
+  const v = String(d || '').trim();
+  if (/[^0-9A-Za-z.\- ]/.test(v)) return 'El documento solo lleva números (y letras si es pasaporte), sin otros símbolos.';
+  const n = v.replace(/[^0-9A-Za-z]/g, '');
+  if (n.length < 6 || n.length > 15) return 'El número de documento debe tener entre 6 y 15 caracteres.';
+  if ((n.match(/\d/g) || []).length < 4) return 'Revisa el número de documento: debe tener números.';
+  return '';
+}
+function validarCorreo(e, opcional = false) {
+  const v = String(e || '').trim();
+  if (!v) return opcional ? '' : 'Escribe tu correo.';
+  if (v.length > 120 || !/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(v)) return 'Ese correo no parece válido (ejemplo: nombre@colegio.edu.co).';
+  return '';
+}
+const nombreLimpio = n => String(n || '').trim().replace(/\s+/g, ' ');
+
 document.addEventListener('DOMContentLoaded', () => limitarCampos());
 if (document.readyState !== 'loading') limitarCampos();
 
@@ -62,8 +88,22 @@ function updateCloudBadges(ok) {
 // Rutas Firestore (se mantiene la estructura existente: artifacts/{appId}/public/data/{colección})
 const colRef = (name, dbi = db) => FB.collection(dbi, 'artifacts', appId, 'public', 'data', name);
 const docRef = (name, id, dbi = db) => FB.doc(dbi, 'artifacts', appId, 'public', 'data', name, id);
-// JSON.parse(JSON.stringify()) elimina valores undefined, que Firestore rechaza. Nunca se guardan contraseñas.
-const cleanDoc = data => { const o = JSON.parse(JSON.stringify(data)); delete o.pass; return o; };
+// Nunca se guardan contraseñas (se borra `pass`).
+// Copia para guardar en Firestore. Igual que JSON (quita undefined y funciones, NaN → null), pero
+// conserva las fechas del servidor (Timestamp): si se volvieran objetos comunes, las reglas verían
+// un cambio en campos como `datos.at` y rechazarían el guardado.
+function clonarParaNube(v) {
+  if (v === null || v === undefined) return null;
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v !== 'object') return v;
+  if (typeof v.toMillis === 'function' && typeof v.seconds === 'number') return v;
+  if (v instanceof Date) return v.toISOString();
+  if (Array.isArray(v)) return v.map(x => (x === undefined || typeof x === 'function' || typeof x === 'symbol') ? null : clonarParaNube(x));
+  const o = {};
+  for (const k of Object.keys(v)) { const x = v[k]; if (x === undefined || typeof x === 'function' || typeof x === 'symbol') continue; o[k] = clonarParaNube(x); }
+  return o;
+}
+const cleanDoc = data => { const o = clonarParaNube(data); delete o.pass; return o; };
 
 // ===================== REGISTRO DE ACTIVIDAD DE SEGURIDAD =====================
 // lms_audit es de solo agregar: nadie puede editar ni borrar eventos (solo el creador limpia).
@@ -72,7 +112,8 @@ const AUDIT_TYPES = {
   permiso_denegado: { label: 'Acción rechazada', icon: '⛔', alert: true },
   cambio_clave: { label: 'Cambio de contraseña', icon: '🔒', alert: false },
   restablecer_acceso: { label: 'Acceso restablecido', icon: '🔑', alert: false },
-  error_app: { label: 'Error de la aplicación', icon: '🐞', alert: false }
+  error_app: { label: 'Error de la aplicación', icon: '🐞', alert: false },
+  comentario: { label: 'Comentario de un usuario', icon: '💬', alert: false }
 };
 const _auditLast = {};
 async function logSecurityEvent(type, detail, targetId) {
@@ -156,6 +197,17 @@ async function saveDocCloud(colName, id, data) {
   }
 }
 
+// App Check: cada pedido a Firebase lleva una prueba de que viene de esta página (reCAPTCHA v3,
+// invisible). Con la verificación activada en la consola, Firebase rechaza los scripts externos.
+// Solo en el sitio publicado (proyecto real) y solo si hay clave en 00-config.js.
+async function activarAppCheck(G) {
+  if (typeof APP_CHECK_CLAVE_SITIO === 'undefined' || !APP_CHECK_CLAVE_SITIO || !AMBIENTE || AMBIENTE.id !== 'real') return;
+  try {
+    const AC = await import(G + 'firebase-app-check.js');
+    AC.initializeAppCheck(fbApp, { provider: new AC.ReCaptchaV3Provider(APP_CHECK_CLAVE_SITIO), isTokenAutoRefreshEnabled: true });
+  } catch (e) { console.warn('App Check no se pudo activar:', e.message || e); }
+}
+
 async function initCloudNonBlocking() {
   AMBIENTE = elegirAmbiente();
   fbConfig = AMBIENTE.cfg && AMBIENTE.cfg.apiKey ? AMBIENTE.cfg : null;
@@ -179,6 +231,7 @@ async function initCloudNonBlocking() {
     };
     ponerLimitesDeRed();
     fbApp = FB.initializeApp(fbConfig);
+    await activarAppCheck(G);
     auth = FB.getAuth(fbApp); db = FB.getFirestore(fbApp);
     useEmulatorsIfLocal(auth, db);
     // La sesión vive solo mientras la pestaña esté abierta (no queda un token permanente en el navegador)

@@ -129,4 +129,51 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   const pol = await p.textContent('body');
   check(/Ley 1581 de 2012/.test(pol) && /Derechos del titular/.test(pol) && /Niñas, niños y adolescentes/.test(pol), 'la política de tratamiento de datos está publicada');
   await p.close();
+
+  // ---------- 9) Formularios: se valida lo que entra ----------
+  p = await page();
+  await p.click('#auth-role-apprentice');
+  await p.click('[data-auth-tab="apr-join"]'); await p.waitForTimeout(300);
+  const probar = async (docN, nombre, correo) => {
+    await p.fill('#apr-join-code', 'CEDI-ABCDEFGH'); await p.fill('#apr-join-doc', docN); await p.fill('#apr-join-name', nombre);
+    await p.fill('#apr-join-email', correo); await p.fill('#apr-join-pass', 'clave2026');
+    await p.evaluate(() => document.querySelectorAll('.toast, #toast-container > *').forEach(t => t.remove()));
+    // Se envía saltando la validación del navegador, como lo haría alguien que la desactiva: debe frenarlo la app
+    await p.evaluate(() => document.getElementById('form-apr-join').dispatchEvent(new Event('submit', { cancelable: true }))); await p.waitForTimeout(600);
+    return p.evaluate(() => document.body.innerText);
+  };
+  check(/entre 6 y 15/.test(await probar('12', 'Ana Gómez', '')), 'un documento de 2 números es rechazado');
+  check(/sin otros símbolos/.test(await probar('10<b>99', 'Ana Gómez', '')), 'un documento con símbolos es rechazado');
+  check(/nombre y apellido|solo puede tener letras/.test(await probar('1099887766', 'Ana', '')), 'un nombre sin apellido es rechazado');
+  check(/solo puede tener letras/.test(await probar('1099887766', 'Ana <script>', '')), 'un nombre con símbolos es rechazado');
+  check(/no parece válido/.test(await probar('1099887766', 'Ana Gómez', 'ana@@correo..com')), 'un correo mal escrito es rechazado');
+  check(await p.evaluate(() => validarNombre('María José Pérez-Núñez') === '' && validarDocumento('1.012.345.678') === '' && validarCorreo('', true) === ''), 'los datos correctos (con tildes, puntos y correo vacío) sí pasan');
+  await shot(p, 'p5-validacion.png', 300);
+  await p.close();
+
+  // ---------- 10) Reportar un problema (prueba con usuarios reales) ----------
+  p = await page();
+  await aprLogin(p, '1012345678', '1012345678');
+  await p.click('#view-apprentice [data-act="abrirComentario"]'); await p.waitForTimeout(300);
+  check(await visible(p, 'modal-comentario'), 'el aprendiz abre «Reportar un problema»');
+  await p.selectOption('#comentario-tipo', 'no_entendi');
+  await p.fill('#comentario-texto', 'En la guía 5 no encontré dónde se registra la entrada de la mercancía.');
+  await shot(p, 'p6-comentario.png', 300);
+  await p.click('#form-comentario button[type=submit]'); await p.waitForTimeout(1500);
+  check(!(await visible(p, 'modal-comentario')) && /Gracias/.test(await p.textContent('body')), 'el comentario se envía y se agradece');
+  await p.click('#view-apprentice [data-act="abrirComentario"]'); await p.fill('#comentario-texto', 'Otro comentario enseguida para probar el límite.');
+  await p.click('#form-comentario button[type=submit]'); await p.waitForTimeout(500);
+  check(/Espera \d+ s/.test(await p.textContent('body')), 'no deja enviar otro comentario antes de un minuto');
+  await p.close();
+  p = await page();
+  await instLogin(p, 'profe@colegio.co', 'profe2026');
+  await p.evaluate(() => openAuditModal()); await p.waitForTimeout(2000);
+  const aud = await p.textContent('#modal-audit');
+  check(/Comentario de un usuario/.test(aud) && /no encontré dónde se registra/.test(aud) && /Luis Aprendiz/.test(aud), 'el instructor lee el comentario en Actividad de seguridad');
+  await shot(p, 'p7-comentario-instructor.png', 300);
+
+  // ---------- 11) App Check: el módulo está incluido y apagado sin clave ----------
+  const ac = await p.evaluate(async () => { const m = await import(new URL('vendor/firebase/firebase-app-check.js', document.baseURI).href); return { ok: typeof m.initializeAppCheck === 'function' && typeof m.ReCaptchaV3Provider === 'function', clave: APP_CHECK_CLAVE_SITIO }; });
+  check(ac.ok && ac.clave === '', 'App Check está listo y apagado mientras no haya clave');
+  await p.close();
 };

@@ -43,7 +43,7 @@ La app elige sola a qué Firebase conectarse:
 - Trae asistencia, avance de las guías, órdenes con nota y tiempos, estado de la bodega y hallazgos de interventoría, con espacio para firmas. **🖨️ Imprimir / Guardar PDF** usa el diálogo del navegador («Guardar como PDF»).
 
 ### 6. Carga más rápida
-- `npm run build` (lo que corre Netlify) junta los 36 archivos de la app en **un solo `js/app.js`** reducido (unos 550 KB en lugar de 690 KB en 30 pedidos) con versión en el nombre, para que el navegador no use una copia vieja.
+- `npm run build` (lo que corre Netlify) junta los 38 archivos de la app en **un solo `paquete/app.<huella>.js`** reducido (unos 555 KB en lugar de 700 KB en 38 pedidos). La huella cambia cuando cambia el código, así el navegador lo guarda un año sin riesgo de usar una copia vieja.
 - Barra de carga arriba mientras abre y, si algo falla al cargar, un aviso con botón **Recargar**.
 - **Calidad 3D automática:** si el equipo no alcanza 24 cuadros por segundo, el simulador baja la calidad un nivel y lo avisa. Si eliges la calidad a mano, se respeta tu elección.
 
@@ -58,6 +58,21 @@ No hace falta cambiar código. Pasos:
 ### 8. Novedades y recorrido de bienvenida
 - Al entrar por primera vez, un **recorrido** señala las partes principales del panel (instructor) o del portal (aprendiz). Se puede saltar.
 - Cuando hay versión nueva, aparece una vez la ventana **🆕 Novedades**. Se abre cuando quieras con el botón «🆕 CEDI Studio 5.5» de arriba o «🆕 Novedades» del aprendiz. Para anunciar cambios, edita `NOVEDADES` y `APP_VERSION` en `js/33-bienvenida.js`.
+
+### 9. Límites de uso: App Check (opcional, recomendado antes de abrir a muchos colegios)
+Impide que alguien use tu base de datos con un programa propio (robots, scripts), sin pasar por la página. Es gratis.
+1. En [google.com/recaptcha/admin](https://www.google.com/recaptcha/admin) crea una clave **reCAPTCHA v3** con tu dominio (por ejemplo `steady-centaur-f63620.netlify.app` y tu dominio propio).
+2. En Firebase Console → **App Check → Apps →** tu app web → **reCAPTCHA v3**: pega la **clave secreta** y guarda.
+3. Pega la **clave de sitio** (la otra, la pública) en `APP_CHECK_CLAVE_SITIO` de `js/00-config.js` y publica. `npm run build` abre la política de seguridad solo lo necesario para reCAPTCHA.
+4. Espera un par de días mirando en App Check → **Métricas** que casi todo el tráfico salga «verificado». Entonces, en **Cloud Firestore → Aplicar (Enforce)**. Desde ese momento Firebase rechaza lo que no venga de tu página.
+- App Check solo funciona en el sitio publicado. En tu computador y en las vistas previas se usa el proyecto de pruebas, sin App Check.
+
+### 10. Prueba con 3 personas antes de lanzar
+1. Escoge 3 personas que no conozcan la app (idealmente 2 aprendices y 1 instructor de otro colegio).
+2. Dales acceso **sin explicarles nada**: solo el enlace y el código de la ficha.
+3. Pídeles 3 tareas: «crea tu bodega», «haz la guía 5» y «despacha una orden». Si puedes, míralas sin ayudarlas y anota dónde dudan.
+4. Lo que no entiendan o falle lo envían con **💬 Reportar un problema**. Lo lees en **🛡️ Actividad de seguridad** con la pantalla en la que estaban.
+5. Arregla lo que se repita en 2 de las 3 personas antes de abrir a todo el colegio.
 
 ## Novedades incluidas en esta versión
 1. **Correcciones técnicas 3D:**

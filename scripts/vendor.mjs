@@ -12,7 +12,7 @@ await build({ entryPoints: ['scripts/three-entrada.js'], bundle: true, format: '
 copyFileSync('node_modules/three/LICENSE', 'vendor/three/LICENSE');
 
 // Firebase: los módulos ESM oficiales, apuntando a la copia local en lugar de gstatic
-for (const m of ['app', 'auth', 'firestore']) {
+for (const m of ['app', 'auth', 'firestore', 'app-check']) {
   const src = readFileSync(`node_modules/firebase/firebase-${m}.js`, 'utf8')
     .replaceAll(`https://www.gstatic.com/firebasejs/${fbVersion}/firebase-app.js`, './firebase-app.js');
   if (src.includes('gstatic.com')) throw new Error(`firebase-${m}.js todavía apunta a gstatic`);

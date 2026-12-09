@@ -299,11 +299,13 @@ $on('form-inst-register', 'submit', async e => {
   if (!(await cloudOrWarn())) return;
   const email = $id('inst-reg-email').value.trim().toLowerCase();
   const pass = $id('inst-reg-pass').value;
+  const malo = validarNombre($id('inst-reg-name').value) || validarCorreo(email);
+  if (malo) return showToast(malo, 'warn');
   busy(e.target, true);
   try {
     const cred = await FB.createUserWithEmailAndPassword(auth, email, pass);
     const uid = cred.user.uid;
-    const u = { id: uid, authUid: uid, role: 'instructor', approved: false, isSuperAdmin: false, name: $id('inst-reg-name').value.trim().toUpperCase(), spec: $id('inst-reg-spec').value.trim().toUpperCase(), email };
+    const u = { id: uid, authUid: uid, role: 'instructor', approved: false, isSuperAdmin: false, name: nombreLimpio($id('inst-reg-name').value).toUpperCase(), spec: $id('inst-reg-spec').value.trim().toUpperCase(), email };
     const b = FB.writeBatch(db);
     b.set(docRef('lms_users', uid), u);
     b.set(docRef('lms_accounts', uid), { userId: uid, role: 'instructor' });
@@ -355,6 +357,8 @@ $on('form-apr-join', 'submit', async e => {
   const docNum = normDoc($id('apr-join-doc').value);
   const pass = $id('apr-join-pass').value;
   if (!docNum) return showToast('Escribe tu número de documento.', 'warn');
+  const malo = validarDocumento($id('apr-join-doc').value) || validarNombre($id('apr-join-name').value) || validarCorreo($id('apr-join-email').value, true);
+  if (malo) return showToast(malo, 'warn');
   busy(e.target, true);
   let cred = null;
   try {
@@ -362,7 +366,7 @@ $on('form-apr-join', 'submit', async e => {
     const inv = await FB.getDoc(docRef('lms_invites', code));
     if (!inv.exists()) { await cred.user.delete(); cred = null; return showToast('Código de invitación inválido.', 'error'); }
     if (inv.data().expiresAt && Date.now() > inv.data().expiresAt) { await cred.user.delete(); cred = null; return showToast('Ese código de ficha ya venció. Pide a tu instructor el código nuevo.', 'error'); }
-    await createApprenticeProfile(db, cred.user.uid, apprenticeEmail(docNum), { name: $id('apr-join-name').value.trim(), doc: docNum, email: $id('apr-join-email').value.trim() }, inv.data(), code, Math.floor(Math.random() * 3));
+    await createApprenticeProfile(db, cred.user.uid, apprenticeEmail(docNum), { name: nombreLimpio($id('apr-join-name').value), doc: docNum, email: $id('apr-join-email').value.trim() }, inv.data(), code, Math.floor(Math.random() * 3));
     showToast('¡Bienvenido! Tu empresa y bodega 3D fueron creadas.', 'success');
     onAuthChanged(cred.user);
   } catch (err) {

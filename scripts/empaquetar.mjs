@@ -1,5 +1,5 @@
 // Junta todos los módulos de la app (js/00-config.js … en el orden de js/three-loader.js) en un
-// solo archivo dist/js/app.js, minificado si esbuild está instalado. Así el navegador hace 1
+// solo archivo dist/paquete/app.<huella>.js, minificado si esbuild está instalado. Así el navegador hace 1
 // petición en lugar de 30+. Solo se usa en la carpeta de publicación (dist); en tu computador la
 // app sigue cargando los archivos sueltos.
 // Uso: node scripts/empaquetar.mjs [carpeta]   (por defecto: dist)
@@ -23,12 +23,33 @@ try {
 } catch (e) {
   console.warn('esbuild no disponible: el paquete sale sin minificar (' + e.message + ')');
 }
-fs.mkdirSync(path.join(destino, 'js'), { recursive: true });
-fs.writeFileSync(path.join(destino, 'js/app.js'), codigo);
 const huella = crypto.createHash('sha256').update(codigo).digest('hex').slice(0, 10);
-const loader = loaderSrc.replace('const PAQUETE = false;', 'const PAQUETE = true;').replace("await cargar('js/app.js')", `await cargar('js/app.js?v=${huella}')`);
+// La huella va en el nombre del archivo: si el código cambia, cambia el nombre. Por eso _headers
+// deja que el navegador lo guarde un año (/paquete/*) sin riesgo de usar una versión vieja.
+const nombre = `paquete/app.${huella}.js`;
+fs.mkdirSync(path.join(destino, 'paquete'), { recursive: true });
+fs.writeFileSync(path.join(destino, nombre), codigo);
+const loader = loaderSrc.replace('const PAQUETE = false;', 'const PAQUETE = true;').replace("await cargar('js/app.js')", `await cargar('${nombre}')`);
 if (loader === loaderSrc) throw new Error('No se pudo activar el paquete en three-loader.js');
 fs.writeFileSync(path.join(destino, 'js/three-loader.js'), loader);
 // Los archivos sueltos ya no se necesitan en la publicación
 for (const n of modulos) { const f = path.join(destino, 'js', n + '.js'); if (fs.existsSync(f)) fs.rmSync(f); }
-console.log(`Paquete: ${modulos.length} módulos → js/app.js (${Math.round(antes / 1024)} KB → ${Math.round(Buffer.byteLength(codigo) / 1024)} KB, v=${huella})`);
+console.log(`Paquete: ${modulos.length} módulos → ${nombre} (${Math.round(antes / 1024)} KB → ${Math.round(Buffer.byteLength(codigo) / 1024)} KB, v=${huella})`);
+
+// App Check activado (clave en js/00-config.js): reCAPTCHA v3 necesita cargar un script de Google.
+// Solo entonces se abre la política de seguridad (CSP) a www.google.com y www.gstatic.com, en la
+// copia publicada. Sin clave, la CSP queda cerrada: solo JavaScript de este mismo sitio.
+const claveAppCheck = (fs.readFileSync(path.join(raiz, 'js/00-config.js'), 'utf8').match(/const APP_CHECK_CLAVE_SITIO = "([^"]*)"/) || [])[1];
+if (claveAppCheck) {
+  for (const f of ['index.html', '_headers']) {
+    const ruta = path.join(destino, f);
+    const antes = fs.readFileSync(ruta, 'utf8');
+    const despues = antes
+      .replace("script-src 'self';", "script-src 'self' https://www.google.com https://www.gstatic.com;")
+      .replace('frame-src https://*.firebaseapp.com', 'frame-src https://*.firebaseapp.com https://www.google.com');
+    if (despues === antes) throw new Error('No se pudo abrir la CSP para App Check en ' + f);
+    fs.writeFileSync(ruta, despues);
+  }
+  console.log('App Check activo: CSP abierta a reCAPTCHA en index.html y _headers');
+}
+

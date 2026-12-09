@@ -175,6 +175,7 @@
               <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white text-xs font-bold shadow-sm">+ Despachar Orden</button>
               <button data-act="openAuditModal" class="px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold shadow-sm">🛡️ Actividad de seguridad</button>
               <div class="flex flex-col items-start">
+                <button data-act="abrirComentario" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm" title="Cuéntanos qué no entendiste o qué falló">💬 Reportar un problema</button>
                 <button id="btn-respaldo" data-act="descargarRespaldo" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm" title="Descarga un archivo con todos los datos de tus fichas">💾 Descargar respaldo</button>
                 <span id="respaldo-estado" class="text-[10px] text-slate-500"></span>
               </div>
@@ -320,6 +321,7 @@
       <div class="flex items-center gap-2 shrink-0">
         <span id="apr-cloud-pill" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
         <button data-act="abrirNovedades" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Qué hay de nuevo">🆕 Novedades</button>
+        <button data-act="abrirComentario" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cuéntanos qué no entendiste o qué falló">💬 Reportar un problema</button>
         <button data-act="abrirReporteAprendiz" data-a1="__yo__" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Ver o descargar mi reporte de seguimiento">📄 Mi reporte</button>
         <button id="btn-apr-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
         <button id="btn-apr-logout" class="px-3 py-1.5 rounded-lg bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-bold">Cerrar sesión</button>
@@ -749,6 +751,23 @@
       <div class="flex justify-between gap-2 pt-2 border-t"><button id="btn-novedades-tour" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🧭 Ver el recorrido de bienvenida</button><button id="btn-novedades-ok" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-extrabold">Entendido</button></div>
     </div>
   </div>
+  <!-- Reportar un problema o dejar un comentario (prueba con usuarios reales) -->
+  <div id="modal-comentario" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <form id="form-comentario" class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3 my-auto text-xs">
+      <div class="flex justify-between items-start border-b pb-2"><h3 class="font-extrabold text-[#1b5e20] text-sm">💬 Reportar un problema</h3><button type="button" id="btn-comentario-cerrar" class="font-bold text-slate-500">✕</button></div>
+      <p class="text-slate-600">Cuéntanos qué no entendiste, qué falló o qué mejorarías. Lo lee tu instructor y el equipo de CEDI Studio.</p>
+      <label class="block space-y-1"><span class="font-bold">¿Qué pasó?</span>
+        <select id="comentario-tipo" class="w-full bg-slate-50 border rounded-xl px-3 py-2">
+          <option value="no_entendi">No entendí qué hacer</option>
+          <option value="fallo">Algo falló o no funcionó</option>
+          <option value="sugerencia">Tengo una idea o sugerencia</option>
+        </select></label>
+      <label class="block space-y-1"><span class="font-bold">Cuéntalo con tus palabras</span>
+        <textarea id="comentario-texto" required minlength="10" maxlength="500" rows="5" placeholder="Ejemplo: en la guía 5 no encontré dónde se registra la entrada de la mercancía." class="w-full bg-slate-50 border rounded-xl px-3 py-2"></textarea></label>
+      <p class="text-[10px] text-slate-400">Se envía junto con la pantalla en la que estabas y el tipo de equipo, para poder repetir el problema. No escribas contraseñas.</p>
+      <div class="flex justify-end gap-2 pt-1"><button type="button" id="btn-comentario-cancelar" class="px-3 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-extrabold">Enviar</button></div>
+    </form>
+  </div>
   <!-- Recorrido de bienvenida -->
   <div id="tour-tarjeta" class="hidden fixed z-[75] left-1/2 -translate-x-1/2 bottom-6 w-[min(92vw,420px)] bg-white rounded-2xl shadow-2xl border-2 border-amber-400 p-4 space-y-2 text-xs">
     <div class="flex justify-between items-center"><span id="tour-paso" class="font-mono text-[10px] font-bold text-amber-700"></span><button id="btn-tour-saltar" class="text-[11px] font-bold text-slate-500 hover:underline">Saltar recorrido</button></div>
@@ -760,7 +779,7 @@
   <div id="modal-audit" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-3xl p-5 shadow-2xl space-y-3 max-h-[90vh] flex flex-col">
       <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🛡️ Actividad de seguridad</h3><button data-act="closeModals">✕</button></div>
-      <p class="text-xs text-slate-600">Eventos de los últimos 30 días: intentos fallidos repetidos antes de entrar, acciones rechazadas por el servidor, cambios de contraseña, accesos restablecidos y errores de la aplicación (🐞, para saber qué falló y dónde). Las filas en rojo merecen revisión.</p>
+      <p class="text-xs text-slate-600">Eventos de los últimos 30 días: intentos fallidos repetidos antes de entrar, acciones rechazadas por el servidor, cambios de contraseña, accesos restablecidos y errores de la aplicación (🐞, para saber qué falló y dónde) y los comentarios que envían las personas con 💬 Reportar un problema. Se muestran los 300 más recientes. Las filas en rojo merecen revisión.</p>
       <div id="audit-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]"></div>
       <div class="overflow-y-auto border rounded-xl flex-1">
         <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b sticky top-0"><tr><th class="p-2.5">Fecha</th><th class="p-2.5">Evento</th><th class="p-2.5">Usuario</th><th class="p-2.5">Detalle</th></tr></thead>

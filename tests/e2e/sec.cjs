@@ -26,7 +26,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   log('3) Código de ficha vencido');
   await p.click('#btn-apr-logout'); await p.waitForTimeout(800);
   await p.click('[data-auth-tab="apr-join"]');
-  await p.fill('#apr-join-code', 'CEDI-VENCIDO1'); await p.fill('#apr-join-doc', '1033333333'); await p.fill('#apr-join-name', 'Tardío'); await p.fill('#apr-join-pass', 'tardio2026');
+  await p.fill('#apr-join-code', 'CEDI-VENCIDO1'); await p.fill('#apr-join-doc', '1033333333'); await p.fill('#apr-join-name', 'Tardío Pérez'); await p.fill('#apr-join-pass', 'tardio2026');
   await p.click('#form-apr-join button[type=submit]'); await p.waitForTimeout(3000);
   check(!(await visible(p, 'view-apprentice')) && /venció/.test(await toast(p)), 'no se puede unir con un código vencido');
   await p.close();

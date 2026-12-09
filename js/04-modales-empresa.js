@@ -62,6 +62,9 @@ async function renewInviteCode(fichaId) {
 // (en una app secundaria, sin cerrar tu sesión) con la clave inicial = número de documento.
 async function enrollApprentice(fc, name, docNum, email) {
   const d = normDoc(docNum);
+  const malo = validarDocumento(docNum) || validarNombre(name) || validarCorreo(email, true);
+  if (malo) throw { code: 'dato-invalido', message: `${nombreLimpio(name) || docNum || 'Aprendiz'}: ${malo}` };
+  name = nombreLimpio(name);
   if (inviteExpired(fc)) throw { code: 'codigo-vencido', message: `El código de la ficha ${fc.code} venció: pulsa 🔄 Renovar en Mis Grupos.` };
   if (d.length < 6) throw { code: 'weak-password', message: `Documento ${docNum}: mínimo 6 caracteres (es la clave inicial).` };
   return withProvisioningApp(async (auth2, db2) => {
@@ -116,7 +119,7 @@ $on('inv-panel-bulk', 'submit', async e => {
     catch (err) { fails.push(`${docNum}: ${err.code === 'auth/email-already-in-use' ? 'ya registrado' : (err.message || err.code)}`); }
   }
   closeModals(); e.target.reset(); renderApprentices();
-  showToast(`${ok} aprendices importados.${fails.length ? ' Fallaron ' + fails.length + ' (ver consola).' : ''}`, fails.length ? 'warn' : 'success');
+  showToast(`${ok} aprendices importados.${fails.length ? ` No se inscribieron ${fails.length}: ${fails.slice(0, 3).join(' · ')}${fails.length > 3 ? ' …' : ''}` : ''}`, fails.length ? 'warn' : 'success');
   if (fails.length) console.warn('Importación - no inscritos:', fails);
 });
 
@@ -152,6 +155,8 @@ $on('form-master-inst', 'submit', async e => {
   const id = $id('m-inst-id').value;
   const name = $id('m-inst-name').value.trim().toUpperCase(), spec = $id('m-inst-spec').value.trim().toUpperCase();
   const approved = $id('m-inst-approved').checked;
+  const malo = validarNombre(name) || (!id ? validarCorreo($id('m-inst-email').value) : '');
+  if (malo) return showToast(malo, 'warn');
   if (id) {
     const inst = DB.users.find(u => u.id === id);
     if (inst) { Object.assign(inst, { name, spec, approved }); await saveDocCloud('lms_users', inst.id, inst); }
@@ -210,7 +215,7 @@ function transferApprentice(u, newInstId) {
   u.instructorId = newInstId; saveDocCloud('lms_users', u.id, u);
   DB.warehouses.filter(w => w.ownerId === u.id).forEach(w => { w.instructorId = newInstId; saveDocCloud('lms_warehouses', w.id, w); });
   // Solo las pendientes están en memoria: se piden todas las del aprendiz para moverlas
-  FB.getDocs(FB.query(colRef('lms_orders'), FB.where('studentId', '==', u.id)))
+  FB.getDocs(FB.query(colRef('lms_orders'), FB.where('studentId', '==', u.id), FB.limit(1000)))
     .then(snap => snap.forEach(d => { const o = { ...d.data(), id: d.data().id || d.id }; o.instructorId = newInstId; saveDocCloud('lms_orders', o.id, o); }))
     .catch(e => { console.warn('transferir órdenes', e.code || e); showToast('No se pudieron mover las órdenes del aprendiz.', 'error'); });
 }
@@ -579,9 +584,12 @@ async function openAuditModal() {
   $id('audit-summary').innerHTML = '';
   try {
     const me = Session.currentUser;
-    const q = isSuperAdmin() ? colRef('lms_audit') : FB.query(colRef('lms_audit'), FB.where('instructorId', '==', me.id));
-    const snap = await FB.getDocs(q);
+    // Solo los últimos 30 días y como máximo 300 eventos: la consulta no crece con el historial
+    // (índice instructorId + at en firestore.indexes.json)
     const since = Date.now() - 30 * 864e5;
+    const reciente = [FB.where('at', '>=', new Date(since)), FB.orderBy('at', 'desc'), FB.limit(300)];
+    const q = isSuperAdmin() ? FB.query(colRef('lms_audit'), ...reciente) : FB.query(colRef('lms_audit'), FB.where('instructorId', '==', me.id), ...reciente);
+    const snap = await FB.getDocs(q);
     const evs = [];
     snap.forEach(d => { const v = d.data(); const t = v.at && v.at.toMillis ? v.at.toMillis() : 0; if (t >= since) evs.push({ ...v, t }); });
     evs.sort((a, b) => b.t - a.t);

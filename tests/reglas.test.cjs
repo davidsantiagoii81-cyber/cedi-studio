@@ -31,6 +31,8 @@ const as = {
 
 before(async () => {
   env = await initializeTestEnvironment({ projectId: 'cedi-rules-test', firestore: { rules: fs.readFileSync(path.join(__dirname, '..', 'firestore.rules'), 'utf8'), host: '127.0.0.1', port: 8080 } });
+  // Base limpia en cada corrida: si quedaran documentos de una corrida anterior, «crear» sería «modificar»
+  await env.clearFirestore();
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
     const put = (c, id, data) => setDoc(doc(db, P(c, id)), data);
@@ -116,14 +118,16 @@ test('orden sin productos es rechazada', () => assertFails(setDoc(doc(as.instA()
 test('orden con plazo de un año es rechazada', () => assertFails(setDoc(doc(as.instA(), P('lms_orders', 'o13')), newOrder({ id: 'o13', deadlineAt: Date.now() + 365 * 864e5 }))));
 
 // ---- Unirse con código de ficha ----
-const join = (code, ficha = 'ficA', school = 'schA', inst = 'instA') => {
+const join = (code, ficha = 'ficA', school = 'schA', inst = 'instA', docN = '2002002') => {
   const db = as.newbie(), b = writeBatch(db);
-  b.set(doc(db, P('lms_users', 'uidN')), { id: 'uidN', authUid: 'uidN', role: 'apprentice', name: 'Nuevo', doc: '2002002', email: '', instructorId: inst, schoolId: school, fichaId: ficha, inviteCode: code });
+  b.set(doc(db, P('lms_users', 'uidN')), { id: 'uidN', authUid: 'uidN', role: 'apprentice', name: 'Nuevo', doc: docN, email: '', instructorId: inst, schoolId: school, fichaId: ficha, inviteCode: code });
   b.set(doc(db, P('lms_accounts', 'uidN')), { userId: 'uidN', role: 'apprentice' });
   b.set(doc(db, P('lms_warehouses', 'uidN')), { id: 'uidN', ownerId: 'uidN', instructorId: inst, items: [] });
   b.set(doc(db, P('lms_logins', '2002002')), { email: '2002002@aprendices.test', userId: 'uidN' });
   return b.commit();
 };
+test('unirse con un documento con símbolos es rechazado', () => assertFails(join('CEDI-AAAAAAAA', 'ficA', 'schA', 'instA', '12;<b>x')));
+test('unirse con un documento demasiado corto es rechazado', () => assertFails(join('CEDI-AAAAAAAA', 'ficA', 'schA', 'instA', '123')));
 test('unirse con código inexistente es rechazado', () => assertFails(join('CEDI-FALSO123')));
 test('unirse con código de otra ficha es rechazado', () => assertFails(join('CEDI-BBBBBBBB')));
 test('unirse con código VENCIDO es rechazado', () => assertFails(join('CEDI-VENCIDO1')));
@@ -183,6 +187,10 @@ test('instructor no borra eventos', () => assertFails(deleteDoc(doc(as.instA(), 
 test('instructor A lee eventos de sus aprendices', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_audit')), where('instructorId', '==', 'instA')))));
 test('instructor B no lee eventos de A', () => assertFails(getDocs(query(collection(as.instB(), P('lms_audit')), where('instructorId', '==', 'instA')))));
 test('aprendiz no lee el registro', () => assertFails(getDoc(doc(as.apr1(), P('lms_audit', 'e1')))));
+test('aprendiz envía un comentario largo (hasta 600)', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_audit', 'c1')), ev({ type: 'comentario', detail: 'x'.repeat(580) }))));
+test('comentario de más de 600 caracteres es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'c2')), ev({ type: 'comentario', detail: 'x'.repeat(700) }))));
+test('un evento automático no puede usar el largo de comentario', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'c3')), ev({ type: 'permiso_denegado', detail: 'x'.repeat(400) }))));
+test('comentario a nombre de otro es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'c4')), ev({ type: 'comentario', userId: 'apr2', detail: 'No entendí la guía' }))));
 test('aprendiz registra un error de la aplicación', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_audit', 'e5')), ev({ type: 'error_app', detail: 'TypeError: x is undefined @ 08-motor3d-sim.js:120' }))));
 test('tipo de evento inventado es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'e6')), ev({ type: 'cualquier_cosa' }))));
 test('error con detalle demasiado largo es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'e7')), ev({ type: 'error_app', detail: 'x'.repeat(201) }))));
