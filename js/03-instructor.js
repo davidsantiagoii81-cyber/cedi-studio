@@ -185,7 +185,7 @@ function renderApprentices() {
         <td class="p-3"><select data-grupo-de="${esc(st.id)}" class="border rounded-lg px-1.5 py-1 text-xs font-bold ${grupoDe(st) ? 'bg-violet-50 border-violet-300 text-violet-800' : 'bg-white text-slate-500'}" title="Los aprendices con el mismo número de grupo comparten la bodega 3D">
           <option value="">Sin grupo</option>${Array.from({ length: MAX_GRUPOS }, (_, i) => `<option value="${i + 1}" ${st.grupo === i + 1 ? 'selected' : ''}>Grupo ${i + 1}</option>`).join('')}</select>
           ${grupoDe(st) ? `<div class="text-[10px] text-slate-500 mt-0.5">${integrantesGrupo(st.fichaId, st.grupo).length} integrante(s)</div>` : ''}</td>
-        <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${esc(stats.wh.company.name)}</div><div class="text-[10px] font-mono text-[#1565c0]">${stats.wh.catalog.length} SKUs</div></td>
+        <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${stats.wh.company.name ? esc(stats.wh.company.name) : '<span class="text-slate-400 italic font-normal">Sin empresa</span>'}</div><div class="text-[10px] font-mono text-[#1565c0]">${stats.wh.catalog.length} SKUs</div></td>
         <td class="p-3 font-mono font-bold text-slate-800">${stats.elements} <span class="text-[10px] font-sans font-normal text-slate-500">elementos</span>${stats.wh.teacherObs ? ' <span title="Tiene retroalimentación tuya">💬</span>' : ''}</td>
         <td class="p-3 font-mono font-bold ${stats.pendingCount ? 'text-amber-600' : 'text-slate-400'}">${stats.pendingCount}</td>
         <td class="p-3 font-mono font-bold text-[#0b3c6e]">${gu.habilitadas ? `${gu.hechas}/${gu.habilitadas}` : '—'}</td>

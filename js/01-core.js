@@ -396,20 +396,11 @@ function copyTextFallback(text) {
   showToast(`Copiado: ${text}`, 'success');
 }
 
-const PRESETS = [
-  { company: { name: 'TecnoLogix Andina S.A.S.', sector: 'Electrónica', logoDataUrl: '', mission: 'Distribuir tecnología con trazabilidad digital.', vision: 'Liderar la logística tecnológica en Colombia.' }, catalog: [{ sku: 'TEC-101', name: 'Portátiles Empresariales', category: 'Tech', color: '#2563eb' }, { sku: 'TEC-204', name: 'Servidores Rack 2U', category: 'Tech', color: '#334155' }] },
-  { company: { name: 'Café & Agro Sabana Ltda.', sector: 'Agroindustria', logoDataUrl: '', mission: 'Despachar café de origen con calidad inocua.', vision: 'Conectar 500 productores con el mundo.' }, catalog: [{ sku: 'CAF-110', name: 'Café Excelso 50kg', category: 'Agro', color: '#92400e' }, { sku: 'CAF-220', name: 'Panela Orgánica', category: 'Agro', color: '#b45309' }] },
-  { company: { name: 'Calzado Express Bogotá', sector: 'Moda y Calzado', logoDataUrl: '', mission: 'Entregar calzado nacional en menos de 24h.', vision: 'Ser el CEDI de moda más ágil del país.' }, catalog: [{ sku: 'CAL-301', name: 'Tenis Deportivos', category: 'Calzado', color: '#dc2626' }, { sku: 'CAL-305', name: 'Botas Industriales', category: 'Calzado', color: '#d97706' }] }
-];
-
 // Zonas especiales que el instructor activa cuando quiera (Cuarto Frío y Equipos de Manutención).
 // Bloqueadas por defecto. Compatibilidad: si una bodega antigua ya las tenía colocadas, siguen activas.
 const SPECIAL_ZONES = {
-  cold_room: { label: 'Cuarto Frío', icon: '❄️', items: () => [
-    // Anexo afuera del muro oriental; la puerta va en el muro (acceso desde la bodega). El aprendiz lo mueve y lo equipa.
-    { id: uid('z'), category: 'zone', typeId: 'zone_cuarto_frio', role: 'cold_room', label: 'Cuarto Frío ZAF-1', color: '#0284c7', x: 27.5, z: -4, w: 10, d: 7, rotation: 0 }] },
-  handling_room: { label: 'Cuarto de Equipos de Manutención', icon: '🚜', items: () => [
-    { id: uid('z'), category: 'zone', typeId: 'zone_manutencion', role: 'handling_room', label: 'Equipos Manutención', color: '#f59e0b', x: 13, z: 7, w: 9, d: 6, rotation: 0 }] }
+  cold_room: { label: 'Cuarto Frío', icon: '❄️' },
+  handling_room: { label: 'Cuarto de Equipos de Manutención', icon: '🚜' }
 };
 function zoneUnlocked(wh, role) {
   if (!wh) return false;
@@ -423,43 +414,20 @@ function setSpecialZone(wh, role, enabled) {
   wh.unlockedZones[role] = !!enabled;
   if (!Array.isArray(wh.items)) wh.items = [];
   if (!SPECIAL_ZONES[role]) return wh; // opciones sin zona (p. ej. señalización): solo se guarda la casilla; lo ubicado se conserva
-  if (enabled) {
-    // Se coloca en una posición sugerida; el aprendiz la puede mover, redimensionar o quitar
-    if (!wh.items.some(i => i.role === role)) {
-      const nuevos = SPECIAL_ZONES[role].items();
-      nuevos.forEach(n => { if (n.role === 'cold_room') n.x = (wh.w || 44) / 2 + 0.21 + n.w / 2; });
-      wh.items.push(...nuevos);
-    }
-  } else {
+  // Al habilitarla solo se desbloquea en el catálogo del diseñador: el aprendiz decide dónde, de qué tamaño y color
+  if (!enabled) {
     wh.items = wh.items.filter(i => i.role !== role && !(role === 'cold_room' && (i.role === 'cold_door' || i.role === 'cold_curtain')) && !(role === 'handling_room' && i.role === 'equipment'));
   }
   return wh;
 }
 
-function createDefaultWarehouseData(ownerId, idx = 0) {
-  const p = PRESETS[idx % PRESETS.length];
+// Bodega nueva: completamente en blanco. El aprendiz decide el tamaño del edificio, crea su empresa
+// y su catálogo, y ubica, dimensiona y colorea cada zona, equipo y estantería.
+const empresaVacia = () => ({ name: '', sector: '', mission: '', vision: '', logoDataUrl: '' });
+function createDefaultWarehouseData(ownerId) {
   return {
-    id: ownerId, ownerId, w: 44, d: 32, pallets: 61, teacherObs: '',
+    id: ownerId, ownerId, w: 44, d: 32, pallets: 0, teacherObs: '',
     unlockedZones: { cold_room: false, handling_room: false, senalizacion: false },
-    company: JSON.parse(JSON.stringify(p.company)), catalog: JSON.parse(JSON.stringify(p.catalog)),
-    items: [
-      { id: uid('z'), category: 'zone', typeId: 'zone_recepcion', role: 'recepcion', label: 'Recepción IN', color: '#eab308', x: -14, z: -10, w: 9, d: 7, rotation: 0 },
-      { id: uid('z'), category: 'zone', typeId: 'zone_qc', role: 'qc', label: 'Control Calidad', color: '#f97316', x: -14, z: -2, w: 7, d: 5, rotation: 0 },
-      { id: uid('z'), category: 'zone', typeId: 'zone_almacen', role: 'almacen', label: 'Almacenamiento', color: '#3b82f6', x: 5, z: -8, w: 16, d: 11, rotation: 0 },
-      { id: uid('z'), category: 'zone', typeId: 'zone_picking', role: 'picking', label: 'Picking ABC', color: '#06b6d4', x: 5, z: 4, w: 14, d: 7, rotation: 0 },
-      { id: uid('z'), category: 'zone', typeId: 'zone_packing', role: 'packing', label: 'Packing y Guías', color: '#10b981', x: -6, z: 10, w: 8, d: 6, rotation: 0 },
-      { id: uid('z'), category: 'zone', typeId: 'zone_despacho', role: 'despacho', label: 'Despacho OUT', color: '#22c55e', x: -15, z: 10, w: 8, d: 6, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_dock_in', role: 'dock_in', label: 'Muelle Entrada #1', x: -15, z: -16, w: 4, d: 4, pallets: 0, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_dock_out', role: 'dock_out', label: 'Muelle Salida #2', x: -15, z: 16, w: 4, d: 4, pallets: 0, rotation: 180 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_gate_motor', role: 'gate', label: 'Portón Vehicular', x: 0, z: 16, w: 5, d: 1, pallets: 0, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_door_ped', role: 'door', label: 'Puerta Peatonal', x: 11, z: 16, w: 2, d: 1, pallets: 0, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_rack_heavy', role: 'rack', label: 'Rack A1', x: 1, z: -11, w: 7, d: 2, pallets: 24, rotation: 0, cargo: { sku: p.catalog[0].sku, qty: 8 } },
-      { id: uid('a'), category: 'asset', typeId: 'asset_rack_heavy', role: 'rack', label: 'Rack A2', x: 11, z: -11, w: 7, d: 2, pallets: 24, rotation: 0, cargo: { sku: '', qty: 0 } },
-      { id: uid('a'), category: 'asset', typeId: 'asset_rack_picking', role: 'picking_rack', label: 'Flow Rack P1', x: 4, z: 4, w: 6, d: 2, pallets: 12, rotation: 0, cargo: { sku: p.catalog[1].sku, qty: 6 } },
-      { id: uid('a'), category: 'asset', typeId: 'asset_pallet', role: 'pallet', label: 'Estiba Vacía #1', x: -13, z: -10, w: 1.4, d: 1.2, pallets: 1, rotation: 0, cargo: { sku: '', qty: 0 } },
-      { id: uid('a'), category: 'asset', typeId: 'asset_qc_table', role: 'qc_table', label: 'Mesa QC-01', x: -14, z: -2, w: 3, d: 2, pallets: 0, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_packing_station', role: 'packing_table', label: 'Mesa Packing #1', x: -6, z: 10, w: 3, d: 2, pallets: 0, rotation: 0 },
-      { id: uid('a'), category: 'asset', typeId: 'asset_mezzanine', role: 'mezzanine', label: 'Mezanine 2do Nivel', x: -5, z: 2, w: 6, d: 5, pallets: 0, rotation: 0 }
-    ]
+    company: empresaVacia(), catalog: [], items: []
   };
 }

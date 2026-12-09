@@ -70,7 +70,7 @@ async function enrollApprentice(fc, name, docNum, email) {
   return withProvisioningApp(async (auth2, db2) => {
     const em = apprenticeEmail(d);
     const cred = await FB.createUserWithEmailAndPassword(auth2, em, d);
-    const res = await createApprenticeProfile(db2, cred.user.uid, em, { name, doc: d, email, mustChangePass: true }, inviteFor(fc), fc.inviteCode, DB.warehouses.length);
+    const res = await createApprenticeProfile(db2, cred.user.uid, em, { name, doc: d, email, mustChangePass: true }, inviteFor(fc), fc.inviteCode);
     DB.users.push(res.st); DB.warehouses.push(res.wh);
     return res;
   });

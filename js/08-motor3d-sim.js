@@ -61,9 +61,9 @@ function createSimEntities() {
 
 function updateInspectionCompanyBox(wh) {
   $id('insp-company-box').innerHTML = `
-    <div class="font-bold text-sky-300">🏢 ${esc(wh.company.name)}</div>
-    <div class="text-slate-400">Sector: ${esc(wh.company.sector)} · ${wh.catalog.length} SKUs propios</div>
-    <div class="text-[10px] text-slate-300 italic mt-1">"${esc(wh.company.mission)}"</div>`;
+    <div class="font-bold text-sky-300">🏢 ${esc(wh.company.name || 'Sin empresa todavía')}</div>
+    <div class="text-slate-400">Sector: ${esc(wh.company.sector || '—')} · ${wh.catalog.length} SKUs propios</div>
+    ${wh.company.mission ? `<div class="text-[10px] text-slate-300 italic mt-1">"${esc(wh.company.mission)}"</div>` : ''}`;
 }
 
 function open3DStudio(mode, ownerId, orderId) {
@@ -94,7 +94,7 @@ function open3DStudio(mode, ownerId, orderId) {
   sync3DItems();
 
   const owner = DB.users.find(u => u.id === ownerId);
-  $id('studio-owner-label').textContent = `${wh.company.name} • ${esBodegaGrupo(wh) ? `👥 Grupo ${wh.grupo} · ` : ''}${owner ? owner.name : 'Aprendiz'}`;
+  $id('studio-owner-label').textContent = `${wh.company.name || 'Sin empresa todavía'} • ${esBodegaGrupo(wh) ? `👥 Grupo ${wh.grupo} · ` : ''}${owner ? owner.name : 'Aprendiz'}`;
 
   const isArchMode = mode === 'architect', isSim = mode === 'simulation', isInsp = mode === 'inspection';
   $id('studio-mode-badge').textContent = isArchMode ? 'ARQUITECTO CAD' : (isSim ? 'SIMULACIÓN WMS' : 'INSPECCIÓN DOCENTE');
@@ -467,12 +467,11 @@ $on('btn-insp-open-company', 'click', () => openCompanyModal(Session.activeWareh
 $on('btn-insp-export-inv', 'click', () => exportWarehouseInventoryCSV(Session.activeWarehouseOwnerId));
 $on('btn-3d-export-inv', 'click', () => exportWarehouseInventoryCSV(Session.activeWarehouseOwnerId));
 $on('btn-creator-switch-edit', 'click', () => open3DStudio('architect', Session.activeWarehouseOwnerId, null));
-$on('studio-template-select', 'change', e => {
-  if (!e.target.value) return;
+$on('btn-3d-vaciar', 'click', () => {
+  if (!S3D.items.length) return showToast('Tu bodega ya está vacía.', 'info');
+  if (!confirm('¿Quitar todo lo que ubicaste en la bodega? Puedes deshacerlo con ↶ antes de guardar.')) return;
   if (typeof pushUndoState === 'function') pushUndoState();
-  if (e.target.value === 'ecommerce') S3D.items = createDefaultWarehouseData(Session.activeWarehouseOwnerId).items;
-  else if (e.target.value === 'blank') S3D.items = [];
-  e.target.value = ''; sync3DItems();
+  S3D.items = []; S3D.selectedId = null; sync3DItems();
 });
 $on('btn-3d-save-cloud', 'click', async () => {
   const val = run3DValidator(), wh = ensureWarehouse(Session.activeWarehouseOwnerId);

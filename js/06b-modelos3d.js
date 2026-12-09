@@ -89,8 +89,8 @@ function cargoBox(p, color, w, h, d, x, y, z) {
   const o = new THREE.Mesh(g, boxMaterial(color)); o.position.set(x, y, z); p.add(o); return o;
 }
 
-function palletModel(p, x, y, z, sx) {
-  const k = new THREE.Group(), wd = M3(0xb7791f, { roughness: 0.9 }); k.position.set(x, y, z); k.scale.set(sx || 1, 1, 1);
+function palletModel(p, x, y, z, sx, col) {
+  const k = new THREE.Group(), wd = M3(col || 0xb7791f, { roughness: 0.9 }); k.position.set(x, y, z); k.scale.set(sx || 1, 1, 1);
   [-0.46, 0, 0.46].forEach(rz => bx(k, 1.3, 0.085, 0.14, wd, 0, 0.042, rz));
   for (let i = 0; i < 5; i++) bx(k, 0.16, 0.03, 1.1, wd, -0.54 + i * 0.27, 0.105, 0);
   p.add(k); return k;
@@ -131,11 +131,13 @@ function build3DAsset(g, item, wh) {
   };
   const blue = M3(0x1d4ed8, { metalness: 0.5 }), orange = M3(0xf97316), steel = M3(0x94a3b8, { metalness: 0.65, roughness: 0.35 }), dark = M3(0x1e293b), yellow = M3(0xfacc15);
   const t = item.typeId;
+  // Color que escogió el aprendiz para la pieza (item.tinte; si no escogió, se usa el de fábrica)
+  const pc = (def, o) => M3(item.tinte || def, o);
   if (typeof isEquipmentItem === 'function' && isEquipmentItem(item)) return buildEquipmentAsset(g, item);
   if (typeof isSenal === 'function' && isSenal(item)) return buildSenal(g, item);
 
   if (t === 'asset_pallet') {
-    palletModel(g, 0, 0, 0);
+    palletModel(g, 0, 0, 0, 1, item.tinte);
     for (let i = 0; i < Math.min(total, 12); i++) {
       const col = i % 2, row = Math.floor(i / 2) % 2, layer = Math.floor(i / 4);
       cargoBox(g, colorOfUnit(i), 0.56, 0.34, 0.48, col ? 0.3 : -0.3, 0.29 + layer * 0.35, row ? 0.26 : -0.26);
@@ -146,7 +148,7 @@ function build3DAsset(g, item, wh) {
     const bays = Math.max(1, Math.round(item.w / 2.3)), bw = item.w / bays, zf = item.d / 2 - 0.06;
     for (let f = 0; f <= bays; f++) {
       const fx = -item.w / 2 + f * bw;
-      [-zf, zf].forEach(z => { bx(g, 0.09, h, 0.09, blue, fx, h / 2, z); bx(g, 0.26, 0.4, 0.26, yellow, fx, 0.2, z); });
+      [-zf, zf].forEach(z => { bx(g, 0.09, h, 0.09, item.tinte ? pc(0, { metalness: 0.5 }) : blue, fx, h / 2, z); bx(g, 0.26, 0.4, 0.26, yellow, fx, 0.2, z); });
       for (let yy = 0.5, n = 0; yy < h - 0.9; yy += 1.0, n++) { const br = bx(g, 0.03, 2.1, 0.03, M3(0x1e40af), fx, yy + 0.5, 0); br.rotation.x = (n % 2 ? 1 : -1) * Math.atan((2 * zf) / 1.0); }
     }
     const perLevel = cargoCapacity(item) / levels;
@@ -162,7 +164,7 @@ function build3DAsset(g, item, wh) {
     }
     addItemCollider(item);
   } else if (t === 'asset_dock_in' || t === 'asset_dock_out') {
-    const acc = t === 'asset_dock_in' ? 0xf59e0b : 0x1565c0;
+    const acc = item.tinte || (t === 'asset_dock_in' ? 0xf59e0b : 0x1565c0);
     bx(g, 3.8, 0.4, 0.5, M3(acc), 0, 3.6, 0);
     bx(g, 3.4, 0.12, 1.4, steel, 0, 0.06, -0.3);
     [-1.5, 1.5].forEach(x => bx(g, 0.3, 0.6, 0.25, dark, x, 0.9, 0.1));
@@ -175,7 +177,7 @@ function build3DAsset(g, item, wh) {
     // Marco fijo + hoja seccional agrupada (panel + 6 franjas + zócalo suben juntos sin flotar)
     [-2.6, 2.6].forEach(x => bx(g, 0.3, 4.2, 0.4, dark, x, 2.1, 0)); bx(g, 5.5, 0.3, 0.4, dark, 0, 4.1, 0);
     const leaf = new THREE.Group();
-    bx(leaf, 4.8, 3.8, 0.22, M3(0xf59e0b, { metalness: 0.4 }), 0, 1.9, 0);
+    bx(leaf, 4.8, 3.8, 0.22, pc(0xf59e0b, { metalness: 0.4 }), 0, 1.9, 0);
     for (let i = 0; i < 6; i++) bx(leaf, 4.8, 0.05, 0.25, M3(0xb45309), 0, 0.4 + i * 0.6, 0);
     bx(leaf, 4.82, 0.32, 0.24, yellow, 0, 0.16, 0);
     g.add(leaf);
@@ -184,14 +186,14 @@ function build3DAsset(g, item, wh) {
     [-1.0, 1.0].forEach(x => bx(g, 0.14, 2.6, 0.2, dark, x, 1.3, 0)); bx(g, 2.14, 0.14, 0.2, dark, 0, 2.6, 0);
     bx(g, 0.9, 0.26, 0.12, M3(0x16a34a, { emissive: 0x4ade80, emissiveIntensity: 0.7 }), 0, 2.95, 0);
     const pivot = new THREE.Group(); pivot.position.set(-0.9, 0, 0);
-    bx(pivot, 1.8, 2.5, 0.12, M3(0x1565c0), 0.9, 1.25, 0);
+    bx(pivot, 1.8, 2.5, 0.12, pc(0x1565c0), 0.9, 1.25, 0);
     bx(pivot, 0.5, 0.72, 0.14, M3(0x7dd3fc, { metalness: 0.75, roughness: 0.15 }), 0.9, 1.72, 0);
     bx(pivot, 1.05, 0.07, 0.16, steel, 0.9, 1.05, 0.06);
     g.add(pivot);
     S3D.doors.push({ itemId: item.id, mesh: pivot, type: 'door', isOpen: false, pos: new THREE.Vector3(item.x, 0, item.z), label: item.label });
   } else if (t === 'asset_mezzanine') {
     const w = item.w, d = item.d;
-    bx(g, w, 0.22, d, steel, 0, 3.4, 0); bx(g, w - 0.2, 0.03, d - 0.2, M3(0x64748b, { roughness: 0.9 }), 0, 3.52, 0);
+    bx(g, w, 0.22, d, item.tinte ? pc(0, { metalness: 0.65, roughness: 0.35 }) : steel, 0, 3.4, 0); bx(g, w - 0.2, 0.03, d - 0.2, M3(0x64748b, { roughness: 0.9 }), 0, 3.52, 0);
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => bx(g, 0.22, 3.4, 0.22, dark, sx * (w / 2 - 0.2), 1.7, sz * (d / 2 - 0.2)));
     [[0, d / 2, w, 0.05], [0, -d / 2, w, 0.05], [w / 2, 0, 0.05, d]].forEach(([x, z, bw, bd]) => {
       bx(g, bw, 0.06, bd, yellow, x, 4.45, z); bx(g, bw, 0.05, bd, yellow, x, 4.0, z);
@@ -205,13 +207,13 @@ function build3DAsset(g, item, wh) {
     S3D.mezzanines.push({ x: item.x, z: item.z, w, d, rot: item.rotation });
     addMezzanineColliders(item);
   } else if (t === 'asset_demarc_lane') {
-    bx(g, item.w, 0.025, item.d, new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.32 }), 0, 0.014, 0);
-    [-item.d / 2 + 0.08, item.d / 2 - 0.08].forEach(z => bx(g, item.w, 0.03, 0.14, new THREE.MeshBasicMaterial({ color: 0xfacc15 }), 0, 0.018, z));
+    bx(g, item.w, 0.025, item.d, new THREE.MeshBasicMaterial({ color: item.tinte || 0xfacc15, transparent: true, opacity: 0.32 }), 0, 0.014, 0);
+    [-item.d / 2 + 0.08, item.d / 2 - 0.08].forEach(z => bx(g, item.w, 0.03, 0.14, new THREE.MeshBasicMaterial({ color: item.tinte || 0xfacc15 }), 0, 0.018, z));
     for (let cx = -item.w / 2 + 1.2; cx <= item.w / 2 - 1.2; cx += 2.4) {
       bx(g, 0.9, 0.03, 0.16, new THREE.MeshBasicMaterial({ color: 0x1565c0 }), cx, 0.018, 0);
     }
   } else {
-    const qc = t === 'asset_qc_table', top = qc ? orange : steel;
+    const qc = t === 'asset_qc_table', top = item.tinte ? pc(0) : qc ? orange : steel;
     bx(g, item.w, 0.1, item.d, top, 0, 0.95, 0);
     [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => bx(g, 0.08, 0.9, 0.08, dark, sx * (item.w / 2 - 0.1), 0.45, sz * (item.d / 2 - 0.1)));
     bx(g, item.w - 0.2, 0.06, item.d - 0.2, dark, 0, 0.3, 0);

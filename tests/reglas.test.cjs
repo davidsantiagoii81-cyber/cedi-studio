@@ -158,6 +158,8 @@ test('aprendiz guarda el diseño de su bodega', () => assertSucceeds(updateDoc(d
 test('logo que no es imagen es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'javascript:alert(1)' } })));
 test('logo demasiado grande es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,' + 'A'.repeat(250000) } })));
 test('logo PNG válido es aceptado', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { company: { name: 'X', logoDataUrl: 'data:image/png;base64,iVBORw0KGgo=' } })));
+test('aprendiz agranda su edificio (60 × 40 m)', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { w: 60, d: 40 })));
+test('edificio de 500 m o de 5 m es rechazado', async () => { await assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { w: 500 })); await assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { d: 5 })); });
 test('bodega con 5000 objetos es rechazada', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { items: Array.from({ length: 5000 }, (_, i) => ({ id: 'z' + i })) })));
 test('aprendiz guarda su flota (5 vehículos)', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { fleet: ['van', 'sencillo', 'refri', 'doble', 'tracto'].map(veh => ({ veh, placa: 'SXT482', color: '#b91c1c' })) })));
 test('flota con más de 5 vehículos es rechazada', () => assertFails(updateDoc(doc(as.apr1(), P('lms_warehouses', 'apr1')), { fleet: Array.from({ length: 40 }, (_, i) => ({ veh: 'v' + i })) })));

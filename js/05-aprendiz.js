@@ -27,8 +27,8 @@ function renderApprenticePortal() {
     const on = Object.keys(SPECIAL_ZONES).filter(r => zoneUnlocked(stats.wh, r));
     zn.className = on.length ? 'mt-3 p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900' : 'mt-3 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600';
     zn.innerHTML = on.length
-      ? `✅ Tu instructor habilitó: <strong>${on.map(r => SPECIAL_ZONES[r].icon + ' ' + esc(SPECIAL_ZONES[r].label)).join(' y ')}</strong>. Entra a <em>Diseñar mi Bodega 3D</em> para ubicarlas y modificarlas.`
-      : '🔒 El Cuarto Frío y el Cuarto de Equipos de Manutención aparecerán en tu bodega cuando tu instructor los active.';
+      ? `✅ Tu instructor habilitó: <strong>${on.map(r => SPECIAL_ZONES[r].icon + ' ' + esc(SPECIAL_ZONES[r].label)).join(' y ')}</strong>. Ya aparecen en el catálogo de <em>Diseñar mi Bodega 3D</em>: tú decides dónde ubicarlas, su tamaño y su color.`
+      : '🔒 El Cuarto Frío y el Cuarto de Equipos de Manutención se desbloquearán en tu catálogo cuando tu instructor los active.';
   }
 
   $id('apr-card-company-name').textContent = comp.name;

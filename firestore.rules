@@ -67,6 +67,9 @@ service cloud.firestore {
       // Bodega: listas acotadas y logo válido (validación en servidor)
       function validWarehouse(w) {
         return (!('items' in w) || (w.items is list && w.items.size() <= 600))
+          // Tamaño del edificio que decide el aprendiz: de 16 a 120 m por lado
+          && (!('w' in w) || (w.w is number && w.w >= 16 && w.w <= 120))
+          && (!('d' in w) || (w.d is number && w.d >= 16 && w.d <= 120))
           && (!('catalog' in w) || (w.catalog is list && w.catalog.size() <= 200))
           && (!('fleet' in w) || (w.fleet is list && w.fleet.size() <= 5))
           && (!('lastBy' in w) || str(w.lastBy, 120))

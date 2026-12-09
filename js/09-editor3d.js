@@ -163,13 +163,26 @@ $on('btn-prop-dup', 'click', duplicateSelected);
 $on('btn-prop-del', 'click', deleteSelected);
 $on('btn-3d-select-tool', 'click', () => updateGhost(null));
 
+// Piezas que el aprendiz puede redimensionar (además de zonas y señales). Las puertas, muelles, estibas y
+// equipos tienen medidas reales fijas; se mueven, giran y colorean.
+const REDIMENSIONABLES = { asset_rack_heavy: [2, 30, 1, 4], asset_rack_picking: [2, 30, 1, 4], asset_mezzanine: [3, 20, 3, 20], asset_qc_table: [1, 6, 0.6, 3], asset_packing_station: [1, 6, 0.6, 3], asset_demarc_lane: [1, 60, 0.6, 6] };
+const esMedible = it => it.category === 'zone' || !!REDIMENSIONABLES[it.typeId] || (typeof senalRedimensionable === 'function' && senalRedimensionable(it));
+// Color: todo menos los equipos de manutención (modelos de fábrica), las señales (colores NTC) y el cuarto frío
+const esColoreable = it => !(typeof isEquipmentItem === 'function' && isEquipmentItem(it)) && !(typeof isSenal === 'function' && isSenal(it)) && it.role !== 'cold_room';
+// Las zonas guardan su color en «color»; las piezas 3D en «tinte» (si no tiene, conserva el de fábrica)
+const campoColor = it => it.category === 'zone' ? 'color' : 'tinte';
+const colorDeFabrica = it => { const t = typeof ASSETS_3D !== 'undefined' && ASSETS_3D.find(a => a.id === it.typeId); return (t && t.color) || ''; };
+const aHex = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#94a3b8';
+
 function updateItemPanel() {
   const p = $id('item-props-panel'), it = selItem(); if (!p) return;
+  actualizarPanelEdificio();
   if (!it || !isArch()) return p.classList.add('hidden');
   p.classList.remove('hidden');
   $id('prop-label').value = it.label; $id('prop-x').value = it.x; $id('prop-z').value = it.z; $id('prop-w').value = it.w; $id('prop-d').value = it.d;
-  const medible = it.category === 'zone' || (typeof senalRedimensionable === 'function' && senalRedimensionable(it));
-  $id('prop-w').disabled = $id('prop-d').disabled = !medible;
+  $id('prop-w').disabled = $id('prop-d').disabled = !esMedible(it);
+  $id('prop-color-box').classList.toggle('hidden', !esColoreable(it));
+  $id('prop-color').value = aHex(it[campoColor(it)]);
   if (typeof panelFrioProps === 'function') panelFrioProps(it);
   if (typeof panelSenalProps === 'function') panelSenalProps(it);
 }
@@ -177,7 +190,44 @@ function updateItemPanel() {
   const it = selItem(); if (!it) return;
   pushUndoState();
   it.label = $id('prop-label').value.trim() || it.label; it.x = Number($id('prop-x').value) || 0; it.z = Number($id('prop-z').value) || 0;
+  const lim = REDIMENSIONABLES[it.typeId], acot = (v, a, b, def) => Math.min(b, Math.max(a, Number(v) || def));
   if (it.category === 'zone') { it.w = Math.max(2, Number($id('prop-w').value) || it.w); it.d = Math.max(2, Number($id('prop-d').value) || it.d); }
+  else if (lim) {
+    it.w = acot($id('prop-w').value, lim[0], lim[1], it.w); it.d = acot($id('prop-d').value, lim[2], lim[3], it.d);
+    // La capacidad del rack crece con su largo (posiciones de estiba por nivel)
+    const t = ASSETS_3D.find(a => a.id === it.typeId);
+    if (t && t.storage && t.pallets) it.pallets = Math.max(1, Math.round(t.pallets * it.w / t.w));
+  }
   else if (typeof senalRedimensionable === 'function' && senalRedimensionable(it)) { it.w = Math.max(0.1, Number($id('prop-w').value) || it.w); it.d = Math.max(0.05, Number($id('prop-d').value) || it.d); }
+  sync3DItems();
+}));
+$on('prop-color', 'change', () => {
+  const it = selItem(); if (!it || !esColoreable(it)) return;
+  pushUndoState(); it[campoColor(it)] = $id('prop-color').value; sync3DItems();
+});
+$on('btn-prop-color-reset', 'click', e => {
+  e.preventDefault();
+  const it = selItem(); if (!it || !esColoreable(it)) return;
+  pushUndoState();
+  const def = it.category === 'zone' ? colorDeFabrica(it) : '';
+  if (def) it.color = def; else delete it[campoColor(it)];
+  sync3DItems();
+});
+
+// ---- Tamaño del edificio: lo decide el aprendiz (16 a 120 m por lado) ----
+function actualizarPanelEdificio() {
+  const box = $id('edificio-panel'); if (!box) return;
+  box.classList.toggle('hidden', !isArch());
+  const w = $id('edif-w'), d = $id('edif-d');
+  if (document.activeElement !== w) w.value = S3D.w;
+  if (document.activeElement !== d) d.value = S3D.d;
+  $id('edif-area').textContent = `Área: ${(S3D.w * S3D.d).toLocaleString('es-CO')} m²`;
+}
+['edif-w', 'edif-d'].forEach(id => $on(id, 'change', () => {
+  const v = Math.round(Number($id(id).value));
+  if (!(v >= 16 && v <= 120)) { showToast('El edificio debe medir entre 16 y 120 m por lado.', 'warn'); return actualizarPanelEdificio(); }
+  if (id === 'edif-w') S3D.w = v; else S3D.d = v;
+  const fuera = S3D.items.filter(it => it.role !== 'cold_room' && (Math.abs(it.x) > S3D.w / 2 + 0.5 || Math.abs(it.z) > S3D.d / 2 + 0.5)).length;
+  if (fuera) showToast(`${fuera} objeto(s) quedaron por fuera del edificio: muévelos adentro.`, 'warn');
   sync3DItems();
 }));

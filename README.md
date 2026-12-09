@@ -93,6 +93,14 @@ La marca pasó del verde al **azul marino** (confianza, orden, el color más usa
 
 ### 16. Eliminar fichas y colegios
 En **Mis Grupos y Colegios**, cada ficha tiene **🗑️ Eliminar ficha**. Se confirma escribiendo el número de la ficha y borra la ficha, su código de invitación y todo lo de sus aprendices (perfil, acceso por documento, bodegas 3D individuales y de grupo, avance en las guías, órdenes y hallazgos). Sirve también para atender una solicitud de eliminación de la Ley 1581. Descarga el respaldo antes: no se puede deshacer. El registro de **Actividad de seguridad** se conserva y anota quién eliminó qué ficha. La cuenta de inicio de sesión del aprendiz en Firebase Authentication queda sin perfil y ya no puede entrar; si quieres borrarla del todo, hazlo en la consola de Firebase (Authentication). Un colegio se puede eliminar (**🗑️ Eliminar colegio**) cuando ya no tiene fichas.
+
+### 17. El CEDI del aprendiz nace en blanco
+Al crear su usuario, la bodega del aprendiz no trae nada: ni zonas, ni racks, ni muelles, ni empresa o catálogo de ejemplo. El aprendiz:
+- crea su empresa y su catálogo en **🏢 Empresa**;
+- decide el **tamaño del edificio** (16 a 120 m por lado, panel «🏗️ Tamaño del edificio» del diseñador);
+- ubica cada pieza y cambia su **tamaño** (zonas, racks, mezanine, mesas, carriles demarcados y señales) y su **color** (zonas y piezas; los equipos de manutención, las señales NTC y el cuarto frío conservan sus colores reglamentarios). «Original» devuelve el color de fábrica.
+
+**🧹 Vaciar** quita todo lo ubicado (se puede deshacer antes de guardar). Cuando el instructor habilita el cuarto frío o el cuarto de equipos, se **desbloquean en el catálogo**: ya no se colocan solos. Las bodegas que ya existían no cambian. Las reglas limitan el edificio a 16–120 m por lado (hay que publicar las reglas de nuevo).
 ## Novedades incluidas en esta versión
 1. **Correcciones técnicas 3D:**
    - Cuadrícula única en `y = 0.015` (sin superposición con zonas) controlable desde el botón **▦ Cuadrícula** en todos los modos.

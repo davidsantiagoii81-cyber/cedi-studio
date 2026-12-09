@@ -19,13 +19,14 @@ function ensureWarehouse(ownerOrWhId) {
   const wid = u ? bodegaIdDe(u) : ownerOrWhId;
   let wh = DB.warehouses.find(w => w.id === wid) || DB.warehouses.find(w => w.ownerId === wid);
   if (!wh) {
-    wh = createDefaultWarehouseData(wid, 0);
+    wh = createDefaultWarehouseData(wid);
     if (u && grupoDe(u)) Object.assign(wh, { fichaId: u.fichaId, grupo: u.grupo });
     if (u && u.instructorId) wh.instructorId = u.instructorId;
     DB.warehouses.push(wh);
   }
-  if (!wh.company) wh.company = JSON.parse(JSON.stringify(PRESETS[0].company));
-  if (!Array.isArray(wh.catalog)) wh.catalog = JSON.parse(JSON.stringify(PRESETS[0].catalog));
+  if (!wh.company) wh.company = empresaVacia();
+  if (!Array.isArray(wh.catalog)) wh.catalog = [];
+  if (!Array.isArray(wh.items)) wh.items = [];
   return wh;
 }
 // Integrantes de un grupo que el usuario actual puede ver (el instructor ve a todos; el aprendiz solo se ve a sí mismo)
@@ -342,10 +343,10 @@ $on('form-apr-login', 'submit', async e => {
 
 // Crea el perfil de aprendiz (lo usa el autoregistro con código y el instructor al inscribir).
 // Se ejecuta autenticado COMO el aprendiz nuevo: las reglas validan el código de invitación.
-async function createApprenticeProfile(dbi, uid, email, data, invite, inviteCode, whIndex) {
+async function createApprenticeProfile(dbi, uid, email, data, invite, inviteCode) {
   const st = { id: uid, authUid: uid, role: 'apprentice', name: data.name, doc: normDoc(data.doc), email: data.email || '', instructorId: invite.instructorId, schoolId: invite.schoolId, fichaId: invite.fichaId, inviteCode };
   if (data.mustChangePass) st.mustChangePass = true; // inscrito por el instructor: su clave inicial es el documento
-  const wh = createDefaultWarehouseData(uid, whIndex || 0);
+  const wh = createDefaultWarehouseData(uid);
   wh.instructorId = invite.instructorId;
   const b = FB.writeBatch(dbi);
   b.set(docRef('lms_users', uid, dbi), st);
@@ -376,7 +377,7 @@ $on('form-apr-join', 'submit', async e => {
     const inv = await FB.getDoc(docRef('lms_invites', code));
     if (!inv.exists()) { await cred.user.delete(); cred = null; return codigoMalo(`El código ${code} no existe. Revisa que lo escribiste completo: son 8 letras o números después de «CEDI-» (ejemplo: CEDI-Q8DW7K2M). Si sigue fallando, pide el código a tu instructor.`); }
     if (inv.data().expiresAt && Date.now() > inv.data().expiresAt) { await cred.user.delete(); cred = null; return codigoMalo(`El código ${code} ya venció. Pide a tu instructor el código nuevo de tu ficha.`); }
-    await createApprenticeProfile(db, cred.user.uid, apprenticeEmail(docNum), { name: nombreLimpio($id('apr-join-name').value), doc: docNum, email: $id('apr-join-email').value.trim() }, inv.data(), code, Math.floor(Math.random() * 3));
+    await createApprenticeProfile(db, cred.user.uid, apprenticeEmail(docNum), { name: nombreLimpio($id('apr-join-name').value), doc: docNum, email: $id('apr-join-email').value.trim() }, inv.data(), code);
     REGISTRO_EN_CURSO = false;
     showToast('¡Bienvenido! Tu empresa y bodega 3D fueron creadas.', 'success');
     onAuthChanged(cred.user);
