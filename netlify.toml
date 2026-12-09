@@ -2,6 +2,7 @@
 # Solo se publica lo que necesita la página (carpeta dist); quedan fuera
 # las reglas de Firestore, las pruebas, los scripts y la documentación.
 # Las cabeceras de seguridad siguen en el archivo _headers.
+# «npm run build» además junta los módulos de js/ en un solo archivo (scripts/empaquetar.mjs).
 [build]
-  command = "rm -rf dist && mkdir -p dist/css && cp -r index.html _headers assets vendor js dist/ && cp css/tailwind.css css/styles.css dist/css/"
+  command = "npm run build"
   publish = "dist"

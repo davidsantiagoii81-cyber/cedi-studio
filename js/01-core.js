@@ -157,7 +157,9 @@ async function saveDocCloud(colName, id, data) {
 }
 
 async function initCloudNonBlocking() {
-  fbConfig = (typeof MANUAL_FIREBASE_CONFIG !== 'undefined' && MANUAL_FIREBASE_CONFIG.apiKey) ? MANUAL_FIREBASE_CONFIG : null;
+  AMBIENTE = elegirAmbiente();
+  fbConfig = AMBIENTE.cfg && AMBIENTE.cfg.apiKey ? AMBIENTE.cfg : null;
+  mostrarAmbiente(AMBIENTE);
   if (!fbConfig) { updateCloudBadges(false); showToast('Falta la configuración de Firebase (js/00-config.js).', 'error'); _resolveCloud(); return; }
   try {
     // Firebase JS SDK 13.4.0 incluido en vendor/firebase (sin depender de un CDN externo)
@@ -189,6 +191,36 @@ async function initCloudNonBlocking() {
     showToast('No se pudo conectar con Firebase. Revisa tu conexión a internet.', 'error');
   }
   _resolveCloud();
+}
+
+// ===================== AMBIENTES: real, pruebas y emuladores =====================
+// Sitio publicado → proyecto real. Computador propio (localhost) y vistas previas de Netlify
+// (nombres con «--») → proyecto de pruebas, si está configurado en 00-config.js.
+// ?ambiente=real fuerza el real en local (con aviso rojo). ?emulator=1 usa los emuladores.
+let AMBIENTE = { id: 'real', cfg: null };
+function elegirAmbiente(loc = location) {
+  const q = new URLSearchParams(loc.search), h = loc.hostname;
+  const real = typeof MANUAL_FIREBASE_CONFIG !== 'undefined' ? MANUAL_FIREBASE_CONFIG : null;
+  const pruebas = typeof FIREBASE_CONFIG_PRUEBAS !== 'undefined' && FIREBASE_CONFIG_PRUEBAS.apiKey ? FIREBASE_CONFIG_PRUEBAS : null;
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(h) || h.endsWith('.local');
+  const preview = h.includes('--'); // deploy-preview-12--sitio.netlify.app, rama--sitio.netlify.app
+  if (local && q.has('emulator')) return { id: 'emulador', cfg: real };
+  if ((local || preview) && q.get('ambiente') !== 'real') return pruebas ? { id: 'pruebas', cfg: pruebas } : { id: 'real-sin-pruebas', cfg: real };
+  return { id: (local || preview) ? 'real-forzado' : 'real', cfg: real };
+}
+function mostrarAmbiente(a) {
+  const txt = {
+    pruebas: ['🧪 Ambiente de PRUEBAS · estos no son los datos reales', 'bg-amber-400 text-slate-950'],
+    emulador: ['🧪 Emuladores locales', 'bg-slate-700 text-white'],
+    'real-sin-pruebas': ['⚠️ Estás probando contra la base REAL: los aprendices ven estos cambios. Configura el proyecto de pruebas (README).', 'bg-red-600 text-white'],
+    'real-forzado': ['⚠️ Base REAL (forzada con ?ambiente=real)', 'bg-red-600 text-white']
+  }[a.id];
+  if (!txt) return;
+  const el = document.createElement('div');
+  el.id = 'aviso-ambiente';
+  el.className = `fixed bottom-2 left-2 z-[90] max-w-md px-3 py-1.5 rounded-lg text-[11px] font-bold shadow-lg pointer-events-none ${txt[1]}`;
+  el.textContent = txt[0];
+  document.body.appendChild(el);
 }
 
 // Pruebas locales: http://localhost/...?emulator=1 usa los emuladores de Firebase (nunca en producción)

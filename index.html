@@ -6,7 +6,7 @@
   <!-- Content-Security-Policy: solo se ejecuta JavaScript de este mismo sitio (bloquea scripts inyectados por XSS) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com http://127.0.0.1:9099 http://127.0.0.1:8080; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <title>CEDI Studio 5.4 | Plataforma de Formación Logística</title>
+  <title>CEDI Studio 5.5 | Plataforma de Formación Logística</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body class="h-screen h-dvh w-screen overflow-hidden flex flex-col bg-[#f3f6f4] text-slate-800">
+  <!-- Barra de carga de la aplicación (la mueve js/three-loader.js) -->
+  <div id="barra-carga" class="fixed top-0 left-0 right-0 h-1 z-[200] bg-transparent pointer-events-none"><div class="h-full bg-[#39a900] transition-all duration-200" style="width: 8%"></div></div>
   <!-- TOASTS -->
   <div id="toast-container" class="fixed top-4 right-4 z-[150] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
   <!-- ========================================================================= -->
@@ -28,7 +30,7 @@
             <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl">🏭</div>
             <div>
               <h1 class="text-xl font-extrabold tracking-tight">CEDI Studio <span class="text-[#8ef55c]">LMS 3D</span></h1>
-              <p class="text-[11px] font-mono text-emerald-200 uppercase">CEDI Studio 5.4 • Formación Logística</p>
+              <p class="text-[11px] font-mono text-emerald-200 uppercase">CEDI Studio 5.5 • Formación Logística</p>
             </div>
           </div>
           <h2 class="text-2xl font-extrabold leading-snug mb-3">Centros de Distribución 3D y Gestión Multi-Colegio</h2>
@@ -114,8 +116,8 @@
           </form>
         </div>
         <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Práctica sin notas: retroalimentación concreta en cada orden</span>
-          <span class="font-mono font-bold text-[#1b5e20]">CEDI Studio 5.4</span>
+          <span>Práctica sin notas: retroalimentación concreta en cada orden · <a href="privacidad.html" target="_blank" rel="noopener" class="underline font-bold text-[#2e7d32]">Tratamiento de datos</a></span>
+          <span class="font-mono font-bold text-[#1b5e20]">CEDI Studio 5.5</span>
         </div>
       </div>
     </div>
@@ -153,7 +155,7 @@
           <div id="topbar-inst-spec" class="text-[10px] lg:text-[11px] text-emerald-100 uppercase truncate">INTEGRACIÓN DE OPERACIONES LOGÍSTICAS</div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
-          <span class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-black/20 border border-white/20 font-mono text-[11px] font-semibold">CEDI Studio 5.4</span>
+          <button data-act="abrirNovedades" class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-black/20 hover:bg-black/30 border border-white/20 font-mono text-[11px] font-semibold" title="Qué hay de nuevo">🆕 CEDI Studio 5.5</button>
           <span id="topbar-cloud-pill" class="inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
           <span id="topbar-role-badge" class="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#39a900] text-white text-xs font-bold">Instructor</span>
           <button id="btn-inst-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
@@ -172,6 +174,10 @@
               <button data-act="switchNav" data-a1="groups" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold shadow-sm">🏫 Mis Grupos</button>
               <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white text-xs font-bold shadow-sm">+ Despachar Orden</button>
               <button data-act="openAuditModal" class="px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold shadow-sm">🛡️ Actividad de seguridad</button>
+              <div class="flex flex-col items-start">
+                <button id="btn-respaldo" data-act="descargarRespaldo" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm" title="Descarga un archivo con todos los datos de tus fichas">💾 Descargar respaldo</button>
+                <span id="respaldo-estado" class="text-[10px] text-slate-500"></span>
+              </div>
             </div>
           </div>
           <div id="inst-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -313,6 +319,8 @@
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <span id="apr-cloud-pill" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
+        <button data-act="abrirNovedades" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Qué hay de nuevo">🆕 Novedades</button>
+        <button data-act="abrirReporteAprendiz" data-a1="__yo__" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Ver o descargar mi reporte de seguimiento">📄 Mi reporte</button>
         <button id="btn-apr-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
         <button id="btn-apr-logout" class="px-3 py-1.5 rounded-lg bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-bold">Cerrar sesión</button>
       </div>
@@ -362,7 +370,7 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <button id="btn-3d-back" class="px-3 py-1.5 rounded-lg bg-black/25 hover:bg-black/40 border border-white/20 text-white text-xs font-bold shrink-0">← Volver</button>
         <div class="min-w-0">
-          <div class="flex items-center gap-2"><span class="font-bold text-sm text-white truncate">CEDI Studio 3D Pro 5.4</span><span id="studio-mode-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#39a900] text-white font-bold">ARQUITECTO</span></div>
+          <div class="flex items-center gap-2"><span class="font-bold text-sm text-white truncate">CEDI Studio 3D Pro 5.5</span><span id="studio-mode-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#39a900] text-white font-bold">ARQUITECTO</span></div>
           <div id="studio-owner-label" class="text-[10px] text-emerald-100 truncate">Bodega</div>
         </div>
       </div>
@@ -701,6 +709,52 @@
         <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">Guardar contraseña</button>
       </div>
     </form>
+  </div>
+  <!-- Autorización de tratamiento de datos personales (Ley 1581 de 2012) -->
+  <div id="modal-datos" class="hidden fixed inset-0 z-[140] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <form id="form-datos" class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3 text-xs my-auto">
+      <h3 class="font-extrabold text-[#1b5e20] text-sm border-b pb-2">🔐 Autorización de tratamiento de datos personales</h3>
+      <div id="datos-texto" class="space-y-2 text-slate-700 leading-relaxed max-h-64 overflow-y-auto pr-1"></div>
+      <a href="privacidad.html" target="_blank" rel="noopener" class="inline-block text-[#2e7d32] font-bold underline">Leer la política completa de tratamiento de datos</a>
+      <label class="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border cursor-pointer"><input type="checkbox" id="datos-acepto" class="mt-0.5 w-4 h-4 accent-[#39a900]"><span id="datos-acepto-txt" class="font-semibold text-slate-800"></span></label>
+      <div id="datos-menor-box" class="space-y-2">
+        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" id="datos-menor" class="mt-0.5 w-4 h-4 accent-[#39a900]"><span class="font-semibold text-slate-800">Soy menor de 18 años</span></label>
+        <div id="datos-acudiente-box" class="hidden space-y-1.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+          <label class="block space-y-1"><span class="font-bold text-amber-900">Nombre completo de tu madre, padre o acudiente</span>
+            <input id="datos-acudiente" minlength="5" maxlength="120" class="w-full bg-white border rounded-xl px-3 py-2" /></label>
+          <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" id="datos-acudiente-ok" class="mt-0.5 w-4 h-4 accent-[#39a900]"><span class="text-amber-900">Mi acudiente leyó esta autorización y está de acuerdo.</span></label>
+        </div>
+      </div>
+      <div class="flex justify-between gap-2 pt-2 border-t">
+        <button type="button" id="btn-datos-rechazo" class="px-3 py-2 rounded-xl bg-slate-100 font-bold text-slate-600">No acepto · salir</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">Acepto y continúo</button>
+      </div>
+    </form>
+  </div>
+  <!-- Reporte de seguimiento por aprendiz (imprimible / Guardar como PDF) -->
+  <div id="modal-reporte" class="hidden fixed inset-0 z-[60] bg-slate-900/70 flex items-start justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-3xl my-4 space-y-3">
+      <div class="reporte-barra flex justify-between items-center bg-white rounded-xl px-4 py-2 shadow">
+        <span class="text-xs font-bold text-slate-600">📄 Reporte de seguimiento · usa «Guardar como PDF» en la ventana de impresión</span>
+        <div class="flex gap-2"><button id="btn-reporte-imprimir" class="px-3 py-1.5 rounded-lg bg-[#39a900] text-white text-xs font-extrabold">🖨️ Imprimir / PDF</button><button id="btn-reporte-cerrar" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Cerrar</button></div>
+      </div>
+      <article id="reporte-hoja" class="bg-white rounded-xl shadow-2xl p-8 text-slate-800"></article>
+    </div>
+  </div>
+  <!-- Novedades de la versión -->
+  <div id="modal-novedades" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3 my-auto">
+      <div class="flex justify-between items-start border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🆕 Novedades de CEDI Studio</h3><button type="button" id="btn-novedades-cerrar" class="font-bold text-slate-500">✕</button></div>
+      <div id="novedades-lista" class="space-y-4 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
+      <div class="flex justify-between gap-2 pt-2 border-t"><button id="btn-novedades-tour" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🧭 Ver el recorrido de bienvenida</button><button id="btn-novedades-ok" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-extrabold">Entendido</button></div>
+    </div>
+  </div>
+  <!-- Recorrido de bienvenida -->
+  <div id="tour-tarjeta" class="hidden fixed z-[75] left-1/2 -translate-x-1/2 bottom-6 w-[min(92vw,420px)] bg-white rounded-2xl shadow-2xl border-2 border-amber-400 p-4 space-y-2 text-xs">
+    <div class="flex justify-between items-center"><span id="tour-paso" class="font-mono text-[10px] font-bold text-amber-700"></span><button id="btn-tour-saltar" class="text-[11px] font-bold text-slate-500 hover:underline">Saltar recorrido</button></div>
+    <h4 id="tour-titulo" class="font-extrabold text-[#1b5e20] text-sm"></h4>
+    <p id="tour-texto" class="text-slate-700 leading-relaxed"></p>
+    <div class="flex justify-between pt-1"><button id="btn-tour-atras" class="px-3 py-1.5 rounded-lg bg-slate-100 font-bold">← Atrás</button><button id="btn-tour-sig" class="px-4 py-1.5 rounded-lg bg-[#39a900] text-white font-extrabold">Siguiente →</button></div>
   </div>
   <!-- Registro de actividad de seguridad -->
   <div id="modal-audit" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">

@@ -145,6 +145,7 @@ function loginAs(user) {
 
 async function logoutUser() {
   stopListeners();
+  if (typeof terminarTour === 'function' && $id('tour-tarjeta') && !$id('tour-tarjeta').classList.contains('hidden')) { document.querySelectorAll('.tour-foco').forEach(e => e.classList.remove('tour-foco')); $id('tour-tarjeta').classList.add('hidden'); }
   Session.currentUser = null; Session.account = null;
   showView('view-auth');
   try { if (auth) await FB.signOut(auth); } catch (e) {}
@@ -169,6 +170,8 @@ async function onAuthChanged(user) {
     }
     loginAs(profile);
     LoginGuard.reportPreviousFailures();
+    if (typeof revisarAutorizacionDatos === 'function') revisarAutorizacionDatos(profile);
+    if (typeof bienvenidaAlEntrar === 'function') bienvenidaAlEntrar();
     if (profile.mustChangePass) openChangePassModal(true, profile.role === 'apprentice'
       ? 'Tu contraseña es tu número de documento o viene del sistema anterior, así que otras personas podrían conocerla. Crea una nueva para continuar.'
       : 'Tu contraseña estuvo guardada en el sistema anterior sin protección. Por seguridad, crea una nueva para continuar.');

@@ -1,6 +1,63 @@
-# CEDI Studio 5.0 (Edición Mejorada v2)
+# CEDI Studio 5.5
 
 Plataforma modular de formación logística multi-colegio con simulador 3D PBR, diseño CAD de Centros de Distribución, gestión de empresas/catálogos propios y evaluación WMS con SLA.
+
+## Versión 5.5 profesional: ambiente de pruebas, datos personales, respaldos, reportes y más (diciembre 2026)
+
+### 1. Ambiente de pruebas separado
+La app elige sola a qué Firebase conectarse:
+- **En el sitio publicado** usa el proyecto real `cedi-tiol`.
+- **En tu computador (`localhost`) y en las vistas previas de Netlify** (direcciones con `--`, por ejemplo `deploy-preview-3--tu-sitio.netlify.app`) usa el **proyecto de pruebas**, si lo configuraste. Abajo a la izquierda aparece una etiqueta amarilla «🧪 Ambiente de pruebas».
+- Si no lo has configurado, esas direcciones usan el proyecto real y la etiqueta sale en rojo, para que no se te olvide.
+- `?ambiente=real` fuerza el proyecto real y `?emulator=1` usa los emuladores locales.
+
+**Cómo crear el proyecto de pruebas (10 minutos, gratis):**
+1. En [console.firebase.google.com](https://console.firebase.google.com) crea un proyecto llamado `cedi-tiol-pruebas` (sin Google Analytics).
+2. **Authentication → Comenzar → Correo electrónico/contraseña → Habilitar.**
+3. **Firestore Database → Crear base de datos →** modo producción, misma región que el real.
+4. Publica las reglas en ese proyecto: `npm run deploy:reglas:pruebas`.
+5. **Configuración del proyecto → Tus apps → Web (`</>`)**, registra la app y copia los 6 valores en `FIREBASE_CONFIG_PRUEBAS` de `js/00-config.js` (no toques `FIREBASE_CONFIG`, el real).
+6. En **Authentication → Configuración → Dominios autorizados** agrega `localhost` y tu dominio de Netlify.
+7. Crea allí tu cuenta de Instructor Creador con el mismo correo que en el proyecto real.
+
+### 2. Autorización de datos personales (Ley 1581 de 2012)
+- La primera vez que alguien entra, la app le muestra la autorización de tratamiento de datos y no lo deja seguir hasta que la acepte. Si la rechaza, se cierra la sesión.
+- Si el aprendiz es **menor de edad**, debe escribir el nombre completo de su **acudiente** y confirmar que está de acuerdo. El servidor no acepta la autorización de un menor sin acudiente.
+- Queda guardado en el perfil (`datos`: versión, fecha del servidor, menor, acudiente). Si cambias el texto, sube `DATOS_VERSION` en `js/30-datos-personales.js` y todos la vuelven a aceptar.
+- La política completa está en **`privacidad.html`** (enlace al pie del inicio de sesión). **Antes de publicar, completa lo que está entre [CORCHETES]** (responsable, NIT, ciudad, correo de contacto) y, si puedes, que la revise un abogado.
+
+### 3. Copias de seguridad
+- Botón **💾 Respaldo** en el panel del instructor: descarga un archivo `.json` con sus colegios, fichas, aprendices, avance de guías, bodegas, órdenes y hallazgos. El Creador descarga todo. Debajo del botón dice cuándo fue el último respaldo y avisa si pasaron más de 30 días.
+- **Respaldo automático diario (opcional, requiere el plan Blaze de pago por uso; cuesta centavos):**
+  ```bash
+  gcloud firestore backups schedules create --database='(default)' --recurrence=daily --retention=14w --project=cedi-tiol
+  ```
+
+### 4. Pruebas automáticas en GitHub
+- `.github/workflows/pruebas.yml` corre en cada `push` a `main` o `desarrollo`: arma el paquete de producción, corre las pruebas de las reglas y las pruebas de punta a punta (un navegador real usando la app contra los emuladores). No toca el proyecto real ni gasta créditos de Firebase o Netlify.
+- El resultado se ve en la pestaña **Actions** del repositorio. Si algo falla, deja las capturas como archivo descargable.
+- En tu computador: `npm run test:reglas` y, con los emuladores y `npm run servir` corriendo, `npm run test:e2e` (o `SUITES=senal,frio npm run test:e2e`).
+
+### 5. Reporte del aprendiz en PDF
+- Botón **📄 Reporte** en cada aprendiz (panel del instructor) y **📄 Mi reporte** en el portal del aprendiz.
+- Trae asistencia, avance de las guías, órdenes con nota y tiempos, estado de la bodega y hallazgos de interventoría, con espacio para firmas. **🖨️ Imprimir / Guardar PDF** usa el diálogo del navegador («Guardar como PDF»).
+
+### 6. Carga más rápida
+- `npm run build` (lo que corre Netlify) junta los 36 archivos de la app en **un solo `js/app.js`** reducido (unos 550 KB en lugar de 690 KB en 30 pedidos) con versión en el nombre, para que el navegador no use una copia vieja.
+- Barra de carga arriba mientras abre y, si algo falla al cargar, un aviso con botón **Recargar**.
+- **Calidad 3D automática:** si el equipo no alcanza 24 cuadros por segundo, el simulador baja la calidad un nivel y lo avisa. Si eliges la calidad a mano, se respeta tu elección.
+
+### 7. Dominio propio (por ejemplo `cedistudio.co`)
+No hace falta cambiar código. Pasos:
+1. Compra el dominio (en Colombia, `.co` o `.com.co`, en cualquier registrador).
+2. En Netlify: **Domain management → Add a domain**, escríbelo y sigue las instrucciones: o cambias los servidores DNS del dominio a los de Netlify (lo más fácil) o creas los registros `A` / `CNAME` que te indique. Netlify activa HTTPS gratis en unos minutos.
+3. En Firebase: **Authentication → Configuración → Dominios autorizados →** agrega el dominio nuevo (y `www.` si lo usas). Sin esto el inicio de sesión falla.
+4. Recomendado: en **Google Cloud Console → APIs y servicios → Credenciales**, abre la clave de API del navegador y en **Restricciones de aplicaciones → Sitios web** deja solo tu dominio, `*.netlify.app` de tu sitio y `localhost`.
+5. Cambia el enlace del sitio donde lo hayas compartido; la dirección de Netlify sigue funcionando.
+
+### 8. Novedades y recorrido de bienvenida
+- Al entrar por primera vez, un **recorrido** señala las partes principales del panel (instructor) o del portal (aprendiz). Se puede saltar.
+- Cuando hay versión nueva, aparece una vez la ventana **🆕 Novedades**. Se abre cuando quieras con el botón «🆕 CEDI Studio 5.5» de arriba o «🆕 Novedades» del aprendiz. Para anunciar cambios, edita `NOVEDADES` y `APP_VERSION` en `js/33-bienvenida.js`.
 
 ## Novedades incluidas en esta versión
 1. **Correcciones técnicas 3D:**

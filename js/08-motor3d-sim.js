@@ -67,6 +67,7 @@ function updateInspectionCompanyBox(wh) {
 }
 
 function open3DStudio(mode, ownerId, orderId) {
+  if (typeof reiniciarMedicionRendimiento === 'function') reiniciarMedicionRendimiento();
   // Bodega del grupo: esperar a que llegue de la nube para no pisar el trabajo de los compañeros con una bodega vacía
   const yo = Session.currentUser;
   if (yo && yo.role === 'apprentice' && typeof WhLive !== 'undefined' && !WhLive.ready) {
@@ -718,6 +719,7 @@ function animate3D() {
   simTime += dt;
   const v3d = $id('view-3d');
   if (!v3d || v3d.classList.contains('hidden') || !S3D.renderer || !S3D.scene || !S3D.camera) return;
+  if (typeof medirRendimiento === 'function') medirRendimiento(dt);
   try {
   if (S3D.city) { if (S3D.city.active) updateCity(dt); } else {
   if (Session.studioMode === 'architect' || S3D.camMode === 'aerial') S3D.controls.update();
@@ -995,5 +997,5 @@ document.addEventListener('click', e => {
 setInterval(() => {
   if (Session.currentUser?.role === 'apprentice' && !$id('view-apprentice').classList.contains('hidden')) updateLiveSLATimers();
 }, 1000);
-
-initCloudNonBlocking();
+// La conexión con la nube arranca en js/three-loader.js cuando YA cargaron todos los módulos
+// (si arrancara aquí, una sesión abierta podría entrar antes de que existan los últimos módulos).

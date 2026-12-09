@@ -56,6 +56,7 @@ function populateCascadingFilters() {
 }
 
 function renderDashboard() {
+  if (typeof pintarEstadoRespaldo === 'function') pintarEstadoRespaldo();
   const schools = getVisibleSchools(), fichas = getVisibleFichas(), students = getVisibleStudents(), orders = getVisibleOrders();
   const pending = orders.filter(o => o.status === 'pendiente').length;
   // Avance en guías: trabajadas (práctica y repaso) sobre las habilitadas, de todos los aprendices visibles
@@ -189,6 +190,7 @@ function renderApprentices() {
           <button data-act="inspectWarehouse" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-[#e7f7e1] hover:bg-[#39a900] text-[#144d14] hover:text-white font-bold">🏗️ 3D</button>
           <button data-act="openStudentPassModal" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" title="Restablecer acceso del aprendiz">🔑 Acceso</button>
           <button data-act="openOrderForStudent" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-400 text-amber-900 font-bold">📦 Orden</button>
+          <button data-act="abrirReporteAprendiz" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-500 text-sky-900 hover:text-white font-bold" title="Reporte de seguimiento (imprimir o PDF)">📄 Reporte</button>
         </td>
       </tr>`;
   }).join('');

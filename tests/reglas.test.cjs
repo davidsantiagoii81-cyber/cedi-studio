@@ -71,6 +71,14 @@ test('sin sesión no se pueden leer usuarios', () => assertFails(getDocs(collect
 test('sesión anónima no lee usuarios', () => assertFails(getDocs(collection(as.anon(), P('lms_users')))));
 test('aprendiz no puede listar todos los usuarios', () => assertFails(getDocs(collection(as.apr1(), P('lms_users')))));
 test('aprendiz lee su propio perfil', () => assertSucceeds(getDoc(doc(as.apr1(), P('lms_users', 'apr1')))));
+test('aprendiz registra su autorización de datos (Ley 1581)', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_users', 'apr1')), { datos: { version: '2026-12', at: serverTimestamp(), menor: false, rol: 'apprentice' } })));
+test('menor de edad sin acudiente es rechazado', () => assertFails(updateDoc(doc(as.apr1(), P('lms_users', 'apr1')), { datos: { version: '2026-12', at: serverTimestamp(), menor: true } })));
+test('menor de edad con acudiente es aceptado', () => assertSucceeds(updateDoc(doc(as.apr1(), P('lms_users', 'apr1')), { datos: { version: '2026-12', at: serverTimestamp(), menor: true, acudiente: 'María Pérez' } })));
+test('autorización con fecha inventada es rechazada', () => assertFails(updateDoc(doc(as.apr1(), P('lms_users', 'apr1')), { datos: { version: '2026-12', at: 12345, menor: false } })));
+test('autorización con campos extra es rechazada', () => assertFails(updateDoc(doc(as.apr1(), P('lms_users', 'apr1')), { datos: { version: '2026-12', at: serverTimestamp(), menor: false, otro: 1 } })));
+test('nadie registra la autorización de otro', () => assertFails(updateDoc(doc(as.apr1(), P('lms_users', 'apr2')), { datos: { version: '2026-12', at: serverTimestamp(), menor: false } })));
+test('instructor registra su propia autorización', () => assertSucceeds(updateDoc(doc(as.instA(), P('lms_users', 'instA')), { datos: { version: '2026-12', at: serverTimestamp(), menor: false, rol: 'instructor' } })));
+test('el instructor no acepta la autorización por su aprendiz', () => assertFails(updateDoc(doc(as.instA(), P('lms_users', 'apr1')), { datos: { version: '2026-12', at: serverTimestamp(), menor: false } })));
 test('aprendiz no lee el perfil de otro aprendiz', () => assertFails(getDoc(doc(as.apr1(), P('lms_users', 'aprB')))));
 
 // ---- Video punto 2: el rol de admin lo decide el servidor, no el frontend ----

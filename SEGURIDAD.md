@@ -125,8 +125,11 @@ Al cerrar una orden, el navegador del aprendiz guarda `practica`: un mapa plano 
 
 ```bash
 npm install
-npm run test:reglas   # 121 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:reglas   # 129 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:e2e      # pruebas de punta a punta (con emuladores y `npm run servir` corriendo)
 ```
+
+Las dos corren solas en GitHub Actions en cada `push` (`.github/workflows/pruebas.yml`).
 
 ## Bodegas por grupo
 
@@ -144,3 +147,21 @@ npm run test:reglas   # 121 pruebas de las reglas en el emulador de Firestore (r
 - Cerrar, reabrir y borrar es solo del instructor.
 - Los textos tienen límite (600 caracteres el hallazgo y la respuesta) y el tipo, la gravedad y el estado solo aceptan los valores conocidos.
 
+
+## Datos personales (Ley 1581 de 2012 y Decreto 1377 de 2013)
+
+- Nadie usa la app sin aceptar antes la autorización de tratamiento de datos. Queda en el perfil, en el campo `datos`, con la fecha del servidor (`at == request.time`, no se puede inventar).
+- Un menor de edad no puede aceptar sin escribir el nombre de su acudiente: el servidor lo rechaza.
+- Solo el dueño del perfil puede escribir su propio `datos`; el instructor no puede aceptar por él.
+- Política publicada en `privacidad.html`. Completa los datos entre [CORCHETES] antes de publicar.
+- Hay que volver a publicar `firestore.rules`.
+
+## Ambiente de pruebas
+
+- `localhost` y las vistas previas de Netlify usan el proyecto `cedi-tiol-pruebas` (si está configurado en `FIREBASE_CONFIG_PRUEBAS`), así las pruebas no tocan datos reales de aprendices.
+- Publica las mismas reglas allí: `npm run deploy:reglas:pruebas`.
+
+## Copias de seguridad
+
+- El respaldo que descarga el instructor solo trae lo que las reglas ya le dejan leer (sus colegios, fichas, aprendices, avance de guías, bodegas, órdenes y hallazgos). Guárdalo en un lugar privado: contiene datos personales.
+- El respaldo automático de Firestore (plan Blaze) se configura con `gcloud firestore backups schedules create` (ver README).

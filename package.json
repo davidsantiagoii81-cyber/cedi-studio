@@ -1,13 +1,17 @@
 {
   "name": "cedi-studio",
-  "version": "5.3.0",
+  "version": "5.5.0",
   "private": true,
   "description": "CEDI Studio — plataforma de formación logística con simulador 3D",
   "scripts": {
     "build:css": "tailwindcss -c tailwind.config.js -i css/tailwind.src.css -o css/tailwind.css --minify",
     "test:reglas": "firebase emulators:exec --project cedi-rules-test --only firestore \"node --test tests/reglas.test.cjs\"",
     "deploy:reglas": "firebase deploy --only firestore:rules,firestore:indexes --project cedi-tiol",
-    "vendor": "node scripts/vendor.mjs"
+    "deploy:reglas:pruebas": "firebase deploy --only firestore:rules,firestore:indexes --project cedi-tiol-pruebas",
+    "vendor": "node scripts/vendor.mjs",
+    "test:e2e": "node tests/e2e/todas.cjs",
+    "servir": "python3 -m http.server 8765",
+    "build": "rm -rf dist && mkdir -p dist/css && cp -r index.html privacidad.html _headers assets vendor js dist/ && cp css/tailwind.css css/styles.css dist/css/ && node scripts/empaquetar.mjs dist"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
@@ -15,6 +19,7 @@
     "firebase": "13.4.0",
     "firebase-tools": "^15.38.1",
     "tailwindcss": "3.4.19",
-    "three": "0.187.0"
+    "three": "0.187.0",
+    "playwright": "^1.57.0"
   }
 }

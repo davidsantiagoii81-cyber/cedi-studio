@@ -1,3 +1,18 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Impresión del reporte de seguimiento: solo sale la hoja, en tamaño carta */
+@media print {
+  @page { size: letter; margin: 14mm; }
+  body.imprimiendo-reporte > *:not(#modal-reporte) { display: none !important; }
+  body.imprimiendo-reporte #modal-reporte { position: static !important; background: none !important; padding: 0 !important; overflow: visible !important; display: block !important; }
+  body.imprimiendo-reporte #modal-reporte > div { max-width: none !important; margin: 0 !important; }
+  body.imprimiendo-reporte .reporte-barra { display: none !important; }
+  body.imprimiendo-reporte #reporte-hoja { box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; }
+  body.imprimiendo-reporte #reporte-hoja table, body.imprimiendo-reporte #reporte-hoja ul { break-inside: auto; }
+  body.imprimiendo-reporte #reporte-hoja tr { break-inside: avoid; }
+}
+
+/* Recorrido de bienvenida: resalta el elemento que se está explicando */
+.tour-foco { position: relative; z-index: 74; box-shadow: 0 0 0 4px #fbbf24, 0 0 0 9999px rgba(15, 23, 42, 0.45) !important; border-radius: 0.75rem; }

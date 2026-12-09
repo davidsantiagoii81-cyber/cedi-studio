@@ -76,9 +76,14 @@ const QUALITY_PRESETS = {
 };
 function getQuality() {
   let q = null; try { q = localStorage.getItem('cedi3dQuality'); } catch (e) {}
-  if (QUALITY_PRESETS[q]) return q;
-  // Por defecto: celulares en media, computadores en alta
-  return (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent)) ? 'media' : 'alta';
+  if (QUALITY_PRESETS[q]) return q; // la escogió el usuario
+  let auto = null; try { auto = localStorage.getItem('cedi3dQualityAuto'); } catch (e) {}
+  if (QUALITY_PRESETS[auto]) return auto; // la ajustó la medición de rendimiento (34-rendimiento.js)
+  // Por defecto según el equipo: celulares y equipos modestos en media; muy modestos en baja
+  const nucleos = navigator.hardwareConcurrency || 4, mem = navigator.deviceMemory || 8;
+  if (nucleos <= 2 || mem <= 2) return 'baja';
+  if (window.innerWidth < 768 || /Mobi|Android/i.test(navigator.userAgent) || nucleos <= 4 || mem <= 4) return 'media';
+  return 'alta';
 }
 function qualityPixelRatio(q) {
   const p = QUALITY_PRESETS[q], dpr = window.devicePixelRatio || 1;

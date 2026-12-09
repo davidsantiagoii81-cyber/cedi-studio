@@ -1,0 +1,55 @@
+# Pruebas automáticas: cada vez que se sube código a GitHub corren
+#  1) las pruebas de las reglas de Firestore y
+#  2) las pruebas de punta a punta (un navegador real usa la app contra los emuladores de Firebase).
+# No usan el proyecto real ni gastan créditos de Firebase ni de Netlify: todo corre dentro de GitHub.
+name: Pruebas
+
+on:
+  push:
+    branches: [main, desarrollo]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # Los emuladores de Firebase necesitan Java
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar el navegador de pruebas
+        run: npx playwright install --with-deps chromium
+
+      - name: Comprobar que el paquete de producción se arma
+        run: npm run build
+
+      - name: Pruebas de reglas y de punta a punta (con emuladores)
+        run: |
+          npx firebase emulators:exec --only auth,firestore --project cedi-tiol \
+            "node --test tests/reglas.test.cjs && (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 2 && npm run test:e2e"
+
+      - name: Guardar capturas si algo falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas-e2e
+          path: tests/e2e/salida/
+          retention-days: 7

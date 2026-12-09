@@ -12,6 +12,23 @@ const MANUAL_FIREBASE_CONFIG = {
   appId: "1:492324521662:web:94135c362649fa292e00ef"
 };
 
+// ============================================================
+// PROYECTO DE PRUEBAS (recomendado): un segundo proyecto de Firebase para ensayar sin tocar
+// los datos reales de los aprendices. Créalo en Firebase Console (ej. «cedi-tiol-pruebas»),
+// agrega una app web y pega aquí su configuración. Pasos en README → «Ambiente de pruebas».
+//   · En tu computador (localhost) y en las vistas previas de Netlify se usa ESTE proyecto.
+//   · El sitio publicado usa siempre el proyecto real (MANUAL_FIREBASE_CONFIG).
+//   · Mientras esté vacío, en tu computador sale un aviso rojo: estás probando contra la base real.
+// ============================================================
+const FIREBASE_CONFIG_PRUEBAS = {
+  apiKey: "",
+  authDomain: "",
+  projectId: "",
+  storageBucket: "",
+  messagingSenderId: "",
+  appId: ""
+};
+
 // Correo del Instructor Creador (Super Admin).
 // IMPORTANTE: este valor solo decide qué botones muestra la interfaz.
 // El permiso real lo hacen cumplir las reglas de Firestore (firestore.rules),

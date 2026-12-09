@@ -35,6 +35,13 @@ service cloud.firestore {
       function incoming() { return request.resource.data; }
       function changed() { return incoming().diff(resource.data).affectedKeys(); }
       function str(v, max) { return v is string && v.size() <= max; }
+      // Autorización de tratamiento de datos personales (Ley 1581 de 2012), con la hora del servidor
+      function validDatos(d) {
+        return d is map && d.keys().hasOnly(['version', 'at', 'menor', 'acudiente', 'rol'])
+          && str(d.version, 20) && d.at == request.time && d.menor is bool
+          && (!('acudiente' in d) || str(d.acudiente, 120)) && (!('rol' in d) || str(d.rol, 20))
+          && (d.menor == false || ('acudiente' in d && d.acudiente.size() >= 5));
+      }
       function noPass() { return !('pass' in incoming()); }
       // Estado DESPUÉS de la escritura en lote (para crear perfil + vínculo a la vez)
       function acctAfter() { return getAfter(d('lms_accounts', request.auth.uid)).data; }
@@ -157,19 +164,22 @@ service cloud.firestore {
               && incoming().role == 'instructor' && incoming().approved == false && incoming().isSuperAdmin == false
               && incoming().email == request.auth.token.email
               && str(incoming().name, 120) && str(incoming().spec, 120)
+              && (!('datos' in incoming()) || validDatos(incoming().datos))
               && acctAfter().userId == userId)
           // Aprendiz que se une con código de ficha (o inscrito por su instructor)
           || (signedIn() && request.auth.uid == userId && noPass()
               && incoming().id == userId && incoming().authUid == request.auth.uid
               && incoming().role == 'apprentice' && validInvite(incoming())
               && str(incoming().name, 120) && str(incoming().doc, 40)
+              && (!('datos' in incoming()) || validDatos(incoming().datos))
               && acctAfter().userId == userId);
 
         allow update: if isCreator()
           // Cada quien edita su nombre (y puede borrar su clave antigua), nunca rol, aprobación ni grupo
           || (hasAcct() && myId() == userId && noPass()
-              && changed().hasOnly(['name', 'spec', 'pass', 'mustChangePass'])
+              && changed().hasOnly(['name', 'spec', 'pass', 'mustChangePass', 'datos'])
               && !('mustChangePass' in incoming())   // solo puede QUITARSE la marca, nunca ponérsela/quitarla a otro
+              && (!changed().hasAny(['datos']) || validDatos(incoming().datos))
               && str(incoming().name, 120))
           // El instructor edita datos básicos de SUS aprendices y les restablece el acceso
           || (isInstructor() && resource.data.role == 'apprentice'
