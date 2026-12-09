@@ -19,7 +19,7 @@ const hizoRepaso = r => !!r && (r.repaso === true || typeof r.quiz === 'number')
 const partesGuia = r => (hizoPractica(r) ? 1 : 0) + (hizoRepaso(r) ? 1 : 0);
 function estadoGuia(r) {
   const n = partesGuia(r);
-  if (n === 2) return ['Trabajada ✓', 'bg-[#e7f7e1] text-[#144d14]'];
+  if (n === 2) return ['Trabajada ✓', 'bg-sky-50 text-sky-800'];
   if (n === 1) return ['En curso', 'bg-amber-100 text-amber-900'];
   return ['Sin iniciar', 'bg-slate-100 text-slate-600'];
 }
@@ -38,9 +38,9 @@ function renderApprenticeGuias(u, fc) {
   grid.innerHTML = GUIAS.map(g => {
     const habil = on.includes(g.id), r = prog[g.id], [est, cls] = estadoGuia(r);
     return habil
-      ? `<button data-act="openGuia" data-a1="${g.id}" class="text-left bg-white border-2 border-[#bce4b0] hover:border-[#39a900] hover:shadow-md rounded-xl p-3 transition space-y-1.5">
+      ? `<button data-act="openGuia" data-a1="${g.id}" class="text-left bg-white border-2 border-[#b5d3f3] hover:border-[#1565c0] hover:shadow-md rounded-xl p-3 transition space-y-1.5">
           <div class="flex items-center justify-between"><span class="text-2xl">${g.icon}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${cls}">${est}</span></div>
-          <div class="text-[10px] font-mono font-bold text-[#39a900]">GUÍA ${g.num}</div>
+          <div class="text-[10px] font-mono font-bold text-[#1565c0]">GUÍA ${g.num}</div>
           <div class="text-xs font-extrabold text-slate-900 leading-tight">${esc(g.titulo)}</div>
           <div class="text-[11px] font-mono text-slate-600">${r ? `${hizoPractica(r) ? '✔' : '○'} Práctica · ${hizoRepaso(r) ? '✔' : '○'} Repaso` : 'Abrir módulo →'}</div>
         </button>`
@@ -67,7 +67,7 @@ function openGuia(id) {
 function guiaTab(tab) {
   GuiaUI.tab = tab;
   document.querySelectorAll('#guia-tabs [data-tab]').forEach(b => {
-    b.className = 'py-2 rounded-lg ' + (b.dataset.tab === tab ? 'bg-[#39a900] text-white' : 'text-slate-600 hover:bg-white');
+    b.className = 'py-2 rounded-lg ' + (b.dataset.tab === tab ? 'bg-[#1565c0] text-white' : 'text-slate-600 hover:bg-white');
   });
   const g = GuiaUI.g, body = $id('guia-body'), r = progresoDe(Session.currentUser.id)[g.id] || {};
   if (tab === 'temas') {
@@ -75,8 +75,8 @@ function guiaTab(tab) {
     body.innerHTML = `
       ${fr != null ? `<img src="assets/secuencia-cedi/f${String(fr).padStart(3, '0')}.webp" alt="" class="w-full aspect-video object-cover rounded-xl border bg-slate-200">` : ''}
       <p class="text-sm text-slate-700 leading-relaxed">${esc(g.resumen)}</p>
-      <h4 class="font-extrabold text-[#1b5e20] text-sm">Temas de la guía</h4>
-      <ol class="space-y-1.5">${g.temas.map((t, i) => `<li class="flex gap-2 text-xs"><span class="w-5 h-5 shrink-0 rounded-full bg-[#e7f7e1] text-[#144d14] font-bold flex items-center justify-center text-[10px]">${i + 1}</span><span class="text-slate-700">${esc(t)}</span></li>`).join('')}</ol>
+      <h4 class="font-extrabold text-[#0b3c6e] text-sm">Temas de la guía</h4>
+      <ol class="space-y-1.5">${g.temas.map((t, i) => `<li class="flex gap-2 text-xs"><span class="w-5 h-5 shrink-0 rounded-full bg-sky-50 text-sky-800 font-bold flex items-center justify-center text-[10px]">${i + 1}</span><span class="text-slate-700">${esc(t)}</span></li>`).join('')}</ol>
       <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-xs text-sky-900">🏭 <strong>En tu CEDI:</strong> ${esc(g.cedi)}</div>
       ${g.id === 'g10' ? kpiPropios() : ''}
       <div class="grid grid-cols-2 gap-2 text-xs">
@@ -86,8 +86,8 @@ function guiaTab(tab) {
   } else if (tab === 'conceptos') {
     body.innerHTML = `<p class="text-xs text-slate-500">Toca una tarjeta para ver la definición.</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${g.conceptos.map(([t, d]) => `
-        <button type="button" data-flip class="text-left p-3 rounded-xl border-2 border-[#bce4b0] bg-[#f3f9f1] hover:bg-white min-h-[84px]">
-          <div class="font-extrabold text-sm text-[#1b5e20]">${esc(t)}</div>
+        <button type="button" data-flip class="text-left p-3 rounded-xl border-2 border-[#b5d3f3] bg-[#f1f6fd] hover:bg-white min-h-[84px]">
+          <div class="font-extrabold text-sm text-[#0b3c6e]">${esc(t)}</div>
           <div class="hidden text-xs text-slate-700 mt-1">${esc(d)}</div>
         </button>`).join('')}</div>`;
     body.querySelectorAll('[data-flip]').forEach(b => b.onclick = () => b.lastElementChild.classList.toggle('hidden'));
@@ -120,7 +120,7 @@ function renderPractica(body) {
   const p = GuiaUI.g.practica;
   if (!GuiaUI.practica) GuiaUI.practica = crearPractica(p);
   const st = GuiaUI.practica;
-  let html = `<h4 class="font-extrabold text-[#1b5e20] text-sm">🛠️ ${esc(p.titulo)}</h4>`;
+  let html = `<h4 class="font-extrabold text-[#0b3c6e] text-sm">🛠️ ${esc(p.titulo)}</h4>`;
   if (p.tipo === 'clasificar') {
     html += `<p class="text-xs text-slate-600">${esc(p.enunciado)}</p><div class="space-y-2">${st.items.map((it, i) => `
       <div class="p-2.5 rounded-xl border bg-white flex flex-col sm:flex-row sm:items-center gap-2" data-row="${i}">
@@ -130,7 +130,7 @@ function renderPractica(body) {
   } else if (p.tipo === 'costos') {
     html += `<p class="text-xs text-slate-600">${esc(p.enunciado)}</p>${p.decisiones.map((d, i) => `
       <fieldset class="p-3 rounded-xl border bg-white"><legend class="px-1 text-xs font-extrabold text-slate-800">${i + 1}. ${esc(d.nombre)}</legend>
-        ${d.opciones.map((o, k) => `<label class="flex items-center justify-between gap-2 text-xs py-1 cursor-pointer"><span><input type="radio" name="dec${i}" value="${k}" class="mr-2 accent-[#39a900]">${esc(o[0])}</span><span class="font-mono text-slate-600">${fmtCOP(o[1])}</span></label>`).join('')}
+        ${d.opciones.map((o, k) => `<label class="flex items-center justify-between gap-2 text-xs py-1 cursor-pointer"><span><input type="radio" name="dec${i}" value="${k}" class="mr-2 accent-[#1565c0]">${esc(o[0])}</span><span class="font-mono text-slate-600">${fmtCOP(o[1])}</span></label>`).join('')}
       </fieldset>`).join('')}
       <div class="p-3 rounded-xl bg-slate-900 text-white text-xs flex justify-between font-mono"><span>Total</span><span id="costos-total">$0 / ${fmtCOP(p.presupuesto)}</span></div>`;
   } else if (p.tipo === 'cubicaje') {
@@ -147,7 +147,7 @@ function renderPractica(body) {
   }
   html += `<div id="practica-result"></div>
     <div class="flex justify-between gap-2 pt-1"><button type="button" id="btn-practica-nueva" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🔄 Otro intento</button>
-    <button type="button" id="btn-practica-revisar" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Revisar respuestas</button></div>`;
+    <button type="button" id="btn-practica-revisar" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold">Revisar respuestas</button></div>`;
   body.innerHTML = html;
   if (p.tipo === 'costos') body.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => { $id('costos-total').textContent = `${fmtCOP(totalCostos(p, body).total)} / ${fmtCOP(p.presupuesto)}`; });
   $id('btn-practica-nueva').onclick = () => { GuiaUI.practica = null; renderPractica(body); };
@@ -220,7 +220,7 @@ async function revisarPractica(body) {
     sels.forEach((s, i) => {
       const bien = Number(s.value) === st.items[i][1]; if (bien) bien_n++;
       const row = body.querySelector(`[data-row="${i}"]`);
-      row.className = row.className.replace(/bg-\S+|border-\S+-\d+/g, '') + (bien ? ' bg-[#f3f9f1] border-[#39a900]' : ' bg-red-50 border-red-300');
+      row.className = row.className.replace(/bg-\S+|border-\S+-\d+/g, '') + (bien ? ' bg-[#f1f6fd] border-[#1565c0]' : ' bg-red-50 border-red-300');
       if (!bien && !row.querySelector('[data-fix]')) row.insertAdjacentHTML('beforeend', `<span data-fix class="text-[11px] font-bold text-red-700">→ ${esc(p.categorias[st.items[i][1]])}</span>`);
       s.disabled = true;
     });
@@ -243,9 +243,9 @@ async function revisarPractica(body) {
       const v = Number(inp.value), exp = items[i].valor;
       const bien = p.tipo === 'cubicaje' ? v === exp : Math.abs(v - exp) <= Math.max(0.15, Math.abs(exp) * 0.01);
       if (bien) bien_n++;
-      inp.className = inp.className.replace(/ ?(border-\S+|bg-\S+)/g, '') + (bien ? ' border-[#39a900] bg-[#f3f9f1]' : ' border-red-400 bg-red-50');
+      inp.className = inp.className.replace(/ ?(border-\S+|bg-\S+)/g, '') + (bien ? ' border-[#1565c0] bg-[#f1f6fd]' : ' border-red-400 bg-red-50');
       inp.disabled = true;
-      if (p.tipo === 'calculo') inp.parentElement.insertAdjacentHTML('afterend', `<span class="block text-[11px] ${bien ? 'text-[#144d14]' : 'text-red-700'}">${bien ? '✔' : '✘'} ${items[i].formula} = <strong>${fmtN(exp, 2)}</strong></span>`);
+      if (p.tipo === 'calculo') inp.parentElement.insertAdjacentHTML('afterend', `<span class="block text-[11px] ${bien ? 'text-sky-700' : 'text-red-700'}">${bien ? '✔' : '✘'} ${items[i].formula} = <strong>${fmtN(exp, 2)}</strong></span>`);
     });
     ok = bien_n === ins.length;
     detalle = `${bien_n} de ${ins.length} correctas.` + (p.tipo === 'cubicaje' ? ' ' + st.caso.solucion : '');
@@ -259,15 +259,15 @@ async function revisarPractica(body) {
 function renderQuiz(body) {
   const g = GuiaUI.g;
   if (!GuiaUI.quiz) GuiaUI.quiz = shuffle(g.quiz.map((q, i) => i));
-  body.innerHTML = `<h4 class="font-extrabold text-[#1b5e20] text-sm">📝 Repaso de la guía ${g.num}</h4>
+  body.innerHTML = `<h4 class="font-extrabold text-[#0b3c6e] text-sm">📝 Repaso de la guía ${g.num}</h4>
     <p class="text-xs text-slate-500">${g.quiz.length} preguntas para repasar. No tiene nota: revisa cuáles fallaste y repítelo cuantas veces quieras.</p>
     ${GuiaUI.quiz.map((qi, n) => { const [q, ops] = g.quiz[qi]; return `
       <fieldset class="p-3 rounded-xl border bg-white space-y-1" data-q="${qi}"><legend class="px-1 text-xs font-extrabold text-slate-800">${n + 1}. ${esc(q)}</legend>
-        ${ops.map((o, k) => `<label class="flex items-start gap-2 text-xs py-0.5 cursor-pointer" data-op="${k}"><input type="radio" name="q${qi}" value="${k}" class="mt-0.5 accent-[#39a900]"><span>${esc(o)}</span></label>`).join('')}
+        ${ops.map((o, k) => `<label class="flex items-start gap-2 text-xs py-0.5 cursor-pointer" data-op="${k}"><input type="radio" name="q${qi}" value="${k}" class="mt-0.5 accent-[#1565c0]"><span>${esc(o)}</span></label>`).join('')}
       </fieldset>`; }).join('')}
     <div id="quiz-result"></div>
     <div class="flex justify-between gap-2"><button type="button" id="btn-quiz-nuevo" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🔄 Repetir</button>
-    <button type="button" id="btn-quiz-enviar" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Enviar respuestas</button></div>`;
+    <button type="button" id="btn-quiz-enviar" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold">Enviar respuestas</button></div>`;
   $id('btn-quiz-nuevo').onclick = () => { GuiaUI.quiz = null; renderQuiz(body); };
   $id('btn-quiz-enviar').onclick = async () => {
     const sets = [...body.querySelectorAll('fieldset[data-q]')];
@@ -276,7 +276,7 @@ function renderQuiz(body) {
     sets.forEach(f => {
       const qi = Number(f.dataset.q), correcta = g.quiz[qi][2], sel = Number(f.querySelector('input:checked').value);
       if (sel === correcta) ok++;
-      f.querySelector(`[data-op="${correcta}"]`).classList.add('font-bold', 'text-[#144d14]');
+      f.querySelector(`[data-op="${correcta}"]`).classList.add('font-bold', 'text-[#082c52]');
       if (sel !== correcta) f.querySelector(`[data-op="${sel}"]`).classList.add('line-through', 'text-red-700');
       f.querySelectorAll('input').forEach(i => i.disabled = true);
     });
@@ -287,8 +287,8 @@ function renderQuiz(body) {
 }
 
 function resultadoHTML(todoBien, detalle, guardada) {
-  return `<div class="p-3 rounded-xl border-2 ${todoBien ? 'border-[#39a900] bg-[#f3f9f1]' : 'border-amber-300 bg-amber-50'} text-xs space-y-1">
-    <div class="font-extrabold text-sm ${todoBien ? 'text-[#144d14]' : 'text-amber-900'}">${todoBien ? '✅ ¡Todo correcto!' : '💡 Revisa lo marcado y vuelve a intentarlo'}</div>
+  return `<div class="p-3 rounded-xl border-2 ${todoBien ? 'border-[#1565c0] bg-[#f1f6fd]' : 'border-amber-300 bg-amber-50'} text-xs space-y-1">
+    <div class="font-extrabold text-sm ${todoBien ? 'text-sky-700' : 'text-amber-900'}">${todoBien ? '✅ ¡Todo correcto!' : '💡 Revisa lo marcado y vuelve a intentarlo'}</div>
     <div class="text-slate-700">${esc(detalle)}</div>
     <div class="text-[11px] text-slate-500">${guardada ? 'Quedó registrado que la trabajaste.' : 'No se pudo registrar en la nube.'}</div>
   </div>`;
@@ -323,9 +323,9 @@ function openGuiasFicha(fichaId) {
   $id('guias-ficha-code').textContent = f.code;
   $id('form-guias-ficha').dataset.ficha = fichaId;
   $id('guias-ficha-list').innerHTML = GUIAS.map(g => `
-    <label class="flex items-center gap-2 p-2 rounded-lg border bg-white cursor-pointer hover:bg-[#f3f9f1] text-xs">
-      <input type="checkbox" value="${g.id}" ${on.includes(g.id) ? 'checked' : ''} class="w-4 h-4 accent-[#39a900]">
-      <span class="text-base">${g.icon}</span><span class="flex-1"><strong class="font-mono text-[#39a900]">${g.num}</strong> ${esc(g.titulo)}${g.zona ? ` <span class="text-[10px] text-sky-700 font-bold">(+ ${esc(SPECIAL_ZONES[g.zona].label)})</span>` : ''}</span>
+    <label class="flex items-center gap-2 p-2 rounded-lg border bg-white cursor-pointer hover:bg-[#f1f6fd] text-xs">
+      <input type="checkbox" value="${g.id}" ${on.includes(g.id) ? 'checked' : ''} class="w-4 h-4 accent-[#1565c0]">
+      <span class="text-base">${g.icon}</span><span class="flex-1"><strong class="font-mono text-[#1565c0]">${g.num}</strong> ${esc(g.titulo)}${g.zona ? ` <span class="text-[10px] text-sky-700 font-bold">(+ ${esc(SPECIAL_ZONES[g.zona].label)})</span>` : ''}</span>
     </label>`).join('');
   const cols = GUIAS.filter(g => on.includes(g.id));
   $id('guias-ficha-progress').innerHTML = !studs.length ? '<p class="p-3 text-xs text-slate-400">La ficha no tiene aprendices.</p>' : !cols.length ? '<p class="p-3 text-xs text-slate-400">Habilita al menos una guía para ver el avance.</p>' : `
@@ -334,7 +334,7 @@ function openGuiasFicha(fichaId) {
       const pr = progresoDe(st.id), partes = cols.map(g => partesGuia(pr[g.id]));
       return `<tr><td class="p-2 font-bold text-slate-800 whitespace-nowrap">${esc(st.name)}</td>${partes.map((n, k) => {
         const r = pr[cols[k].id];
-        return `<td class="p-2 text-center font-bold ${n === 2 ? 'text-[#144d14]' : n === 1 ? 'text-amber-700' : 'text-slate-300'}" title="${r ? `Práctica ${hizoPractica(r) ? 'hecha' : 'pendiente'} · Repaso ${hizoRepaso(r) ? 'hecho' : 'pendiente'} · ${r.intentos || 0} intentos` : 'Sin iniciar'}">${n === 2 ? '✔' : n === 1 ? '½' : '—'}</td>`;
+        return `<td class="p-2 text-center font-bold ${n === 2 ? 'text-sky-700' : n === 1 ? 'text-amber-700' : 'text-slate-300'}" title="${r ? `Práctica ${hizoPractica(r) ? 'hecha' : 'pendiente'} · Repaso ${hizoRepaso(r) ? 'hecho' : 'pendiente'} · ${r.intentos || 0} intentos` : 'Sin iniciar'}">${n === 2 ? '✔' : n === 1 ? '½' : '—'}</td>`;
       }).join('')}<td class="p-2 text-center font-mono font-extrabold">${partes.filter(n => n === 2).length}/${cols.length}</td></tr>`;
     }).join('')}</tbody></table>`;
   $id('modal-guias-ficha').classList.remove('hidden');

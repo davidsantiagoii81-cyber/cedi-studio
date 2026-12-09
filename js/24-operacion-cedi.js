@@ -33,7 +33,7 @@ if (_montarOriginal) {
     procPanel({
       title: `🔧 Inspección preoperacional · ${e.icon} ${e.name}`, cancel: true, ok: 'Registrar inspección',
       html: `${nota(`Antes de operar el equipo, revísalo. Indicador de energía: <strong>${en}</strong>.${falla === 'horq' ? ' Al revisar ves una <strong>fisura</strong> en la base de una horquilla.' : ''}${falla === 'pito' ? ' Al probarlo, el <strong>pito no suena</strong>.' : ''}`)}
-        <div class="grid grid-cols-1 gap-1">${PREOP_EQ.map(([k, t]) => `<div class="flex items-center justify-between gap-2 p-1.5 border rounded-lg"><span>${t}</span><span class="flex gap-2 shrink-0"><label><input type="radio" name="i_${k}" value="ok" class="accent-[#39a900]"> Bien</label><label><input type="radio" name="i_${k}" value="mal" class="accent-red-600"> Falla</label></span></div>`).join('')}</div>
+        <div class="grid grid-cols-1 gap-1">${PREOP_EQ.map(([k, t]) => `<div class="flex items-center justify-between gap-2 p-1.5 border rounded-lg"><span>${t}</span><span class="flex gap-2 shrink-0"><label><input type="radio" name="i_${k}" value="ok" class="accent-[#1565c0]"> Bien</label><label><input type="radio" name="i_${k}" value="mal" class="accent-red-600"> Falla</label></span></div>`).join('')}</div>
         <div class="font-bold">Decisión</div>${radios('dec', [['usar', 'Usar el equipo'], ['cargar', 'Cargar la batería o cambiar el cilindro de GLP en la zona de equipos y luego usarlo'], ['fuera', 'Marcarlo FUERA DE SERVICIO, reportarlo a mantenimiento y usar otro equipo']])}`,
       onOk: b => {
         const resp = Object.fromEntries(PREOP_EQ.map(([k]) => [k, val(b, 'i_' + k)])), dec = val(b, 'dec');

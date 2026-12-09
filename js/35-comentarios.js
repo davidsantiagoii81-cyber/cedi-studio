@@ -12,7 +12,7 @@ function pantallaActual() {
   let extra = '';
   try {
     if (vista === 'view-3d' && typeof S3D !== 'undefined') extra = S3D.mode || '';
-    else if (vista === 'view-instructor') { const act = document.querySelector('[data-nav].bg-\\[\\#39a900\\], [data-nav].active'); extra = act ? act.dataset.nav : ''; }
+    else if (vista === 'view-instructor') { const act = document.querySelector('[data-nav].bg-\\[\\#1565c0\\], [data-nav].active'); extra = act ? act.dataset.nav : ''; }
   } catch (e) { /* solo es contexto */ }
   return (vista.replace('view-', '') + (extra ? '/' + extra : '')).slice(0, 40);
 }

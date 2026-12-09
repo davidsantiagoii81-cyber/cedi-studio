@@ -38,10 +38,10 @@ function seqBuild() {
       <div id="seq-guias" class="absolute top-2 right-2 flex gap-1"></div>
     </div>
     <div class="flex items-center gap-2 mt-2">
-      <button type="button" id="seq-play" class="px-3 py-1.5 rounded-lg bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold w-24">▶ Recorrer</button>
-      <input id="seq-range" type="range" min="0" max="${SEQ.total - 1}" value="0" class="flex-1 accent-[#39a900]" aria-label="Avanzar el recorrido">
+      <button type="button" id="seq-play" class="px-3 py-1.5 rounded-lg bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold w-24">▶ Recorrer</button>
+      <input id="seq-range" type="range" min="0" max="${SEQ.total - 1}" value="0" class="flex-1 accent-[#1565c0]" aria-label="Avanzar el recorrido">
     </div>
-    <div id="seq-stops" class="flex flex-wrap gap-1 mt-2">${SEQ.paradas.map((s, i) => `<button type="button" data-stop="${i}" class="px-2 py-1 rounded-full border text-[10px] font-bold bg-white text-slate-600 hover:border-[#39a900]">${esc(s.t)}</button>`).join('')}</div>
+    <div id="seq-stops" class="flex flex-wrap gap-1 mt-2">${SEQ.paradas.map((s, i) => `<button type="button" data-stop="${i}" class="px-2 py-1 rounded-full border text-[10px] font-bold bg-white text-slate-600 hover:border-[#1565c0]">${esc(s.t)}</button>`).join('')}</div>
     <p class="text-[10px] text-slate-400 mt-1">Desplázate por la página, arrastra la barra o toca una parada. Las guías de cada parada se abren desde las etiquetas de arriba.</p>`;
   $id('seq-range').oninput = e => { seqStop(); seqShow(Number(e.target.value)); };
   $id('seq-play').onclick = () => SEQ.playing ? seqStop() : seqPlay();
@@ -89,11 +89,11 @@ function seqShow(n) {
   const u = Session.currentUser, fc = u && DB.fichas.find(f => f.id === u.fichaId), on = typeof fichaGuias === 'function' ? fichaGuias(fc) : [];
   $id('seq-guias').innerHTML = st.g.map(id => {
     const g = GUIAS.find(x => x.id === id), ok = on.includes(id);
-    return `<button type="button" ${ok ? `data-act="openGuia" data-a1="${id}"` : 'disabled'} class="px-2 py-1 rounded-lg text-[10px] font-extrabold ${ok ? 'bg-white text-[#1b5e20] hover:bg-[#e7f7e1]' : 'bg-white/40 text-white cursor-not-allowed'}" title="${esc(g.titulo)}${ok ? '' : ' (bloqueada)'}">${g.icon} Guía ${g.num}${ok ? '' : ' 🔒'}</button>`;
+    return `<button type="button" ${ok ? `data-act="openGuia" data-a1="${id}"` : 'disabled'} class="px-2 py-1 rounded-lg text-[10px] font-extrabold ${ok ? 'bg-white text-[#0b3c6e] hover:bg-[#e3f0fc]' : 'bg-white/40 text-white cursor-not-allowed'}" title="${esc(g.titulo)}${ok ? '' : ' (bloqueada)'}">${g.icon} Guía ${g.num}${ok ? '' : ' 🔒'}</button>`;
   }).join('');
   document.querySelectorAll('#seq-stops [data-stop]').forEach(b => {
     const on2 = SEQ.paradas[Number(b.dataset.stop)] === st;
-    b.className = 'px-2 py-1 rounded-full border text-[10px] font-bold ' + (on2 ? 'bg-[#39a900] border-[#39a900] text-white' : 'bg-white text-slate-600 hover:border-[#39a900]');
+    b.className = 'px-2 py-1 rounded-full border text-[10px] font-bold ' + (on2 ? 'bg-[#1565c0] border-[#1565c0] text-white' : 'bg-white text-slate-600 hover:border-[#1565c0]');
   });
 }
 

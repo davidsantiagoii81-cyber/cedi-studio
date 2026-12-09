@@ -54,7 +54,7 @@ function fachadaTexture(seed) {
   for (let fy = 10; fy < 250; fy += 24) for (let fx = 8; fx < 120; fx += 30) { x.fillStyle = r() < 0.25 ? '#fef9c3' : '#1e293b'; x.fillRect(fx, fy, 20, 14); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
-function letreroSprite(text, bg = '#1b5e20', w = 6) {
+function letreroSprite(text, bg = '#0b3c6e', w = 6) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
   x.fillStyle = bg; drawRoundedRectPath(x, 6, 10, 500, 108, 18); x.fill();
   x.fillStyle = '#fff'; x.font = 'bold 38px Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -99,8 +99,8 @@ function buildCity(stops) {
   const acc = new THREE.Mesh(new THREE.PlaneGeometry(CITY_RW, CITY_DEPOT.z - CITY_N * CITY_B + 6), asf); acc.rotation.x = -Math.PI / 2; acc.position.set(0, 0.011, (CITY_DEPOT.z + CITY_N * CITY_B) / 2); g.add(acc);
   const patio = new THREE.Mesh(new THREE.PlaneGeometry(44, 22), M3(0x52525b, { roughness: 0.9 })); patio.rotation.x = -Math.PI / 2; patio.position.set(0, 0.013, CITY_DEPOT.z + 3); g.add(patio);
   const cedi = bx(g, 40, 9, 16, M3(0xf1f5f9), 0, 4.5, CITY_DEPOT.z + 22); cedi.castShadow = true;
-  bx(g, 40.4, 1.2, 16.4, M3(0x39a900), 0, 8.6, CITY_DEPOT.z + 22);
-  const lc = letreroSprite('CEDI · Tu bodega', '#1b5e20', 10); lc.position.set(0, 11.5, CITY_DEPOT.z + 14); g.add(lc);
+  bx(g, 40.4, 1.2, 16.4, M3(0x1565c0), 0, 8.6, CITY_DEPOT.z + 22);
+  const lc = letreroSprite('CEDI · Tu bodega', '#0b3c6e', 10); lc.position.set(0, 11.5, CITY_DEPOT.z + 14); g.add(lc);
   // Manzanas: andén y edificios
   const andenM = M3(0x9ca3af, { roughness: 0.95 });
   const clientes = {}; stops.forEach(s => { const gg = stopGrid(s); clientes[`${gg.i - 0.5},${gg.j}`] = s; });
@@ -237,7 +237,7 @@ function startCityRoute(ord, onDone) {
   C.fog = S3D.scene.fog && S3D.scene.fog.density; if (S3D.scene.fog) S3D.scene.fog.density = 0.0038;
   if (S3D.sun && !S3D.sun.target.parent) S3D.scene.add(S3D.sun.target);
   // Flecha guía
-  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.4, 4), new THREE.MeshBasicMaterial({ color: 0x8ef55c })); arrow.rotation.x = Math.PI / 2;
+  const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.4, 4), new THREE.MeshBasicMaterial({ color: 0xffa726 })); arrow.rotation.x = Math.PI / 2;
   C.arrow = new THREE.Group(); C.arrow.add(arrow); city.g.add(C.arrow);
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // que las teclas manejen el camión
   $id('city-hud').classList.remove('hidden');
@@ -403,7 +403,7 @@ function cityAction() {
     if (nv && nv.stop === b.s.id && NOV_OPCIONES[nv.tipo] && estibas.length) {
       const O = NOV_OPCIONES[nv.tipo];
       cityPanel(`<div class="text-base font-extrabold">⚠️ Novedad en la entrega</div><p class="text-[12px] mt-1">${O.titulo}. ¿Qué haces?</p>
-        <div class="space-y-1.5 mt-2">${O.op.map(([k, t]) => `<button type="button" data-cp-ok="${k}" class="w-full text-left p-2 rounded-lg border hover:border-[#39a900] text-[11px]"><strong>${k.toUpperCase()}.</strong> ${esc(t)}</button>`).join('')}</div>`, k => {
+        <div class="space-y-1.5 mt-2">${O.op.map(([k, t]) => `<button type="button" data-cp-ok="${k}" class="w-full text-left p-2 rounded-lg border hover:border-[#1565c0] text-[11px]"><strong>${k.toUpperCase()}.</strong> ${esc(t)}</button>`).join('')}</div>`, k => {
         const ok = O.op.find(o => o[0] === k)[2];
         nv.resuelta = true; nv.ok = ok; nv.eleccion = k;
         showToast((ok ? '✅ ' : '❌ ') + O.fb[k], ok ? 'success' : 'warn');
@@ -448,7 +448,7 @@ function finishCityRoute() {
       <li>⛽ ACPM: ${cost.gal.toFixed(2)} gal ≈ <strong>${fmtCOP(cost.costo)}</strong> (${km.toFixed(1)} km equivalentes) · tu plan: ${fmtCOP(costPlan.costo)} · ruta más corta: ${fmtCOP(costOpt.costo)}</li>
       ${C.difRem ? `<li>🧾 ${C.difRem} remisión(es) con diferencias frente a lo entregado</li>` : ''}
     </ul>
-    <button type="button" id="btn-city-close" class="mt-3 w-full py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">Cerrar la orden</button>`;
+    <button type="button" id="btn-city-close" class="mt-3 w-full py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-extrabold">Cerrar la orden</button>`;
   $id('city-result').classList.remove('hidden');
   C.active = false; // detiene la conducción; la escena queda visible detrás del resumen
   S3D.rutaLog = { entregadas: C.entregadas.slice(), plan: C.plan.slice(), infracciones: C.infracciones.slice(), choques: C.choques, reacomodos: C.reacomodos, resumen: C.resumen,
@@ -476,7 +476,7 @@ function renderCityHUD() {
   const cv = $id('city-map'); if (!cv) return;
   const x = cv.getContext('2d'), S = cv.width, sc = S / (2 * EXT + 50), ox = S / 2, oz = S / 2 - 22 * sc;
   const P = (wx, wz) => [ox + wx * sc, oz + wz * sc];
-  x.fillStyle = '#14532d'; x.fillRect(0, 0, S, S);
+  x.fillStyle = '#082c52'; x.fillRect(0, 0, S, S);
   x.strokeStyle = '#475569'; x.lineWidth = CITY_RW * sc;
   for (let k = -CITY_N; k <= CITY_N; k++) {
     x.beginPath(); x.moveTo(...P(k * CITY_B, -EXT)); x.lineTo(...P(k * CITY_B, EXT)); x.stroke();
@@ -484,7 +484,7 @@ function renderCityHUD() {
   }
   x.beginPath(); x.moveTo(...P(0, CITY_N * CITY_B)); x.lineTo(...P(0, CITY_DEPOT.z)); x.stroke();
   x.fillStyle = 'rgba(250,204,21,0.35)'; const [ex, ez] = P(ESCUELA.x0, ESCUELA.z0); x.fillRect(ex, ez, (ESCUELA.x1 - ESCUELA.x0) * sc, (ESCUELA.z1 - ESCUELA.z0) * sc);
-  x.fillStyle = '#39a900'; const [dx, dz] = P(CITY_DEPOT.x, CITY_DEPOT.z); x.fillRect(dx - 6, dz - 3, 12, 8);
+  x.fillStyle = '#1565c0'; const [dx, dz] = P(CITY_DEPOT.x, CITY_DEPOT.z); x.fillRect(dx - 6, dz - 3, 12, 8);
   C.bahias.forEach(b => {
     const [bx2, bz2] = P(b.p.x, b.p.z), done = C.entregadas.includes(b.s.id);
     x.fillStyle = done ? '#64748b' : stopColor(b.s.id); x.beginPath(); x.arc(bx2, bz2, 7, 0, 7); x.fill();

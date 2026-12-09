@@ -70,7 +70,7 @@ function industrialWallMaterial() {
     x.fillStyle = 'rgba(15,23,42,0.08)'; x.fillRect(px, 0, 6, 340);
     x.fillStyle = 'rgba(255,255,255,0.22)'; x.fillRect(px + 6, 0, 3, 340);
   }
-  x.fillStyle = '#39a900'; x.fillRect(0, 330, 512, 12);
+  x.fillStyle = '#1565c0'; x.fillRect(0, 330, 512, 12);
   x.fillStyle = '#64748b'; x.fillRect(0, 342, 512, 130);
   // Sin franja amarilla/negra pintada: la señalización y demarcación la ubica el grupo de aprendices
   x.fillStyle = '#475569'; x.fillRect(0, 472, 512, 40);
@@ -162,7 +162,7 @@ function build3DAsset(g, item, wh) {
     }
     addItemCollider(item);
   } else if (t === 'asset_dock_in' || t === 'asset_dock_out') {
-    const acc = t === 'asset_dock_in' ? 0xf59e0b : 0x39a900;
+    const acc = t === 'asset_dock_in' ? 0xf59e0b : 0x1565c0;
     bx(g, 3.8, 0.4, 0.5, M3(acc), 0, 3.6, 0);
     bx(g, 3.4, 0.12, 1.4, steel, 0, 0.06, -0.3);
     [-1.5, 1.5].forEach(x => bx(g, 0.3, 0.6, 0.25, dark, x, 0.9, 0.1));
@@ -184,7 +184,7 @@ function build3DAsset(g, item, wh) {
     [-1.0, 1.0].forEach(x => bx(g, 0.14, 2.6, 0.2, dark, x, 1.3, 0)); bx(g, 2.14, 0.14, 0.2, dark, 0, 2.6, 0);
     bx(g, 0.9, 0.26, 0.12, M3(0x16a34a, { emissive: 0x4ade80, emissiveIntensity: 0.7 }), 0, 2.95, 0);
     const pivot = new THREE.Group(); pivot.position.set(-0.9, 0, 0);
-    bx(pivot, 1.8, 2.5, 0.12, M3(0x39a900), 0.9, 1.25, 0);
+    bx(pivot, 1.8, 2.5, 0.12, M3(0x1565c0), 0.9, 1.25, 0);
     bx(pivot, 0.5, 0.72, 0.14, M3(0x7dd3fc, { metalness: 0.75, roughness: 0.15 }), 0.9, 1.72, 0);
     bx(pivot, 1.05, 0.07, 0.16, steel, 0.9, 1.05, 0.06);
     g.add(pivot);
@@ -201,14 +201,14 @@ function build3DAsset(g, item, wh) {
     [-w / 2 - 1.8, -w / 2].forEach(x => { const r = bx(g, 0.06, 0.06, 4.9, yellow, x, 2.3, d / 2 - 2.75); r.rotation.x = Math.atan(3.4 / 4.5) * -1; });
     // Estación de auditoría en el 2do nivel
     bx(g, 2.0, 0.85, 0.95, steel, 0.8, 3.95, 0);
-    bx(g, 0.65, 0.42, 0.07, M3(0x0f172a, { emissive: 0x39a900, emissiveIntensity: 0.7 }), 0.8, 4.6, -0.2);
+    bx(g, 0.65, 0.42, 0.07, M3(0x0f172a, { emissive: 0x1565c0, emissiveIntensity: 0.7 }), 0.8, 4.6, -0.2);
     S3D.mezzanines.push({ x: item.x, z: item.z, w, d, rot: item.rotation });
     addMezzanineColliders(item);
   } else if (t === 'asset_demarc_lane') {
     bx(g, item.w, 0.025, item.d, new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.32 }), 0, 0.014, 0);
     [-item.d / 2 + 0.08, item.d / 2 - 0.08].forEach(z => bx(g, item.w, 0.03, 0.14, new THREE.MeshBasicMaterial({ color: 0xfacc15 }), 0, 0.018, z));
     for (let cx = -item.w / 2 + 1.2; cx <= item.w / 2 - 1.2; cx += 2.4) {
-      bx(g, 0.9, 0.03, 0.16, new THREE.MeshBasicMaterial({ color: 0x39a900 }), cx, 0.018, 0);
+      bx(g, 0.9, 0.03, 0.16, new THREE.MeshBasicMaterial({ color: 0x1565c0 }), cx, 0.018, 0);
     }
   } else {
     const qc = t === 'asset_qc_table', top = qc ? orange : steel;
@@ -306,7 +306,7 @@ function buildOperatorModel() {
   hood.position.set(0, 1.705, -0.005); eppGear.add(hood);
   o.add(eppGear);
   // Caja en manos (visible al transportar mercancía en WMS)
-  const cBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.42), boxMaterial('#39a900'));
+  const cBox = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.36, 0.42), boxMaterial('#1565c0'));
   cBox.position.set(0, 1.14, 0.42); cBox.visible = false; cBox.name = 'carriedBox'; o.add(cBox);
   return castAll(o);
 }

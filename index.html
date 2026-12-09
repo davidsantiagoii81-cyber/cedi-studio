@@ -6,6 +6,11 @@
   <!-- Content-Security-Policy: solo se ejecuta JavaScript de este mismo sitio (bloquea scripts inyectados por XSS) -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com wss://*.firebaseio.com http://127.0.0.1:9099 http://127.0.0.1:8080; frame-src https://*.firebaseapp.com; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="theme-color" content="#0b3c6e" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icono-192.png" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-title" content="CEDI Studio" />
   <title>CEDI Studio 5.5 | Plataforma de Formación Logística</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -13,28 +18,28 @@
   <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="h-screen h-dvh w-screen overflow-hidden flex flex-col bg-[#f3f6f4] text-slate-800">
+<body class="h-screen h-dvh w-screen overflow-hidden flex flex-col bg-[#f3f5f9] text-slate-800">
   <!-- Barra de carga de la aplicación (la mueve js/three-loader.js) -->
-  <div id="barra-carga" class="fixed top-0 left-0 right-0 h-1 z-[200] bg-transparent pointer-events-none"><div class="h-full bg-[#39a900] transition-all duration-200" style="width: 8%"></div></div>
+  <div id="barra-carga" class="fixed top-0 left-0 right-0 h-1 z-[200] bg-transparent pointer-events-none"><div class="h-full bg-[#1565c0] transition-all duration-200" style="width: 8%"></div></div>
   <!-- TOASTS -->
   <div id="toast-container" class="fixed top-4 right-4 z-[150] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
   <!-- ========================================================================= -->
   <!-- VISTA 1: LOGIN & REGISTRO (RENDERIZA INMEDIATAMENTE)                      -->
   <!-- ========================================================================= -->
-  <section id="view-auth" class="flex-1 w-full h-full overflow-y-auto flex items-center justify-center p-4 bg-gradient-to-br from-[#dff6d7] via-[#f3f6f4] to-[#e6f0e8]">
+  <section id="view-auth" class="flex-1 w-full h-full overflow-y-auto flex items-center justify-center p-4 bg-gradient-to-br from-[#dcebfb] via-[#f3f5f9] to-[#e4ecf6]">
     <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
       <!-- Izquierda Institucional Verde -->
-      <div class="lg:col-span-5 rounded-2xl p-6 lg:p-8 flex flex-col justify-between shadow-xl text-white bg-gradient-to-b from-[#1b5e20] via-[#1b4d1e] to-[#11300c] border border-[#2e7d32]">
+      <div class="lg:col-span-5 rounded-2xl p-6 lg:p-8 flex flex-col justify-between shadow-xl text-white bg-gradient-to-b from-[#0b3c6e] via-[#0a3462] to-[#0a2440] border border-[#0d47a1]">
         <div>
           <div class="flex items-center gap-3 mb-5">
             <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl">🏭</div>
             <div>
-              <h1 class="text-xl font-extrabold tracking-tight">CEDI Studio <span class="text-[#8ef55c]">LMS 3D</span></h1>
-              <p class="text-[11px] font-mono text-emerald-200 uppercase">CEDI Studio 5.5 • Formación Logística</p>
+              <h1 class="text-xl font-extrabold tracking-tight">CEDI Studio <span class="text-[#ffa726]">LMS 3D</span></h1>
+              <p class="text-[11px] font-mono text-sky-200 uppercase">CEDI Studio 5.5 • Formación Logística</p>
             </div>
           </div>
           <h2 class="text-2xl font-extrabold leading-snug mb-3">Centros de Distribución 3D y Gestión Multi-Colegio</h2>
-          <p class="text-xs text-emerald-100/90 leading-relaxed mb-5">
+          <p class="text-xs text-sky-100/90 leading-relaxed mb-5">
             Crea tu empresa logística con logo en 3D, misión, visión y catálogo propio. Diseña bodegas con estibas vacías, colisiones reales y ejecuta órdenes WMS con tiempo límite.
           </p>
           <div class="space-y-2 text-xs mb-5">
@@ -44,8 +49,8 @@
           </div>
         </div>
         <div class="pt-4 border-t border-white/15 flex items-center justify-between text-[11px]">
-          <span class="text-emerald-200 font-semibold uppercase">Estado de Conexión</span>
-          <span id="auth-cloud-badge" class="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-black/25 text-emerald-200 border border-white/20">☁️ Conectando...</span>
+          <span class="text-sky-200 font-semibold uppercase">Estado de Conexión</span>
+          <span id="auth-cloud-badge" class="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-black/25 text-sky-200 border border-white/20">☁️ Conectando...</span>
         </div>
       </div>
       <!-- Derecha Formularios -->
@@ -53,15 +58,15 @@
         <div>
           <div id="auth-notice" class="hidden"></div>
           <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1.5 rounded-xl border border-slate-200 mb-5">
-            <button id="auth-role-instructor" class="py-2.5 rounded-lg text-xs font-bold bg-[#39a900] text-white shadow transition">🎓 Soy Instructor</button>
+            <button id="auth-role-instructor" class="py-2.5 rounded-lg text-xs font-bold bg-[#1565c0] text-white shadow transition">🎓 Soy Instructor</button>
             <button id="auth-role-apprentice" class="py-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">👷 Soy Aprendiz</button>
           </div>
           <div id="auth-tabs-instructor" class="flex gap-5 border-b border-slate-200 mb-5 text-xs font-bold">
-            <button data-auth-tab="inst-login" class="auth-tab-btn pb-2.5 border-b-2 border-[#39a900] text-[#1b5e20]">Iniciar Sesión</button>
+            <button data-auth-tab="inst-login" class="auth-tab-btn pb-2.5 border-b-2 border-[#1565c0] text-[#0b3c6e]">Iniciar Sesión</button>
             <button data-auth-tab="inst-register" class="auth-tab-btn pb-2.5 border-b-2 border-transparent text-slate-500">Registrar Instructor</button>
           </div>
           <div id="auth-tabs-apprentice" class="hidden flex gap-5 border-b border-slate-200 mb-5 text-xs font-bold">
-            <button data-auth-tab="apr-login" class="auth-tab-btn pb-2.5 border-b-2 border-[#39a900] text-[#1b5e20]">Iniciar Sesión</button>
+            <button data-auth-tab="apr-login" class="auth-tab-btn pb-2.5 border-b-2 border-[#1565c0] text-[#0b3c6e]">Iniciar Sesión</button>
             <button data-auth-tab="apr-join" class="auth-tab-btn pb-2.5 border-b-2 border-transparent text-slate-500">Unirme con Código de Ficha</button>
           </div>
           <!-- Login Instructor -->
@@ -74,8 +79,8 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
               <input type="password" id="inst-login-pass" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
             </div>
-            <button type="submit" class="w-full py-3 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-bold text-sm shadow transition">Ingresar al Panel Instructor</button>
-            <button type="button" id="btn-inst-forgot" class="w-full text-[11px] font-bold text-[#1b5e20] hover:underline">¿Olvidaste tu contraseña?</button>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-bold text-sm shadow transition">Ingresar al Panel Instructor</button>
+            <button type="button" id="btn-inst-forgot" class="w-full text-[11px] font-bold text-[#0b3c6e] hover:underline">¿Olvidaste tu contraseña?</button>
           </form>
           <!-- Registro Instructor (queda pendiente hasta que el Instructor Creador lo apruebe) -->
           <form id="form-inst-register" class="hidden space-y-3">
@@ -86,7 +91,7 @@
             <input type="email" id="inst-reg-email" required placeholder="Correo Electrónico" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             <input type="password" id="inst-reg-pass" required minlength="6" placeholder="Contraseña (mín. 6 caracteres)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             <div class="bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-[11px] text-amber-900">Recibirás un correo para verificar tu cuenta. Después, el Instructor Creador debe aprobarla antes de que puedas gestionar grupos.</div>
-            <button type="submit" class="w-full py-3 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white font-bold text-sm shadow transition">Crear Cuenta de Instructor</button>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#0b3c6e] hover:bg-[#082c52] text-white font-bold text-sm shadow transition">Crear Cuenta de Instructor</button>
           </form>
           <!-- Login Aprendiz -->
           <form id="form-apr-login" class="hidden space-y-4">
@@ -98,13 +103,13 @@
               <label class="block text-xs font-semibold text-slate-600 mb-1">Contraseña</label>
               <input type="password" id="apr-login-pass" required placeholder="••••••••" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
             </div>
-            <button type="submit" class="w-full py-3 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-bold text-sm shadow transition">Ingresar al Portal del Aprendiz</button>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-bold text-sm shadow transition">Ingresar al Portal del Aprendiz</button>
           </form>
           <!-- Unirse por Código -->
           <form id="form-apr-join" class="hidden space-y-3">
-            <div class="bg-[#e7f7e1] border border-[#bce4b0] rounded-xl p-2.5 text-xs text-[#144d14]">Ingresa el código de invitación de tu ficha para crear tu bodega 3D.</div>
+            <div class="bg-[#e3f0fc] border border-[#b5d3f3] rounded-xl p-2.5 text-xs text-[#082c52]">Ingresa el código de invitación de tu ficha para crear tu bodega 3D.</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <input type="text" id="apr-join-code" required placeholder="Código Ficha (ej. CEDI-104A)" class="bg-slate-50 border border-[#39a900] rounded-xl px-3 py-2 text-sm font-mono uppercase font-bold" />
+              <input type="text" id="apr-join-code" required placeholder="Código Ficha (ej. CEDI-104A)" class="bg-slate-50 border border-[#1565c0] rounded-xl px-3 py-2 text-sm font-mono uppercase font-bold" />
               <input type="text" id="apr-join-doc" required placeholder="Número de Documento" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-mono" />
             </div>
             <input type="text" id="apr-join-name" required placeholder="Nombre Completo del Aprendiz" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
@@ -112,12 +117,12 @@
               <input type="email" id="apr-join-email" placeholder="Correo (Opcional)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
               <input type="password" id="apr-join-pass" required minlength="6" placeholder="Crea tu Contraseña (mín. 6)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
             </div>
-            <button type="submit" class="w-full py-3 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-bold text-sm shadow transition">Vincularme y Crear Mi Bodega 3D</button>
+            <button type="submit" class="w-full py-3 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-bold text-sm shadow transition">Vincularme y Crear Mi Bodega 3D</button>
           </form>
         </div>
         <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500">
-          <span>Práctica sin notas: retroalimentación concreta en cada orden · <a href="privacidad.html" target="_blank" rel="noopener" class="underline font-bold text-[#2e7d32]">Tratamiento de datos</a></span>
-          <span class="font-mono font-bold text-[#1b5e20]">CEDI Studio 5.5</span>
+          <span>Práctica sin notas: retroalimentación concreta en cada orden · <a href="privacidad.html" target="_blank" rel="noopener" class="underline font-bold text-[#0d47a1]">Tratamiento de datos</a></span>
+          <span class="font-mono font-bold text-[#0b3c6e]">CEDI Studio 5.5</span>
         </div>
       </div>
     </div>
@@ -126,21 +131,21 @@
   <!-- VISTA 2: PANEL INSTRUCTOR (ESTILO INSTITUCIONAL)                              -->
   <!-- ========================================================================= -->
   <section id="view-instructor" class="hidden flex-1 w-full h-full flex overflow-hidden">
-    <!-- Sidebar #1b4d1e -->
-    <aside class="w-60 lg:w-64 bg-[#1b4d1e] text-white flex flex-col shrink-0 z-30 shadow-xl">
+    <!-- Sidebar #0a3462 -->
+    <aside class="w-60 lg:w-64 bg-[#0a3462] text-white flex flex-col shrink-0 z-30 shadow-xl">
       <div class="px-5 pt-5 pb-4 text-center border-b border-white/10">
         <div class="w-11 h-11 mx-auto mb-2 rounded-full bg-white/15 border border-white/25 flex items-center justify-center text-xl">👨‍🏫</div>
         <div class="font-extrabold text-sm">Panel Instructor</div>
-        <div id="sidebar-inst-name" class="text-[11px] text-emerald-200 uppercase font-semibold mt-1 truncate">INSTRUCTOR</div>
+        <div id="sidebar-inst-name" class="text-[11px] text-sky-200 uppercase font-semibold mt-1 truncate">INSTRUCTOR</div>
         <div id="sidebar-creator-tag" class="hidden mt-1.5 inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[10px]">👑 SUPER ADMIN</div>
       </div>
       <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto text-[13px] font-medium">
-        <button data-inst-nav="dashboard" data-short="Inicio" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#39a900] text-white font-semibold"><span>🏠</span> Inicio</button>
-        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-emerald-300/70">GESTIÓN</div>
-        <button data-inst-nav="groups" data-short="Grupos" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>🏫</span> Mis Grupos y Colegios</button>
-        <button data-inst-nav="apprentices" data-short="Aprendices" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>🎓</span> Aprendices y Bodegas</button>
+        <button data-inst-nav="dashboard" data-short="Inicio" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#1565c0] text-white font-semibold"><span>🏠</span> Inicio</button>
+        <div class="pt-3 pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-sky-300/70">GESTIÓN</div>
+        <button data-inst-nav="groups" data-short="Grupos" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10"><span>🏫</span> Mis Grupos y Colegios</button>
+        <button data-inst-nav="apprentices" data-short="Aprendices" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10"><span>🎓</span> Aprendices y Bodegas</button>
         
-        <button data-inst-nav="orders" data-short="Órdenes" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10"><span>📦</span> Órdenes y Mercancía</button>
+        <button data-inst-nav="orders" data-short="Órdenes" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10"><span>📦</span> Órdenes y Mercancía</button>
         <div id="nav-creator-section" class="hidden pt-3">
           <div class="pb-1 px-3 text-[10px] font-bold uppercase tracking-widest text-amber-300">CREADOR</div>
           <button data-inst-nav="master" data-short="Global" class="inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-amber-200 hover:bg-amber-400/20 border border-amber-400/30"><span>👑</span> Control Global</button>
@@ -148,16 +153,16 @@
       </nav>
     </aside>
     <!-- Workspace -->
-    <div class="flex-1 flex flex-col overflow-hidden bg-[#f3f6f4]">
-      <header class="h-16 bg-gradient-to-r from-[#1b5e20] to-[#2e7d32] text-white px-5 lg:px-7 flex items-center justify-between shrink-0 shadow-md z-20">
+    <div class="flex-1 flex flex-col overflow-hidden bg-[#f3f5f9]">
+      <header class="h-16 bg-gradient-to-r from-[#0b3c6e] to-[#0d47a1] text-white px-5 lg:px-7 flex items-center justify-between shrink-0 shadow-md z-20">
         <div class="min-w-0">
           <div id="topbar-inst-name" class="font-extrabold text-sm lg:text-base uppercase truncate">INSTRUCTOR</div>
-          <div id="topbar-inst-spec" class="text-[10px] lg:text-[11px] text-emerald-100 uppercase truncate">INTEGRACIÓN DE OPERACIONES LOGÍSTICAS</div>
+          <div id="topbar-inst-spec" class="text-[10px] lg:text-[11px] text-sky-100 uppercase truncate">INTEGRACIÓN DE OPERACIONES LOGÍSTICAS</div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button data-act="abrirNovedades" class="hidden md:inline-flex px-2.5 py-1 rounded-full bg-black/20 hover:bg-black/30 border border-white/20 font-mono text-[11px] font-semibold" title="Qué hay de nuevo">🆕 CEDI Studio 5.5</button>
-          <span id="topbar-cloud-pill" class="inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
-          <span id="topbar-role-badge" class="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#39a900] text-white text-xs font-bold">Instructor</span>
+          <span id="topbar-cloud-pill" class="inline-flex px-2.5 py-1 rounded-full bg-white text-[#082c52] font-mono text-[11px] font-bold">⚡ Modo Local</span>
+          <span id="topbar-role-badge" class="hidden sm:inline-flex px-3 py-1 rounded-full bg-[#1565c0] text-white text-xs font-bold">Instructor</span>
           <button id="btn-inst-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
           <button id="btn-topbar-logout" class="px-3 py-1.5 rounded-lg bg-[#dc3545] hover:bg-[#c82333] text-white text-xs font-bold shadow">Cerrar sesión</button>
         </div>
@@ -167,14 +172,15 @@
         <div id="inst-sec-dashboard" class="space-y-5">
           <div class="cedi-hero rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h2 class="text-xl lg:text-2xl font-extrabold text-[#1b5e20]">🖥️ Panel del Instructor</h2>
+              <h2 class="text-xl lg:text-2xl font-extrabold text-[#0b3c6e]">🖥️ Panel del Instructor</h2>
               <p class="text-xs lg:text-sm text-slate-700 mt-0.5">Monitorea grupos, bodegas 3D y cumplimiento de tiempos en tiempo real.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-              <button data-act="switchNav" data-a1="groups" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold shadow-sm">🏫 Mis Grupos</button>
-              <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#1b5e20] hover:bg-[#144d14] text-white text-xs font-bold shadow-sm">+ Despachar Orden</button>
+              <button data-act="switchNav" data-a1="groups" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-bold shadow-sm">🏫 Mis Grupos</button>
+              <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#0b3c6e] hover:bg-[#082c52] text-white text-xs font-bold shadow-sm">+ Despachar Orden</button>
               <button data-act="openAuditModal" class="px-4 py-2 rounded-xl bg-white border border-red-200 hover:bg-red-50 text-red-700 text-xs font-bold shadow-sm">🛡️ Actividad de seguridad</button>
               <div class="flex flex-col items-start">
+                <button data-act="abrirMisDatos" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm" title="Ver, descargar o pedir corregir o eliminar tus datos personales">🔐 Mis datos</button>
                 <button data-act="abrirComentario" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm" title="Cuéntanos qué no entendiste o qué falló">💬 Reportar un problema</button>
                 <button id="btn-respaldo" data-act="descargarRespaldo" class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold shadow-sm" title="Descarga un archivo con todos los datos de tus fichas">💾 Descargar respaldo</button>
                 <span id="respaldo-estado" class="text-[10px] text-slate-500"></span>
@@ -187,10 +193,18 @@
             <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">ÓRDENES PENDIENTES</div><div id="kpi-dash-orders" class="text-3xl font-extrabold text-slate-900 mt-1">0 / 0</div></div>
             <div class="cedi-kpi p-5"><div class="text-[11px] font-bold uppercase text-slate-500">GUÍAS TRABAJADAS</div><div id="kpi-dash-avg" class="text-3xl font-extrabold text-slate-900 mt-1">0 %</div></div>
           </div>
+          <!-- Aprendices que necesitan atención (js/36-seguimiento.js) -->
+          <div id="dash-atencion" class="hidden bg-white border border-amber-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="px-5 py-3 border-b border-amber-100 bg-amber-50/60 flex items-center justify-between gap-2">
+              <h3 class="font-bold text-slate-800 text-sm">🙋 Necesitan atención <span id="dash-atencion-cuenta" class="ml-1 text-[11px] font-mono text-amber-800"></span></h3>
+              <span class="text-[10px] text-slate-500">7 días sin entrar · 2 o más guías sin terminar · hallazgos abiertos · órdenes vencidas</span>
+            </div>
+            <div id="dash-atencion-lista" class="divide-y divide-slate-100"></div>
+          </div>
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
               <h3 class="font-bold text-slate-800 text-sm">👥 Grupos asignados</h3>
-              <button data-act="switchNav" data-a1="groups" class="text-xs font-bold text-[#39a900] hover:underline">Ver todos →</button>
+              <button data-act="switchNav" data-a1="groups" class="text-xs font-bold text-[#1565c0] hover:underline">Ver todos →</button>
             </div>
             <div id="dash-groups-list" class="divide-y divide-slate-100"></div>
           </div>
@@ -202,10 +216,10 @@
         <!-- 2. MIS GRUPOS Y COLEGIOS -->
         <div id="inst-sec-groups" class="hidden space-y-5">
           <div class="cedi-hero rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div><h2 class="text-xl font-extrabold text-[#1b5e20]">🏫 Mis Grupos y Colegios</h2><p class="text-xs text-slate-700">Crea colegios, fichas y comparte códigos de invitación.</p></div>
+            <div><h2 class="text-xl font-extrabold text-[#0b3c6e]">🏫 Mis Grupos y Colegios</h2><p class="text-xs text-slate-700">Crea colegios, fichas y comparte códigos de invitación.</p></div>
             <div class="flex flex-wrap gap-2">
-              <button id="btn-open-new-school" class="px-4 py-2 rounded-xl bg-[#1b5e20] text-white text-xs font-bold">+ Nuevo Colegio</button>
-              <button id="btn-open-new-ficha" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">+ Nueva Ficha</button>
+              <button id="btn-open-new-school" class="px-4 py-2 rounded-xl bg-[#0b3c6e] text-white text-xs font-bold">+ Nuevo Colegio</button>
+              <button id="btn-open-new-ficha" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-bold">+ Nueva Ficha</button>
             </div>
           </div>
           <div id="groups-container" class="space-y-4"></div>
@@ -213,8 +227,8 @@
         <!-- 3. APRENDICES Y BODEGAS -->
         <div id="inst-sec-apprentices" class="hidden space-y-5">
           <div class="cedi-hero rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div><h2 class="text-xl font-extrabold text-[#1b5e20]">🎓 Aprendices y Bodegas 3D</h2><p class="text-xs text-slate-700">Inspecciona bodegas, cambia claves y despacha órdenes.</p></div>
-            <button id="btn-open-invite-modal" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">+ Invitar / Importar Aprendices</button>
+            <div><h2 class="text-xl font-extrabold text-[#0b3c6e]">🎓 Aprendices y Bodegas 3D</h2><p class="text-xs text-slate-700">Inspecciona bodegas, cambia claves y despacha órdenes.</p></div>
+            <button id="btn-open-invite-modal" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-bold">+ Invitar / Importar Aprendices</button>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
             <div id="filter-apr-inst-wrap" class="hidden md:col-span-2">
@@ -262,11 +276,11 @@
         <!-- 5. ÓRDENES Y MERCANCÍA -->
         <div id="inst-sec-orders" class="hidden space-y-5">
           <div class="cedi-hero rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div><h2 class="text-xl font-extrabold text-[#1b5e20]">📦 Órdenes y Mercancía WMS</h2><p class="text-xs text-slate-700">Adaptación automática al catálogo propio de cada bodega.</p></div>
+            <div><h2 class="text-xl font-extrabold text-[#0b3c6e]">📦 Órdenes y Mercancía WMS</h2><p class="text-xs text-slate-700">Adaptación automática al catálogo propio de cada bodega.</p></div>
             <div class="flex gap-2">
               <button data-act="loadOrderHistory" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold" title="Las órdenes cerradas se cargan solo cuando las pides, para ahorrar lecturas">📜 Historial</button>
               <button data-act="evaluateSLA" data-a1="false" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold">⏱️ Evaluar Vencidas</button>
-              <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">+ Nueva Orden</button>
+              <button data-act="openOrderModal" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-bold">+ Nueva Orden</button>
             </div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-wrap gap-3">
@@ -281,9 +295,9 @@
         
         <!-- 7. CONTROL GLOBAL (SUPER ADMIN) -->
         <div id="inst-sec-master" class="hidden space-y-5">
-          <div class="bg-gradient-to-r from-amber-100 via-amber-50 to-emerald-50 border border-amber-300 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="bg-gradient-to-r from-amber-100 via-amber-50 to-sky-50 border border-amber-300 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div><h2 class="text-xl font-extrabold text-amber-900">👑 Control Global (Instructor Creador)</h2><p class="text-xs text-amber-900/80">Aprueba instructores, envía correos de restablecimiento y reasigna colegios o fichas.</p></div>
-            <div class="flex flex-wrap gap-2"><button id="btn-master-migrate" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold" title="Traslada las cuentas antiguas (clave guardada en la base de datos) a Firebase Authentication">🔐 Migrar cuentas antiguas</button><button id="btn-master-new-inst" class="px-4 py-2 rounded-xl bg-[#1b5e20] text-white text-xs font-bold">+ Nuevo Instructor</button></div>
+            <div class="flex flex-wrap gap-2"><button id="btn-master-migrate" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold" title="Traslada las cuentas antiguas (clave guardada en la base de datos) a Firebase Authentication">🔐 Migrar cuentas antiguas</button><button id="btn-master-new-inst" class="px-4 py-2 rounded-xl bg-[#0b3c6e] text-white text-xs font-bold">+ Nuevo Instructor</button></div>
           </div>
           <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden overflow-x-auto">
             <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 font-bold text-[10px] uppercase border-b"><tr><th class="p-3">Instructor</th><th class="p-3">Correo</th><th class="p-3">Nivel</th><th class="p-3 text-center">Col / Fic / Apr</th><th class="p-3 text-right">Acciones</th></tr></thead><tbody id="table-master-instructors" class="divide-y divide-slate-100"></tbody></table>
@@ -293,13 +307,13 @@
               <h3 class="font-bold text-slate-800 text-sm">🏫 Transferir Colegio a otro Instructor</h3>
               <select id="master-reassign-school" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></select>
               <select id="master-reassign-school-inst" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></select>
-              <button id="btn-master-reassign-school" class="w-full py-2.5 rounded-xl bg-[#39a900] text-white font-bold">Transferir Colegio</button>
+              <button id="btn-master-reassign-school" class="w-full py-2.5 rounded-xl bg-[#1565c0] text-white font-bold">Transferir Colegio</button>
             </div>
             <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3 text-xs">
               <h3 class="font-bold text-slate-800 text-sm">📂 Transferir Ficha a otro Instructor</h3>
               <select id="master-reassign-ficha" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></select>
               <select id="master-reassign-ficha-inst" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2"></select>
-              <button id="btn-master-reassign-ficha" class="w-full py-2.5 rounded-xl bg-[#1b5e20] text-white font-bold">Transferir Ficha</button>
+              <button id="btn-master-reassign-ficha" class="w-full py-2.5 rounded-xl bg-[#0b3c6e] text-white font-bold">Transferir Ficha</button>
             </div>
           </div>
         </div>
@@ -309,18 +323,19 @@
   <!-- ========================================================================= -->
   <!-- VISTA 3: PORTAL DEL APRENDIZ (PORTAL INSTITUCIONAL)                                 -->
   <!-- ========================================================================= -->
-  <section id="view-apprentice" class="hidden flex-1 w-full h-full flex flex-col overflow-hidden bg-[#f3f6f4]">
-    <header class="h-16 bg-gradient-to-r from-[#1b5e20] to-[#2e7d32] text-white px-5 lg:px-8 flex items-center justify-between shrink-0 shadow-md">
+  <section id="view-apprentice" class="hidden flex-1 w-full h-full flex flex-col overflow-hidden bg-[#f3f5f9]">
+    <header class="h-16 bg-gradient-to-r from-[#0b3c6e] to-[#0d47a1] text-white px-5 lg:px-8 flex items-center justify-between shrink-0 shadow-md">
       <div class="flex items-center gap-3 min-w-0">
         <div id="apr-header-logo" class="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center overflow-hidden shrink-0 text-lg">🏢</div>
         <div class="min-w-0">
           <div id="apr-header-name" class="font-extrabold text-sm lg:text-base uppercase truncate">APRENDIZ</div>
-          <div id="apr-header-meta" class="text-[10px] text-emerald-100 truncate">Colegio • Ficha</div>
+          <div id="apr-header-meta" class="text-[10px] text-sky-100 truncate">Colegio • Ficha</div>
         </div>
       </div>
       <div class="flex items-center gap-2 shrink-0">
-        <span id="apr-cloud-pill" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-white text-[#144d14] font-mono text-[11px] font-bold">⚡ Modo Local</span>
+        <span id="apr-cloud-pill" class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-white text-[#082c52] font-mono text-[11px] font-bold">⚡ Modo Local</span>
         <button data-act="abrirNovedades" class="hidden sm:inline-flex px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Qué hay de nuevo">🆕 Novedades</button>
+        <button data-act="abrirMisDatos" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Ver, descargar o pedir corregir o eliminar tus datos personales">🔐 Mis datos</button>
         <button data-act="abrirComentario" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cuéntanos qué no entendiste o qué falló">💬 Reportar un problema</button>
         <button data-act="abrirReporteAprendiz" data-a1="__yo__" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Ver o descargar mi reporte de seguimiento">📄 Mi reporte</button>
         <button id="btn-apr-change-pass" class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold" title="Cambiar mi contraseña">🔒 Clave</button>
@@ -330,21 +345,21 @@
     <div class="flex-1 overflow-y-auto p-5 lg:p-8 max-w-6xl w-full mx-auto space-y-5">
       <div class="cedi-hero rounded-2xl p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 id="apr-company-hero-title" class="text-xl lg:text-2xl font-extrabold text-[#1b5e20]">🏢 Mi Empresa Logística</h2>
+          <h2 id="apr-company-hero-title" class="text-xl lg:text-2xl font-extrabold text-[#0b3c6e]">🏢 Mi Empresa Logística</h2>
           <p id="apr-company-hero-sub" class="text-xs lg:text-sm text-slate-700 mt-0.5"></p>
           <p id="apr-company-hero-vision" class="text-[11px] text-slate-600 mt-0.5 italic"></p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
-          <button id="btn-apr-company-modal" class="px-3.5 py-2 rounded-xl bg-white border border-[#bce4b0] text-[#144d14] text-xs font-bold shadow-sm">🏢 Mi Empresa y Catálogo</button>
-          <button id="btn-apr-fleet" class="px-3.5 py-2 rounded-xl bg-white border border-[#bce4b0] text-[#144d14] text-xs font-bold shadow-sm">🚚 Mi flota</button>
-          <button id="btn-apr-export-inv" class="px-3.5 py-2 rounded-xl bg-white border border-[#bce4b0] text-[#144d14] text-xs font-bold shadow-sm" title="Descargar inventario consolidado de tu bodega">📦 Inventario CSV</button>
-          <button id="btn-apr-open-architect" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow-md">🏗️ Diseñar / Editar Mi Bodega 3D</button>
+          <button id="btn-apr-company-modal" class="px-3.5 py-2 rounded-xl bg-white border border-[#b5d3f3] text-[#082c52] text-xs font-bold shadow-sm">🏢 Mi Empresa y Catálogo</button>
+          <button id="btn-apr-fleet" class="px-3.5 py-2 rounded-xl bg-white border border-[#b5d3f3] text-[#082c52] text-xs font-bold shadow-sm">🚚 Mi flota</button>
+          <button id="btn-apr-export-inv" class="px-3.5 py-2 rounded-xl bg-white border border-[#b5d3f3] text-[#082c52] text-xs font-bold shadow-sm" title="Descargar inventario consolidado de tu bodega">📦 Inventario CSV</button>
+          <button id="btn-apr-open-architect" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold shadow-md">🏗️ Diseñar / Editar Mi Bodega 3D</button>
         </div>
       </div>
       <div id="apr-group-notice"></div>
       <div id="apr-zones-notice" class="hidden"></div>
       <div id="apr-kpis" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MI EMPRESA / CATÁLOGO</div><div id="apr-card-company-name" class="text-sm font-extrabold text-[#1b5e20] mt-1 truncate">--</div><div id="apr-card-catalog-count" class="text-[11px] font-mono font-bold text-[#39a900] mt-1">0 productos</div></div>
+        <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MI EMPRESA / CATÁLOGO</div><div id="apr-card-company-name" class="text-sm font-extrabold text-[#0b3c6e] mt-1 truncate">--</div><div id="apr-card-catalog-count" class="text-[11px] font-mono font-bold text-[#1565c0] mt-1">0 productos</div></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MI BODEGA 3D</div><div id="apr-card-layout-grade" class="text-2xl font-extrabold font-mono text-slate-900 mt-1">0 elementos</div><p id="apr-card-teacher-obs" class="text-[11px] text-slate-500 truncate mt-1">Sin observaciones.</p></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">ÓRDENES PENDIENTES</div><div id="apr-card-pending" class="text-3xl font-extrabold font-mono text-amber-600 mt-1">0</div></div>
         <div class="cedi-kpi p-4"><div class="text-[10px] font-bold uppercase text-slate-500">MIS GUÍAS</div><div id="apr-card-avg" class="text-3xl font-extrabold font-mono text-slate-900 mt-1">0 / 0</div><p class="text-[11px] text-slate-500 mt-1">trabajadas / habilitadas</p></div>
@@ -355,11 +370,11 @@
         <div id="apr-guias-grid" class="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3"></div>
       </div>
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div class="px-5 py-4 border-b flex items-center justify-between"><h3 class="font-bold text-slate-800 text-sm">📦 Bandeja de Órdenes Operativas</h3><span class="text-[11px] font-mono text-[#144d14] bg-[#e7f7e1] px-2.5 py-0.5 rounded-full font-semibold">Tiempo en vivo</span></div>
+        <div class="px-5 py-4 border-b flex items-center justify-between"><h3 class="font-bold text-slate-800 text-sm">📦 Bandeja de Órdenes Operativas</h3><span class="text-[11px] font-mono text-[#082c52] bg-[#e3f0fc] px-2.5 py-0.5 rounded-full font-semibold">Tiempo en vivo</span></div>
         <div id="apr-orders-list" class="p-4 space-y-3"></div>
       </div>
       <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-        <div class="px-5 py-4 border-b flex items-center justify-between"><h3 class="font-bold text-slate-800 text-sm">🗓️ Mi Registro de Asistencia</h3><span id="apr-attendance-summary" class="text-[11px] font-mono text-[#144d14] bg-[#e7f7e1] px-2.5 py-0.5 rounded-full font-semibold">--</span></div>
+        <div class="px-5 py-4 border-b flex items-center justify-between"><h3 class="font-bold text-slate-800 text-sm">🗓️ Mi Registro de Asistencia</h3><span id="apr-attendance-summary" class="text-[11px] font-mono text-[#082c52] bg-[#e3f0fc] px-2.5 py-0.5 rounded-full font-semibold">--</span></div>
         <div id="apr-attendance-list" class="p-4 space-y-2 text-xs"></div>
       </div>
     </div>
@@ -368,12 +383,12 @@
   <!-- VISTA 4: MOTOR 3D — CEDI STUDIO 3D PRO                                    -->
   <!-- ========================================================================= -->
   <section id="view-3d" class="hidden flex-1 w-full h-full flex flex-col overflow-hidden bg-slate-950 text-slate-100">
-    <header class="h-14 bg-gradient-to-r from-[#1b5e20] to-[#2e7d32] border-b border-[#39a900]/40 px-3 lg:px-4 flex items-center justify-between shrink-0 z-30">
+    <header class="h-14 bg-gradient-to-r from-[#0b3c6e] to-[#0d47a1] border-b border-[#1565c0]/40 px-3 lg:px-4 flex items-center justify-between shrink-0 z-30">
       <div class="flex items-center gap-2.5 min-w-0">
         <button id="btn-3d-back" class="px-3 py-1.5 rounded-lg bg-black/25 hover:bg-black/40 border border-white/20 text-white text-xs font-bold shrink-0">← Volver</button>
         <div class="min-w-0">
-          <div class="flex items-center gap-2"><span class="font-bold text-sm text-white truncate">CEDI Studio 3D Pro 5.5</span><span id="studio-mode-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#39a900] text-white font-bold">ARQUITECTO</span></div>
-          <div id="studio-owner-label" class="text-[10px] text-emerald-100 truncate">Bodega</div>
+          <div class="flex items-center gap-2"><span class="font-bold text-sm text-white truncate">CEDI Studio 3D Pro 5.5</span><span id="studio-mode-badge" class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full bg-[#1565c0] text-white font-bold">ARQUITECTO</span></div>
+          <div id="studio-owner-label" class="text-[10px] text-sky-100 truncate">Bodega</div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 overflow-x-auto">
@@ -386,14 +401,14 @@
           <button id="btn-3d-rotate" class="px-2 py-1.5 rounded-lg bg-black/30 border border-white/20 text-xs text-white font-semibold" title="Rotar (R)">↻ R</button>
           <button id="btn-3d-delete" class="px-2 py-1.5 rounded-lg bg-red-600/85 text-xs text-white font-semibold" title="Eliminar (Supr)">🗑️</button>
           <button id="btn-3d-export-inv" class="px-2 py-1.5 rounded-lg bg-black/30 border border-white/20 text-xs text-white font-semibold" title="Exportar inventario de la bodega en CSV">📦 CSV</button>
-          <button id="btn-3d-save-cloud" class="px-3 py-1.5 rounded-lg bg-[#39a900] hover:bg-[#44c700] text-white text-xs font-extrabold shadow">☁️ Guardar</button>
+          <button id="btn-3d-save-cloud" class="px-3 py-1.5 rounded-lg bg-[#1565c0] hover:bg-[#1e88e5] text-white text-xs font-extrabold shadow">☁️ Guardar</button>
         </div>
         <div id="studio-sim-tools" class="hidden items-center gap-1.5">
           <button id="btn-creator-switch-edit" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold">👑 Editar 3D</button>
           <div class="flex bg-black/30 border border-white/20 rounded-lg p-0.5 text-[11px]">
-            <button id="btn-cam-third" class="px-2 py-1 rounded bg-[#39a900] text-white font-bold">3ra</button>
-            <button id="btn-cam-first" class="px-2 py-1 rounded text-emerald-100">1ra</button>
-            <button id="btn-cam-aerial" class="px-2 py-1 rounded text-emerald-100">Aérea</button>
+            <button id="btn-cam-third" class="px-2 py-1 rounded bg-[#1565c0] text-white font-bold">3ra</button>
+            <button id="btn-cam-first" class="px-2 py-1 rounded text-sky-100">1ra</button>
+            <button id="btn-cam-aerial" class="px-2 py-1 rounded text-sky-100">Aérea</button>
           </div>
           <button id="btn-toggle-roof" class="px-2.5 py-1.5 rounded-lg bg-black/30 border border-white/20 text-xs text-white font-semibold">🏢 Techo: Corte</button>
           <button id="btn-toggle-forklift" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-950 text-xs font-extrabold">🚜 Usar equipo</button><button id="btn-toggle-epp" class="px-2.5 py-1.5 rounded-lg bg-sky-900/80 hover:bg-sky-800 border border-sky-300/40 text-sky-100 text-xs font-bold" title="Ponerse o quitarse el EPP (casco, chaleco, botas, guantes y chaqueta térmica)">🦺 EPP</button>
@@ -406,7 +421,7 @@
             <option value="alta" class="bg-slate-900">Calidad: Alta</option>
             <option value="ultra" class="bg-slate-900">Calidad: 4K Ultra</option>
           </select>
-          <button id="btn-3d-grid" class="px-2 py-1.5 rounded-lg bg-[#238636] border border-white/20 text-xs text-white font-semibold" aria-pressed="true" title="Mostrar u ocultar cuadrícula">▦</button>
+          <button id="btn-3d-grid" class="px-2 py-1.5 rounded-lg bg-[#1565c0] border border-white/20 text-xs text-white font-semibold" aria-pressed="true" title="Mostrar u ocultar cuadrícula">▦</button>
           <button id="btn-3d-reset-camera" class="px-2 py-1.5 rounded-lg bg-black/30 border border-white/20 text-xs text-white font-semibold" title="Centrar vista general">◎</button>
           <button id="btn-open-3d-guide" class="px-2.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow" title="Guía paso a paso y controles">❓ Guía</button>
         </div>
@@ -416,7 +431,7 @@
       <!-- Izquierda Catálogo 3D -->
       <aside id="studio-left-catalog" class="w-64 bg-slate-900/95 border-r border-slate-800 flex flex-col z-20 shrink-0">
         <div class="p-2 border-b border-slate-800 grid grid-cols-2 gap-1 bg-slate-950">
-          <button id="studio-tab-zones" class="py-1.5 rounded-lg text-xs font-bold bg-[#39a900] text-white">Zonas</button>
+          <button id="studio-tab-zones" class="py-1.5 rounded-lg text-xs font-bold bg-[#1565c0] text-white">Zonas</button>
           <button id="studio-tab-assets" class="py-1.5 rounded-lg text-xs font-bold text-slate-400">Activos 3D</button>
           <button id="studio-tab-equipos" class="py-1.5 rounded-lg text-xs font-bold text-slate-400" title="Equipos de manutención (guía 02)">🚜 Equipos</button>
           <button id="studio-tab-senales" class="py-1.5 rounded-lg text-xs font-bold text-slate-400" title="Señalización, demarcación de piso, emergencias y guardaescoba">🪧 Señales</button>
@@ -430,7 +445,7 @@
       <div class="flex-1 relative bg-slate-950 overflow-hidden">
         <canvas id="viewport-canvas" aria-label="Vista 3D interactiva del centro de distribución. Usa el ratón para orbitar y hacer zoom."></canvas>
         <div id="hud-3d-main" class="absolute top-3 left-3 z-10 pointer-events-none glass-dark border border-slate-700 rounded-lg px-3 py-1.5 text-[11px] font-mono text-slate-200 flex items-center gap-3">
-          <span>POS: <strong id="hud-3d-pos" class="text-emerald-400">0.0, 0.0</strong></span>
+          <span>POS: <strong id="hud-3d-pos" class="text-sky-400">0.0, 0.0</strong></span>
           <span>NIVEL: <strong id="hud-3d-level" class="text-amber-400">Piso 1 (0.0m)</strong></span>
           <span id="hud-3d-cold" class="hidden px-2 py-0.5 rounded bg-sky-500/15 text-sky-100 border border-sky-400/40 font-sans font-bold"></span>
           <span id="hud-3d-cargo-badge" class="hidden px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 font-sans font-bold">📦 Con carga</span>
@@ -442,20 +457,20 @@
             <div class="w-11 h-11 rounded-full bg-white border-[5px] border-red-600 flex items-center justify-center text-slate-900 font-extrabold" title="Límite de velocidad de esta vía"><span id="city-limit">50</span></div>
             <div class="min-w-0">
               <div id="city-belt" class="text-[11px] font-bold"></div>
-              <div class="text-[11px] text-slate-300">➡️ <span id="city-next" class="font-bold text-[#8ef55c]"></span></div>
+              <div class="text-[11px] text-slate-300">➡️ <span id="city-next" class="font-bold text-[#ffa726]"></span></div>
               <div id="city-stats" class="text-[10px] text-slate-400"></div>
             </div>
           </div>
           <canvas id="city-map" width="200" height="200" class="absolute top-3 right-3 z-30 w-36 h-36 sm:w-48 sm:h-48 rounded-xl border-2 border-slate-700 shadow-xl" aria-label="Minimapa de la ciudad"></canvas>
           <div class="absolute bottom-3 left-3 z-30 glass-dark border border-slate-700 rounded-xl p-2 text-[10px] text-slate-300 max-w-xs hidden sm:block">
-            <strong class="text-[#8ef55c]">Conducción:</strong> W/S acelerar y frenar · A/D girar · Espacio freno · <strong>B</strong> cinturón · <strong>E</strong> entregar · C cámara cabina
+            <strong class="text-[#ffa726]">Conducción:</strong> W/S acelerar y frenar · A/D girar · Espacio freno · <strong>B</strong> cinturón · <strong>E</strong> entregar · C cámara cabina
           </div>
           <div id="city-touch" class="absolute bottom-3 right-3 z-30 flex flex-col items-end gap-1.5 select-none">
             <div class="flex gap-1.5">
               <button type="button" id="btn-city-belt" class="px-2.5 py-1.5 rounded-lg bg-amber-500 text-slate-900 text-[11px] font-extrabold">🔒 Cinturón</button>
               <button type="button" id="btn-city-cam" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-[11px] font-bold">🎥 Cámara</button>
               <button type="button" id="btn-city-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-700 text-white text-[11px] font-bold">🔄 Reubicar</button>
-              <button type="button" id="btn-city-deliver" class="px-2.5 py-1.5 rounded-lg bg-[#39a900] text-white text-[11px] font-extrabold">📦 Entregar (E)</button>
+              <button type="button" id="btn-city-deliver" class="px-2.5 py-1.5 rounded-lg bg-[#1565c0] text-white text-[11px] font-extrabold">📦 Entregar (E)</button>
             </div>
             <div class="grid grid-cols-3 gap-1 w-36">
               <span></span><button type="button" data-key="w" class="h-10 rounded-lg bg-white/20 text-white font-bold">▲</button><span></span>
@@ -467,14 +482,14 @@
           <div id="city-result" class="hidden absolute inset-0 m-auto z-40 w-[92%] max-w-md h-fit bg-white text-slate-800 rounded-2xl shadow-2xl p-5"></div>
         </div>
         <!-- Banner superior central de Misión WMS en vivo -->
-        <div id="guide-mission-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 max-w-lg w-[90%] sm:w-auto hud-banner border-2 border-[#39a900]/70 rounded-2xl px-4 py-2.5 shadow-2xl pointer-events-none">
+        <div id="guide-mission-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-20 max-w-lg w-[90%] sm:w-auto hud-banner border-2 border-[#1565c0]/70 rounded-2xl px-4 py-2.5 shadow-2xl pointer-events-none">
           <div class="flex items-center justify-between gap-4">
             <div class="min-w-0">
               <div class="flex items-center gap-2">
-                <span id="guide-mission-step-pill" class="px-2 py-0.5 rounded-full bg-[#39a900] text-white font-mono text-[10px] font-extrabold">PASO 1/4</span>
+                <span id="guide-mission-step-pill" class="px-2 py-0.5 rounded-full bg-[#1565c0] text-white font-mono text-[10px] font-extrabold">PASO 1/4</span>
                 <span id="guide-mission-title" class="text-xs font-extrabold text-white truncate">Misión WMS</span>
               </div>
-              <div id="guide-mission-instruction" class="text-[11px] text-emerald-200 mt-0.5">Sigue la ruta verde luminosa en el piso hasta el destino.</div>
+              <div id="guide-mission-instruction" class="text-[11px] text-sky-200 mt-0.5">Sigue la ruta verde luminosa en el piso hasta el destino.</div>
             </div>
             <div class="text-right shrink-0 pl-2 border-l border-white/15">
               <div class="text-[9px] uppercase text-slate-400 font-bold">Distancia</div>
@@ -484,20 +499,20 @@
           <div id="guide-mission-smart-tip" class="hidden mt-1.5 pt-1.5 border-t border-white/15 text-[11px] font-semibold text-amber-300"></div>
         </div>
         <!-- Checklist interactivo de Diseño (Modo Arquitecto) -->
-        <div id="guide-arch-checklist" class="hidden absolute top-14 left-3 z-20 w-72 glass-dark border border-[#39a900]/50 rounded-2xl shadow-2xl overflow-hidden">
-          <div class="bg-[#1b4d1e]/95 px-3 py-2 flex items-center justify-between border-b border-white/10">
+        <div id="guide-arch-checklist" class="hidden absolute top-14 left-3 z-20 w-72 glass-dark border border-[#1565c0]/50 rounded-2xl shadow-2xl overflow-hidden">
+          <div class="bg-[#0a3462]/95 px-3 py-2 flex items-center justify-between border-b border-white/10">
             <span class="text-xs font-extrabold text-white">🧭 Guía Paso a Paso</span>
-            <button id="btn-toggle-arch-guide" class="text-[11px] text-emerald-200 hover:text-white font-bold px-1.5 py-0.5 rounded bg-black/25">Ocultar</button>
+            <button id="btn-toggle-arch-guide" class="text-[11px] text-sky-200 hover:text-white font-bold px-1.5 py-0.5 rounded bg-black/25">Ocultar</button>
           </div>
           <div id="guide-arch-body" class="p-3 space-y-2 text-[11px]">
             <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-              <div id="guide-arch-progress-fill" class="h-full bg-[#39a900] transition-all duration-300" style="width:0%"></div>
+              <div id="guide-arch-progress-fill" class="h-full bg-[#1565c0] transition-all duration-300" style="width:0%"></div>
             </div>
             <div id="guide-arch-steps" class="space-y-1.5"></div>
           </div>
         </div>
         <!-- Barra contextual inferior (Modo Arquitecto) -->
-        <div id="guide-arch-actionbar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 hud-banner border border-[#39a900]/60 rounded-xl px-3.5 py-2 text-xs text-slate-100 shadow-2xl flex items-center gap-2.5 max-w-2xl">
+        <div id="guide-arch-actionbar" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-20 hud-banner border border-[#1565c0]/60 rounded-xl px-3.5 py-2 text-xs text-slate-100 shadow-2xl flex items-center gap-2.5 max-w-2xl">
           <span id="guide-arch-action-icon" class="text-base">👆</span>
           <span id="guide-arch-action-text" class="font-medium">Elige una Zona o Activo 3D a la izquierda para comenzar.</span>
         </div>
@@ -508,7 +523,7 @@
             <div class="flex items-start gap-3">
               <div class="text-3xl">🦺</div>
               <div>
-                <h3 class="font-extrabold text-base text-[#1b5e20]">Punto de control de EPP</h3>
+                <h3 class="font-extrabold text-base text-[#0b3c6e]">Punto de control de EPP</h3>
                 <p id="epp-panel-sub" class="text-[11px] text-slate-500">Antes de entrar a la bodega, ponte tu Equipo de Protección Personal. Toca cada elemento.</p>
               </div>
             </div>
@@ -525,24 +540,24 @@
             </div>
             <div class="flex items-center justify-between gap-2 pt-2 border-t">
               <span id="epp-panel-count" class="text-[11px] font-bold text-slate-500">0 / 4 obligatorios</span>
-              <button id="btn-epp-enter" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow disabled:opacity-40 disabled:cursor-not-allowed">Entrar a la bodega</button>
+              <button id="btn-epp-enter" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold shadow disabled:opacity-40 disabled:cursor-not-allowed">Entrar a la bodega</button>
             </div>
           </div>
         </div>
         <div id="studio-sim-hud" class="hidden absolute bottom-3 left-3 z-20 glass-dark border border-slate-700 rounded-xl p-2.5 text-[11px] text-slate-300">
-          <div class="font-bold text-[#8ef55c] mb-0.5">Controles 3D</div>
+          <div class="font-bold text-[#ffa726] mb-0.5">Controles 3D</div>
           <div><kbd class="bg-slate-800 px-1 rounded font-mono text-amber-400">WASD</kbd> / Flechas / Clic en el piso: caminar · <kbd class="bg-slate-800 px-1 rounded font-mono text-amber-400">E</kbd> Puerta/Escanear · <kbd class="bg-slate-800 px-1 rounded font-mono text-amber-400">Q/Z</kbd> Horquillas</div>
           <div>🖱️ <strong>Arrastrar</strong>: girar cámara · <strong>Rueda</strong>: acercar/alejar · <strong>Clic derecho + arrastrar</strong> (vista aérea): desplazar · <kbd class="bg-slate-800 px-1 rounded font-mono text-amber-400">C</kbd> cambia de cámara</div>
         </div>
         <!-- TERMINAL WMS -->
         <div id="studio-wms-panel" class="hidden absolute top-3 right-3 bottom-3 w-80 sm:w-96 z-30 flex flex-col bg-slate-900/95 border-2 border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
-          <div class="bg-[#1b4d1e] px-4 py-2.5 border-b border-[#39a900]/40 flex items-center justify-between">
+          <div class="bg-[#0a3462] px-4 py-2.5 border-b border-[#1565c0]/40 flex items-center justify-between">
             <span class="font-mono font-bold text-xs text-white">🟢 TERMINAL WMS-RF</span>
             <span class="flex items-center gap-2"><span id="wms-sla-timer" class="font-mono text-xs font-bold text-amber-300">⏱ --:--</span><button id="btn-wms-min" type="button" class="sm:hidden px-2 py-0.5 rounded-md bg-white/15 border border-white/25 text-[11px] font-bold text-white" aria-expanded="true">▾ Ocultar</button></span>
           </div>
           <div class="flex-1 wms-screen p-3.5 overflow-y-auto dark-scroll flex flex-col justify-between space-y-3">
             <div class="space-y-2.5">
-              <div class="flex justify-between text-[11px] text-slate-400"><span id="wms-order-code" class="font-mono text-sky-400 font-bold">ORD</span><span id="wms-step-label" class="font-mono text-emerald-400 font-bold">1/4</span></div>
+              <div class="flex justify-between text-[11px] text-slate-400"><span id="wms-order-code" class="font-mono text-sky-400 font-bold">ORD</span><span id="wms-step-label" class="font-mono text-sky-400 font-bold">1/4</span></div>
               <div id="wms-progress-dots" class="flex items-center gap-1.5"></div>
               <div id="wms-equip-box" class="bg-slate-950/90 border border-amber-500/40 rounded-xl p-2.5 space-y-1">
                 <div class="flex items-center justify-between"><span class="text-[10px] font-bold text-amber-300 uppercase">🚜 Equipo de manutención (tú decides)</span><span class="text-[10px] text-slate-500">F = subir / bajar</span></div>
@@ -558,26 +573,26 @@
               <div class="bg-slate-900/95 border-2 border-amber-500/80 active-mission-pulse rounded-xl p-3 space-y-2">
                 <div class="flex justify-between items-start gap-2"><h4 id="wms-step-title" class="text-sm font-bold text-white">--</h4><span id="wms-dist-badge" class="font-mono text-[11px] bg-slate-800 px-2 py-0.5 rounded text-amber-400">-- m</span></div>
                 <p id="wms-step-desc" class="text-xs text-slate-200 leading-relaxed"></p>
-                <div id="wms-how-box" class="bg-emerald-950/60 border border-emerald-500/40 rounded-lg p-2 text-[11px] text-emerald-200 leading-snug"></div>
+                <div id="wms-how-box" class="bg-sky-950/60 border border-sky-500/40 rounded-lg p-2 text-[11px] text-sky-200 leading-snug"></div>
                 <div id="wms-sku-box" class="bg-slate-950 rounded-lg p-2 border border-slate-800 font-mono text-[11px] space-y-1"></div>
               </div>
               <div id="wms-tip-box" class="bg-slate-900/80 border border-sky-500/30 rounded-xl p-2.5 text-[11px] text-sky-200 leading-snug"></div>
             </div>
             <div class="space-y-2">
-              <button id="btn-wms-execute" class="w-full py-3 rounded-xl bg-[#39a900] hover:bg-[#44c700] text-white font-extrabold text-xs uppercase shadow-lg">Escanear / Ejecutar Paso (E)</button>
+              <button id="btn-wms-execute" class="w-full py-3 rounded-xl bg-[#1565c0] hover:bg-[#1e88e5] text-white font-extrabold text-xs uppercase shadow-lg">Escanear / Ejecutar Paso (E)</button>
               <button id="btn-wms-report-damage" class="w-full py-2 rounded-xl bg-red-950/70 border border-red-500/50 text-red-200 text-xs font-bold">⚠️ Reportar Avería QC</button>
             </div>
           </div>
-          <div id="wms-status-log" class="bg-slate-950 px-3 py-2 border-t border-slate-800 font-mono text-[10px] text-emerald-400 truncate">&gt; Siga la flecha guía 3D.</div>
+          <div id="wms-status-log" class="bg-slate-950 px-3 py-2 border-t border-slate-800 font-mono text-[10px] text-sky-400 truncate">&gt; Siga la flecha guía 3D.</div>
         </div>
         <!-- PANEL INSPECCIÓN DOCENTE -->
-        <div id="studio-teacher-panel" class="hidden absolute top-3 right-3 w-80 z-30 glass-dark border border-[#39a900]/50 rounded-2xl p-4 shadow-2xl space-y-3 max-h-[90%] overflow-y-auto dark-scroll">
+        <div id="studio-teacher-panel" class="hidden absolute top-3 right-3 w-80 z-30 glass-dark border border-[#1565c0]/50 rounded-2xl p-4 shadow-2xl space-y-3 max-h-[90%] overflow-y-auto dark-scroll">
           <div class="flex items-center justify-between border-b border-slate-700 pb-2">
-            <span class="text-xs font-bold text-[#8ef55c] uppercase">🎓 Inspección Docente</span>
-            <span id="insp-auto-score" class="font-mono text-[10px] font-bold text-emerald-400"></span>
+            <span class="text-xs font-bold text-[#ffa726] uppercase">🎓 Inspección Docente</span>
+            <span id="insp-auto-score" class="font-mono text-[10px] font-bold text-sky-400"></span>
           </div>
           <div id="insp-company-box" class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-[11px] space-y-1"></div>
-          <button id="btn-insp-open-company" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-emerald-300">🏢 Ver/Editar Empresa y Catálogo</button>
+          <button id="btn-insp-open-company" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-sky-300">🏢 Ver/Editar Empresa y Catálogo</button>
           <button id="btn-insp-export-inv" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-sky-300">📦 Exportar Inventario CSV</button>
           <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 space-y-2 text-[11px]">
             <div class="font-bold text-amber-300 uppercase text-[10px]">Habilitar Zonas para el Aprendiz</div>
@@ -591,20 +606,20 @@
             </label>
             <label class="flex items-center justify-between gap-2 cursor-pointer text-slate-200">
               <span>🪧 Habilitar señalización y demarcación</span>
-              <input type="checkbox" id="insp-toggle-senal" class="accent-emerald-400 w-4 h-4" />
+              <input type="checkbox" id="insp-toggle-senal" class="accent-sky-400 w-4 h-4" />
             </label>
           </div>
           <div id="insp-validator-summary" class="text-[11px] text-slate-300 space-y-1"></div>
           <div class="space-y-2 pt-2 border-t border-slate-700">
             <textarea id="insp-obs-input" rows="3" placeholder="Retroalimentación para el aprendiz..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"></textarea>
-            <button id="btn-save-teacher-eval" class="w-full py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">Guardar retroalimentación</button>
+            <button id="btn-save-teacher-eval" class="w-full py-2 rounded-xl bg-[#1565c0] text-white text-xs font-bold">Guardar retroalimentación</button>
           </div>
         </div>
       </div>
       <!-- Derecha Arquitecto: Mercancía en Estiba/Rack + Validador -->
       <aside id="studio-right-validator" class="w-80 bg-slate-900/95 border-l border-slate-800 flex flex-col p-3.5 space-y-3.5 z-20 shrink-0 overflow-y-auto dark-scroll">
         <div id="item-props-panel" class="hidden bg-slate-950/90 border border-slate-700 rounded-xl p-3 space-y-2">
-          <h3 class="text-xs font-extrabold uppercase text-[#8ef55c]">✏️ Objeto seleccionado</h3>
+          <h3 class="text-xs font-extrabold uppercase text-[#ffa726]">✏️ Objeto seleccionado</h3>
           <input id="prop-label" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-xs text-white" />
           <div class="grid grid-cols-4 gap-1 text-[10px] text-slate-400 text-center">
             <label>X<input id="prop-x" type="number" step="0.5" class="w-full bg-slate-900 border border-slate-700 rounded px-1 py-1 text-xs text-white text-center" /></label>
@@ -615,8 +630,8 @@
           <div class="grid grid-cols-2 gap-1.5"><button id="btn-prop-dup" class="py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold">⧉ Duplicar</button><button id="btn-prop-del" class="py-1.5 rounded-lg bg-red-600/80 text-white text-[11px] font-bold">🗑️ Eliminar</button></div>
           <p class="text-[10px] text-slate-500 leading-snug">Arrastra para mover · flechas (Shift = 2 m) · R gira · Ctrl+D duplica · Supr borra · Esc suelta. Al colocar, Shift+clic sigue colocando.</p>
         </div>
-        <div id="cargo-manager-panel" class="hidden bg-slate-950/90 border-2 border-[#39a900]/70 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between"><h3 class="text-xs font-extrabold uppercase text-[#8ef55c]">📦 Mercancía en Estiba / Rack</h3><span id="cargo-asset-type" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">ESTIBA</span></div>
+        <div id="cargo-manager-panel" class="hidden bg-slate-950/90 border-2 border-[#1565c0]/70 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between"><h3 class="text-xs font-extrabold uppercase text-[#ffa726]">📦 Mercancía en Estiba / Rack</h3><span id="cargo-asset-type" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-amber-300">ESTIBA</span></div>
           <div id="cargo-asset-label" class="text-xs font-bold text-white truncate">Estiba</div>
           <div class="flex justify-between text-[10px] text-slate-400"><span>Ocupación</span><strong id="cargo-total-display" class="font-mono text-amber-300">0 / 12 cajas</strong></div>
           <div id="cargo-lines-list" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
@@ -625,12 +640,12 @@
             <input type="number" id="cargo-qty-input" min="1" value="1" class="bg-slate-900 border border-slate-700 rounded-lg px-1.5 py-1.5 text-xs text-white text-center" />
           </div>
           <div class="grid grid-cols-2 gap-1.5">
-            <button id="btn-cargo-add" class="py-1.5 rounded-lg bg-[#39a900] text-white text-[11px] font-bold">+ Agregar</button>
+            <button id="btn-cargo-add" class="py-1.5 rounded-lg bg-[#1565c0] text-white text-[11px] font-bold">+ Agregar</button>
             <button id="btn-cargo-empty" class="py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 text-[11px] font-bold">Vaciar todo</button>
           </div>
         </div>
         <div class="space-y-2.5">
-          <div class="flex items-center justify-between"><h3 class="text-xs font-bold uppercase text-slate-300">Validador Inteligente</h3><span id="val-grade-pill" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">—</span></div>
+          <div class="flex items-center justify-between"><h3 class="text-xs font-bold uppercase text-slate-300">Validador Inteligente</h3><span id="val-grade-pill" class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">—</span></div>
           <div class="grid grid-cols-2 gap-2 text-center">
             <div class="bg-slate-800 border border-slate-700 rounded-lg p-2"><div class="text-[10px] text-slate-400">Capacidad</div><div id="val-pallets" class="text-sm font-bold font-mono text-sky-400">0 pal</div></div>
             <div class="bg-slate-800 border border-slate-700 rounded-lg p-2"><div class="text-[10px] text-slate-400">Zonas / SKUs</div><div id="val-zones" class="text-sm font-bold font-mono text-amber-400">0 / 0</div></div>
@@ -645,49 +660,49 @@
   <!-- ========================================================================= -->
   <div id="modal-school" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🏫 Nuevo Colegio</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">🏫 Nuevo Colegio</h3><button data-act="closeModals">✕</button></div>
       <form id="form-new-school" class="space-y-3 text-xs">
         <input type="text" id="inp-school-name" required placeholder="Nombre del Colegio" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <input type="text" id="inp-school-city" required placeholder="Ciudad / Sede" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <div id="inp-school-inst-wrap" class="hidden"><label class="block font-bold text-amber-800 mb-1">👑 Instructor</label><select id="inp-school-inst" class="w-full bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-sm"></select></div>
-        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar</button></div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white font-bold">Guardar</button></div>
       </form>
     </div>
   </div>
   <div id="modal-ficha" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📂 Nueva Ficha</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">📂 Nueva Ficha</h3><button data-act="closeModals">✕</button></div>
       <form id="form-new-ficha" class="space-y-3 text-xs">
         <select id="inp-ficha-school" required class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm"></select>
         <div class="grid grid-cols-2 gap-3">
           <input type="text" id="inp-ficha-code" required placeholder="Código Ficha" class="bg-slate-50 border rounded-xl px-3 py-2 text-sm font-mono" />
           <select id="inp-ficha-shift" class="bg-slate-50 border rounded-xl px-3 py-2 text-sm"><option value="MAÑANA">MAÑANA</option><option value="TARDE">TARDE</option><option value="ÚNICA">ÚNICA</option></select>
         </div>
-        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-bold">Crear Ficha</button></div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white font-bold">Crear Ficha</button></div>
       </form>
     </div>
   </div>
   <div id="modal-invite" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">👥 Invitar / Importar Aprendices</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">👥 Invitar / Importar Aprendices</h3><button data-act="closeModals">✕</button></div>
       <select id="inv-ficha-select" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-xs"></select>
       <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-        <button data-inv-tab="code" class="inv-tab-btn py-1.5 rounded-lg bg-[#39a900] text-white">1. Código</button>
+        <button data-inv-tab="code" class="inv-tab-btn py-1.5 rounded-lg bg-[#1565c0] text-white">1. Código</button>
         <button data-inv-tab="single" class="inv-tab-btn py-1.5 rounded-lg text-slate-600">2. Individual</button>
         <button data-inv-tab="bulk" class="inv-tab-btn py-1.5 rounded-lg text-slate-600">3. Masivo CSV</button>
       </div>
-      <div id="inv-panel-code" class="flex gap-2 bg-[#f3f9f1] p-4 rounded-xl border border-[#bce4b0]">
-        <input type="text" id="inv-code-display" readonly class="flex-1 bg-white border border-[#39a900] rounded-xl px-3 py-2 text-center font-mono text-lg font-extrabold text-[#144d14]" />
-        <button id="btn-copy-inv-code" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-bold">Copiar</button>
+      <div id="inv-panel-code" class="flex gap-2 bg-[#f1f6fd] p-4 rounded-xl border border-[#b5d3f3]">
+        <input type="text" id="inv-code-display" readonly class="flex-1 bg-white border border-[#1565c0] rounded-xl px-3 py-2 text-center font-mono text-lg font-extrabold text-[#082c52]" />
+        <button id="btn-copy-inv-code" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-bold">Copiar</button>
       </div>
       <form id="inv-panel-single" class="hidden space-y-3">
         <div class="grid grid-cols-2 gap-3"><input type="text" id="inv-s-name" required placeholder="Nombre Completo" class="bg-slate-50 border rounded-xl px-3 py-2 text-xs" /><input type="text" id="inv-s-doc" required placeholder="Documento único" class="bg-slate-50 border rounded-xl px-3 py-2 text-xs font-mono" /></div>
         <input type="email" id="inv-s-email" placeholder="Correo (opcional)" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-xs" />
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#39a900] text-white text-xs font-bold">Registrar Aprendiz</button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1565c0] text-white text-xs font-bold">Registrar Aprendiz</button>
       </form>
       <form id="inv-panel-bulk" class="hidden space-y-3">
         <textarea id="inv-bulk-text" rows="5" placeholder="Juan Pérez, 102030401, juan@colegio.edu.co" class="w-full bg-slate-50 border rounded-xl p-3 text-xs font-mono"></textarea>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1b5e20] text-white text-xs font-bold">Importar Lista</button>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#0b3c6e] text-white text-xs font-bold">Importar Lista</button>
       </form>
     </div>
   </div>
@@ -695,7 +710,7 @@
   <div id="modal-change-pass" class="hidden fixed inset-0 z-[130] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
     <form id="form-change-pass" class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-3 text-xs" autocomplete="off">
       <div class="flex justify-between items-start border-b pb-2">
-        <h3 class="font-extrabold text-[#1b5e20] text-sm">🔒 Cambiar contraseña</h3>
+        <h3 class="font-extrabold text-[#0b3c6e] text-sm">🔒 Cambiar contraseña</h3>
         <button type="button" id="btn-change-pass-close" class="font-bold text-slate-500">✕</button>
       </div>
       <p id="change-pass-reason" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 font-semibold"></p>
@@ -708,28 +723,28 @@
       <ul id="cp-rules" class="space-y-0.5 text-[11px]"></ul>
       <div class="flex justify-end gap-2 pt-2 border-t">
         <button type="button" id="btn-change-pass-logout" class="hidden px-3 py-2 rounded-xl bg-slate-100 font-bold">Cerrar sesión</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">Guardar contraseña</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-extrabold">Guardar contraseña</button>
       </div>
     </form>
   </div>
   <!-- Autorización de tratamiento de datos personales (Ley 1581 de 2012) -->
   <div id="modal-datos" class="hidden fixed inset-0 z-[140] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
     <form id="form-datos" class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3 text-xs my-auto">
-      <h3 class="font-extrabold text-[#1b5e20] text-sm border-b pb-2">🔐 Autorización de tratamiento de datos personales</h3>
+      <h3 class="font-extrabold text-[#0b3c6e] text-sm border-b pb-2">🔐 Autorización de tratamiento de datos personales</h3>
       <div id="datos-texto" class="space-y-2 text-slate-700 leading-relaxed max-h-64 overflow-y-auto pr-1"></div>
-      <a href="privacidad.html" target="_blank" rel="noopener" class="inline-block text-[#2e7d32] font-bold underline">Leer la política completa de tratamiento de datos</a>
-      <label class="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border cursor-pointer"><input type="checkbox" id="datos-acepto" class="mt-0.5 w-4 h-4 accent-[#39a900]"><span id="datos-acepto-txt" class="font-semibold text-slate-800"></span></label>
+      <a href="privacidad.html" target="_blank" rel="noopener" class="inline-block text-[#0d47a1] font-bold underline">Leer la política completa de tratamiento de datos</a>
+      <label class="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border cursor-pointer"><input type="checkbox" id="datos-acepto" class="mt-0.5 w-4 h-4 accent-[#1565c0]"><span id="datos-acepto-txt" class="font-semibold text-slate-800"></span></label>
       <div id="datos-menor-box" class="space-y-2">
-        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" id="datos-menor" class="mt-0.5 w-4 h-4 accent-[#39a900]"><span class="font-semibold text-slate-800">Soy menor de 18 años</span></label>
+        <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" id="datos-menor" class="mt-0.5 w-4 h-4 accent-[#1565c0]"><span class="font-semibold text-slate-800">Soy menor de 18 años</span></label>
         <div id="datos-acudiente-box" class="hidden space-y-1.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
           <label class="block space-y-1"><span class="font-bold text-amber-900">Nombre completo de tu madre, padre o acudiente</span>
             <input id="datos-acudiente" minlength="5" maxlength="120" class="w-full bg-white border rounded-xl px-3 py-2" /></label>
-          <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" id="datos-acudiente-ok" class="mt-0.5 w-4 h-4 accent-[#39a900]"><span class="text-amber-900">Mi acudiente leyó esta autorización y está de acuerdo.</span></label>
+          <label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" id="datos-acudiente-ok" class="mt-0.5 w-4 h-4 accent-[#1565c0]"><span class="text-amber-900">Mi acudiente leyó esta autorización y está de acuerdo.</span></label>
         </div>
       </div>
       <div class="flex justify-between gap-2 pt-2 border-t">
         <button type="button" id="btn-datos-rechazo" class="px-3 py-2 rounded-xl bg-slate-100 font-bold text-slate-600">No acepto · salir</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">Acepto y continúo</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-extrabold">Acepto y continúo</button>
       </div>
     </form>
   </div>
@@ -738,7 +753,7 @@
     <div class="w-full max-w-3xl my-4 space-y-3">
       <div class="reporte-barra flex justify-between items-center bg-white rounded-xl px-4 py-2 shadow">
         <span class="text-xs font-bold text-slate-600">📄 Reporte de seguimiento · usa «Guardar como PDF» en la ventana de impresión</span>
-        <div class="flex gap-2"><button id="btn-reporte-imprimir" class="px-3 py-1.5 rounded-lg bg-[#39a900] text-white text-xs font-extrabold">🖨️ Imprimir / PDF</button><button id="btn-reporte-cerrar" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Cerrar</button></div>
+        <div class="flex gap-2"><button id="btn-reporte-imprimir" class="px-3 py-1.5 rounded-lg bg-[#1565c0] text-white text-xs font-extrabold">🖨️ Imprimir / PDF</button><button id="btn-reporte-cerrar" class="px-3 py-1.5 rounded-lg bg-slate-100 text-xs font-bold">Cerrar</button></div>
       </div>
       <article id="reporte-hoja" class="bg-white rounded-xl shadow-2xl p-8 text-slate-800"></article>
     </div>
@@ -746,15 +761,37 @@
   <!-- Novedades de la versión -->
   <div id="modal-novedades" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3 my-auto">
-      <div class="flex justify-between items-start border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🆕 Novedades de CEDI Studio</h3><button type="button" id="btn-novedades-cerrar" class="font-bold text-slate-500">✕</button></div>
+      <div class="flex justify-between items-start border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">🆕 Novedades de CEDI Studio</h3><button type="button" id="btn-novedades-cerrar" class="font-bold text-slate-500">✕</button></div>
       <div id="novedades-lista" class="space-y-4 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
-      <div class="flex justify-between gap-2 pt-2 border-t"><button id="btn-novedades-tour" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🧭 Ver el recorrido de bienvenida</button><button id="btn-novedades-ok" class="px-4 py-2 rounded-xl bg-[#39a900] text-white text-xs font-extrabold">Entendido</button></div>
+      <div class="flex justify-between gap-2 pt-2 border-t"><button id="btn-novedades-tour" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🧭 Ver el recorrido de bienvenida</button><button id="btn-novedades-ok" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white text-xs font-extrabold">Entendido</button></div>
+    </div>
+  </div>
+  <!-- Mis datos personales (Ley 1581): ver, descargar y solicitar -->
+  <div id="modal-mis-datos" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl space-y-3 my-auto text-xs">
+      <div class="flex justify-between items-start border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e] text-sm">🔐 Mis datos personales</h3><button type="button" id="btn-mis-datos-cerrar" class="font-bold text-slate-500">✕</button></div>
+      <p class="text-slate-600">Esto es lo que CEDI Studio guarda sobre ti. Según la Ley 1581 de 2012 puedes conocerlos, pedir que se corrijan o se eliminen y revocar tu autorización (<a href="privacidad.html" target="_blank" rel="noopener" class="underline font-bold text-[#0b3c6e]">política de tratamiento de datos</a>).</p>
+      <table class="w-full"><tbody id="mis-datos-tabla"></tbody></table>
+      <p id="mis-datos-extra" class="text-[11px] text-slate-500"></p>
+      <button type="button" data-act="descargarMisDatos" class="w-full px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold">⬇️ Descargar todos mis datos (archivo)</button>
+      <form id="form-solicitud-datos" class="space-y-2 border-t pt-3">
+        <div class="font-extrabold text-slate-800">Hacer una solicitud</div>
+        <select id="solicitud-tipo" class="w-full bg-slate-50 border rounded-xl px-3 py-2">
+          <option value="consulta">Tengo una consulta sobre mis datos</option>
+          <option value="correccion">Corregir o actualizar un dato</option>
+          <option value="eliminacion">Eliminar mis datos</option>
+          <option value="revocar">Revocar mi autorización</option>
+        </select>
+        <textarea id="solicitud-texto" required minlength="10" maxlength="500" rows="3" placeholder="Ejemplo: mi nombre está mal escrito, es «Luisa Fernanda Pérez»." class="w-full bg-slate-50 border rounded-xl px-3 py-2"></textarea>
+        <p class="text-[10px] text-slate-400">La recibe tu instructor y el responsable de la plataforma. Plazo para responder: 10 días hábiles las consultas y 15 los reclamos. Eliminar tus datos borra tu bodega y tu avance, y no se puede deshacer.</p>
+        <div class="flex justify-end"><button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white font-extrabold">Enviar solicitud</button></div>
+      </form>
     </div>
   </div>
   <!-- Reportar un problema o dejar un comentario (prueba con usuarios reales) -->
   <div id="modal-comentario" class="hidden fixed inset-0 z-[70] bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <form id="form-comentario" class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3 my-auto text-xs">
-      <div class="flex justify-between items-start border-b pb-2"><h3 class="font-extrabold text-[#1b5e20] text-sm">💬 Reportar un problema</h3><button type="button" id="btn-comentario-cerrar" class="font-bold text-slate-500">✕</button></div>
+      <div class="flex justify-between items-start border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e] text-sm">💬 Reportar un problema</h3><button type="button" id="btn-comentario-cerrar" class="font-bold text-slate-500">✕</button></div>
       <p class="text-slate-600">Cuéntanos qué no entendiste, qué falló o qué mejorarías. Lo lee tu instructor y el equipo de CEDI Studio.</p>
       <label class="block space-y-1"><span class="font-bold">¿Qué pasó?</span>
         <select id="comentario-tipo" class="w-full bg-slate-50 border rounded-xl px-3 py-2">
@@ -765,20 +802,20 @@
       <label class="block space-y-1"><span class="font-bold">Cuéntalo con tus palabras</span>
         <textarea id="comentario-texto" required minlength="10" maxlength="500" rows="5" placeholder="Ejemplo: en la guía 5 no encontré dónde se registra la entrada de la mercancía." class="w-full bg-slate-50 border rounded-xl px-3 py-2"></textarea></label>
       <p class="text-[10px] text-slate-400">Se envía junto con la pantalla en la que estabas y el tipo de equipo, para poder repetir el problema. No escribas contraseñas.</p>
-      <div class="flex justify-end gap-2 pt-1"><button type="button" id="btn-comentario-cancelar" class="px-3 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] text-white font-extrabold">Enviar</button></div>
+      <div class="flex justify-end gap-2 pt-1"><button type="button" id="btn-comentario-cancelar" class="px-3 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] text-white font-extrabold">Enviar</button></div>
     </form>
   </div>
   <!-- Recorrido de bienvenida -->
   <div id="tour-tarjeta" class="hidden fixed z-[75] left-1/2 -translate-x-1/2 bottom-6 w-[min(92vw,420px)] bg-white rounded-2xl shadow-2xl border-2 border-amber-400 p-4 space-y-2 text-xs">
     <div class="flex justify-between items-center"><span id="tour-paso" class="font-mono text-[10px] font-bold text-amber-700"></span><button id="btn-tour-saltar" class="text-[11px] font-bold text-slate-500 hover:underline">Saltar recorrido</button></div>
-    <h4 id="tour-titulo" class="font-extrabold text-[#1b5e20] text-sm"></h4>
+    <h4 id="tour-titulo" class="font-extrabold text-[#0b3c6e] text-sm"></h4>
     <p id="tour-texto" class="text-slate-700 leading-relaxed"></p>
-    <div class="flex justify-between pt-1"><button id="btn-tour-atras" class="px-3 py-1.5 rounded-lg bg-slate-100 font-bold">← Atrás</button><button id="btn-tour-sig" class="px-4 py-1.5 rounded-lg bg-[#39a900] text-white font-extrabold">Siguiente →</button></div>
+    <div class="flex justify-between pt-1"><button id="btn-tour-atras" class="px-3 py-1.5 rounded-lg bg-slate-100 font-bold">← Atrás</button><button id="btn-tour-sig" class="px-4 py-1.5 rounded-lg bg-[#1565c0] text-white font-extrabold">Siguiente →</button></div>
   </div>
   <!-- Registro de actividad de seguridad -->
   <div id="modal-audit" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-3xl p-5 shadow-2xl space-y-3 max-h-[90vh] flex flex-col">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🛡️ Actividad de seguridad</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">🛡️ Actividad de seguridad</h3><button data-act="closeModals">✕</button></div>
       <p class="text-xs text-slate-600">Eventos de los últimos 30 días: intentos fallidos repetidos antes de entrar, acciones rechazadas por el servidor, cambios de contraseña, accesos restablecidos y errores de la aplicación (🐞, para saber qué falló y dónde) y los comentarios que envían las personas con 💬 Reportar un problema. Se muestran los 300 más recientes. Las filas en rojo merecen revisión.</p>
       <div id="audit-summary" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-[11px]"></div>
       <div class="overflow-y-auto border rounded-xl flex-1">
@@ -789,26 +826,26 @@
   </div>
   <div id="modal-student-pass" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🔑 Restablecer Acceso del Aprendiz</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">🔑 Restablecer Acceso del Aprendiz</h3><button data-act="closeModals">✕</button></div>
       <form id="form-edit-student" class="space-y-3 text-xs">
         <input type="hidden" id="edit-st-id" />
         <div id="edit-st-info" class="bg-slate-50 border rounded-xl p-3 font-semibold text-slate-700"></div>
         <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 text-amber-900">Las contraseñas ya no se guardan ni se pueden ver. Si el aprendiz olvidó la suya, restablece su acceso: podrá entrar con su <strong>número de documento como contraseña</strong> y luego cambiarla con el botón 🔒 Clave de su portal.</div>
-        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-bold">Restablecer acceso</button></div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#1565c0] text-white font-bold">Restablecer acceso</button></div>
       </form>
     </div>
   </div>
   <div id="modal-master-inst" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
-      <div class="flex justify-between border-b pb-2"><h3 id="modal-master-inst-title" class="font-extrabold text-[#1b5e20]">👑 Gestionar Instructor</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 id="modal-master-inst-title" class="font-extrabold text-[#0b3c6e]">👑 Gestionar Instructor</h3><button data-act="closeModals">✕</button></div>
       <form id="form-master-inst" class="space-y-3 text-xs">
         <input type="hidden" id="m-inst-id" />
         <input type="text" id="m-inst-name" required placeholder="Nombre Completo" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <input type="text" id="m-inst-spec" required value="INTEGRACIÓN DE OPERACIONES LOGÍSTICAS" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <input type="email" id="m-inst-email" required placeholder="Correo" class="w-full bg-slate-50 border rounded-xl px-3 py-2 text-sm" />
         <label class="flex items-center gap-2 bg-slate-50 border rounded-xl px-3 py-2 font-semibold"><input type="checkbox" id="m-inst-approved" /> Cuenta aprobada (puede gestionar grupos)</label>
-        <button type="button" id="btn-m-inst-reset" class="text-[11px] font-bold text-[#1b5e20] hover:underline">✉️ Enviar correo para restablecer su contraseña</button>
-        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar</button></div>
+        <button type="button" id="btn-m-inst-reset" class="text-[11px] font-bold text-[#0b3c6e] hover:underline">✉️ Enviar correo para restablecer su contraseña</button>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#1565c0] text-white font-bold">Guardar</button></div>
       </form>
     </div>
   </div>
@@ -816,7 +853,7 @@
   <!-- Zonas especiales por ficha (activación masiva) -->
   <div id="modal-zones" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <form id="form-zones" class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-3">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">❄️🚜 Zonas especiales de la ficha <span id="zones-ficha-code" class="font-mono"></span></h3><button type="button" data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">❄️🚜 Zonas especiales de la ficha <span id="zones-ficha-code" class="font-mono"></span></h3><button type="button" data-act="closeModals">✕</button></div>
       <p class="text-xs text-slate-600">Al activarlas, aparecen en la bodega 3D de <strong>cada aprendiz de la ficha</strong> en una posición sugerida. Cada aprendiz las puede mover, redimensionar y equipar. Si las desactivas, se retiran de sus bodegas.</p>
       <label class="flex items-center justify-between gap-2 p-3 rounded-xl border bg-sky-50 border-sky-200 text-sm font-bold text-sky-900 cursor-pointer">
         <span>❄️ Cuarto Frío + Puerta con control de EPP</span><input type="checkbox" id="zones-cold" class="w-5 h-5 accent-sky-600" />
@@ -824,20 +861,20 @@
       <label class="flex items-center justify-between gap-2 p-3 rounded-xl border bg-amber-50 border-amber-200 text-sm font-bold text-amber-900 cursor-pointer">
         <span>🚜 Cuarto de Equipos de Manutención</span><input type="checkbox" id="zones-handling" class="w-5 h-5 accent-amber-500" />
       </label>
-      <label class="flex items-center justify-between gap-2 p-3 rounded-xl border bg-emerald-50 border-emerald-200 text-sm font-bold text-emerald-900 cursor-pointer">
-        <span>🪧 Señalización y demarcación (avisos, líneas de piso, guardaescoba…)</span><input type="checkbox" id="zones-senal" class="w-5 h-5 accent-emerald-600" />
+      <label class="flex items-center justify-between gap-2 p-3 rounded-xl border bg-sky-50 border-sky-200 text-sm font-bold text-sky-900 cursor-pointer">
+        <span>🪧 Señalización y demarcación (avisos, líneas de piso, guardaescoba…)</span><input type="checkbox" id="zones-senal" class="w-5 h-5 accent-sky-600" />
       </label>
       <p id="zones-summary" class="text-[11px] text-slate-500"></p>
       <div class="flex justify-end gap-2 pt-2 border-t">
         <button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Aplicar a toda la ficha</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold">Aplicar a toda la ficha</button>
       </div>
     </form>
   </div>
   <!-- Guías de aprendizaje: habilitar por ficha y ver avance -->
   <div id="modal-guias-ficha" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <form id="form-guias-ficha" class="bg-white rounded-2xl w-full max-w-3xl p-5 shadow-2xl space-y-3 my-auto">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📚 Guías de aprendizaje · Ficha <span id="guias-ficha-code" class="font-mono"></span></h3><button type="button" data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">📚 Guías de aprendizaje · Ficha <span id="guias-ficha-code" class="font-mono"></span></h3><button type="button" data-act="closeModals">✕</button></div>
       <p class="text-xs text-slate-600">Marca las guías que ya trabajaste en clase. Cada aprendiz de la ficha verá el módulo con sus temas, conceptos, una práctica y un repaso (sin nota).</p>
       <div id="guias-ficha-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
       <label class="flex items-center gap-2 text-xs text-sky-900 bg-sky-50 border border-sky-200 rounded-xl p-2.5"><input type="checkbox" id="guias-sync-zonas" checked class="w-4 h-4 accent-sky-600"> Activar también en la bodega 3D las zonas de la guía 02 (Manutención) y 03 (Cuarto Frío)</label>
@@ -846,15 +883,15 @@
       <p class="text-[11px] text-slate-500">✔ = el aprendiz hizo la práctica y el repaso de la guía. ½ = hizo solo una de las dos.</p>
       <div class="flex justify-end gap-2 pt-2 border-t">
         <button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">Cancelar</button>
-        <button type="submit" class="px-4 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold">Guardar guías de la ficha</button>
+        <button type="submit" class="px-4 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold">Guardar guías de la ficha</button>
       </div>
     </form>
   </div>
   <!-- Módulo de una guía (aprendiz) -->
   <div id="modal-guia" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-[#f8faf8] rounded-2xl w-full max-w-3xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="bg-gradient-to-r from-[#1b5e20] to-[#2e7d32] text-white px-5 py-3 flex justify-between items-start gap-3 shrink-0">
-        <div><h3 id="guia-title" class="font-extrabold text-sm sm:text-base"></h3><p id="guia-fase" class="text-[11px] text-emerald-100"></p></div>
+    <div class="bg-[#f8fafc] rounded-2xl w-full max-w-3xl max-h-[94vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-gradient-to-r from-[#0b3c6e] to-[#0d47a1] text-white px-5 py-3 flex justify-between items-start gap-3 shrink-0">
+        <div><h3 id="guia-title" class="font-extrabold text-sm sm:text-base"></h3><p id="guia-fase" class="text-[11px] text-sky-100"></p></div>
         <button type="button" data-act="closeGuia" class="text-lg leading-none">✕</button>
       </div>
       <div id="guia-tabs" class="grid grid-cols-4 gap-1 bg-slate-100 p-1 m-3 mb-0 rounded-xl text-[11px] sm:text-xs font-bold shrink-0">
@@ -868,18 +905,18 @@
   </div>
   <div id="modal-company" class="hidden fixed inset-0 z-50 bg-slate-900/65 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-auto">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🏢 Mi Empresa y Catálogo de Productos</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">🏢 Mi Empresa y Catálogo de Productos</h3><button data-act="closeModals">✕</button></div>
       <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-        <button id="comp-tab-identity" class="py-2 rounded-lg bg-[#39a900] text-white">1. Logo, Misión y Visión</button>
+        <button id="comp-tab-identity" class="py-2 rounded-lg bg-[#1565c0] text-white">1. Logo, Misión y Visión</button>
         <button id="comp-tab-catalog" class="py-2 rounded-lg text-slate-600">2. Catálogo Propio</button>
       </div>
       <form id="form-company" class="space-y-3 text-xs">
         <input type="hidden" id="comp-owner-id" />
-        <div class="flex items-center gap-4 bg-[#f3f9f1] border border-[#bce4b0] rounded-xl p-3">
-          <div id="comp-logo-preview" class="w-20 h-20 rounded-xl bg-white border-2 border-[#39a900] flex items-center justify-center overflow-hidden text-3xl shrink-0">🏢</div>
+        <div class="flex items-center gap-4 bg-[#f1f6fd] border border-[#b5d3f3] rounded-xl p-3">
+          <div id="comp-logo-preview" class="w-20 h-20 rounded-xl bg-white border-2 border-[#1565c0] flex items-center justify-center overflow-hidden text-3xl shrink-0">🏢</div>
           <div class="flex-1 space-y-2">
-            <div class="font-bold text-[#144d14]">Logo Corporativo (comprimido 256×256 para letrero 3D)</div>
-            <label class="inline-block px-3 py-1.5 rounded-lg bg-[#39a900] text-white font-bold cursor-pointer">📷 Subir Imagen<input type="file" id="comp-logo-file" accept="image/png,image/jpeg,image/webp" class="hidden" /></label>
+            <div class="font-bold text-[#082c52]">Logo Corporativo (comprimido 256×256 para letrero 3D)</div>
+            <label class="inline-block px-3 py-1.5 rounded-lg bg-[#1565c0] text-white font-bold cursor-pointer">📷 Subir Imagen<input type="file" id="comp-logo-file" accept="image/png,image/jpeg,image/webp" class="hidden" /></label>
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -888,14 +925,14 @@
         </div>
         <textarea id="comp-mission" rows="2" required placeholder="Misión Corporativa..." class="w-full bg-slate-50 border rounded-xl p-2.5 text-xs"></textarea>
         <textarea id="comp-vision" rows="2" required placeholder="Visión Corporativa..." class="w-full bg-slate-50 border rounded-xl p-2.5 text-xs"></textarea>
-        <div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-bold">Guardar Identidad</button></div>
+        <div class="flex justify-end"><button type="submit" class="px-5 py-2 rounded-xl bg-[#1565c0] text-white font-bold">Guardar Identidad</button></div>
       </form>
       <div id="panel-company-catalog" class="hidden space-y-3 text-xs">
-        <form id="form-catalog-item" class="bg-[#f3f9f1] border border-[#bce4b0] rounded-xl p-3 grid grid-cols-2 sm:grid-cols-5 gap-2 items-center">
+        <form id="form-catalog-item" class="bg-[#f1f6fd] border border-[#b5d3f3] rounded-xl p-3 grid grid-cols-2 sm:grid-cols-5 gap-2 items-center">
           <input type="text" id="cat-sku" required placeholder="SKU" class="bg-white border rounded-lg px-2 py-1.5 font-mono uppercase" />
           <input type="text" id="cat-name" required placeholder="Nombre Producto" class="sm:col-span-2 bg-white border rounded-lg px-2 py-1.5" />
           <div class="flex items-center gap-1 bg-white border rounded-lg px-2 py-1"><span class="text-[10px]">Color:</span><input type="color" id="cat-color" value="#c28546" class="w-6 h-5 cursor-pointer" /></div>
-          <button type="submit" class="py-1.5 rounded-lg bg-[#39a900] text-white font-bold">+ Agregar</button>
+          <button type="submit" class="py-1.5 rounded-lg bg-[#1565c0] text-white font-bold">+ Agregar</button>
         </form>
         <div class="border rounded-xl overflow-hidden max-h-56 overflow-y-auto">
           <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-[10px] uppercase border-b"><tr><th class="p-2">SKU</th><th class="p-2">Producto</th><th class="p-2">Color 3D</th><th class="p-2 text-right">Quitar</th></tr></thead><tbody id="catalog-table-body" class="divide-y"></tbody></table>
@@ -906,7 +943,7 @@
   <!-- Modal Despachar Orden -->
   <div id="modal-order" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl space-y-4 my-auto">
-      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">📦 Despachar Orden / Llegada de Mercancía</h3><button data-act="closeModals">✕</button></div>
+      <div class="flex justify-between border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">📦 Despachar Orden / Llegada de Mercancía</h3><button data-act="closeModals">✕</button></div>
       <form id="form-new-order" class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-3">
           <label class="space-y-1"><span class="block text-[10px] font-bold text-slate-500 uppercase">Enviar a</span>
@@ -922,21 +959,21 @@
         </div>
         <label class="block space-y-1"><span id="ord-partner-label" class="block text-[10px] font-bold text-slate-500 uppercase">Proveedor que envía la mercancía</span>
           <input type="text" id="ord-partner" required value="Distribuidora Nacional S.A.S." placeholder="Nombre del proveedor o del cliente" class="w-full bg-slate-50 border rounded-xl px-3 py-2" /></label>
-        <div class="bg-[#f3f9f1] border border-[#bce4b0] rounded-xl p-3 space-y-2">
+        <div class="bg-[#f1f6fd] border border-[#b5d3f3] rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-extrabold text-[#144d14] text-[13px]">🧾 Productos de la orden</span>
-            <span id="ord-lines-total" class="font-mono text-[11px] text-[#144d14] font-bold"></span>
+            <span class="font-extrabold text-[#082c52] text-[13px]">🧾 Productos de la orden</span>
+            <span id="ord-lines-total" class="font-mono text-[11px] text-[#082c52] font-bold"></span>
           </div>
           <p class="text-[11px] text-slate-600">Agrega una línea por cada producto (por ejemplo: <strong>Zapatos</strong> 20 pares y <strong>Suelas</strong> 40 unidades). El aprendiz elige el vehículo dentro de la simulación.</p>
           <div class="grid grid-cols-[105px_1fr_76px_32px] gap-1.5 px-1.5 text-[10px] font-bold text-slate-500 uppercase">
             <span>Código</span><span>Producto</span><span class="text-center">Cantidad</span><span></span>
           </div>
           <div id="ord-lines-list" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
-          <button type="button" id="btn-ord-add-line" class="w-full py-2 rounded-lg border-2 border-dashed border-[#39a900] text-[#1b5e20] hover:bg-[#e7f7e1] text-xs font-extrabold">+ Agregar otro producto</button>
-          <label class="flex items-start gap-2 text-[#144d14] cursor-pointer"><input type="checkbox" id="ord-adapt-catalog" class="accent-[#39a900] mt-0.5" /><span><strong>Usar el catálogo de cada aprendiz:</strong> cambia los productos por los de la empresa de cada aprendiz, con las mismas cantidades.</span></label>
-          <label class="flex items-center gap-2 font-semibold text-amber-800 cursor-pointer"><input type="checkbox" id="ord-has-damage" class="accent-[#39a900]" /><span>Incluir mercancía averiada (evalúa si el aprendiz la detecta en control de calidad)</span></label>
+          <button type="button" id="btn-ord-add-line" class="w-full py-2 rounded-lg border-2 border-dashed border-[#1565c0] text-[#0b3c6e] hover:bg-[#e3f0fc] text-xs font-extrabold">+ Agregar otro producto</button>
+          <label class="flex items-start gap-2 text-[#082c52] cursor-pointer"><input type="checkbox" id="ord-adapt-catalog" class="accent-[#1565c0] mt-0.5" /><span><strong>Usar el catálogo de cada aprendiz:</strong> cambia los productos por los de la empresa de cada aprendiz, con las mismas cantidades.</span></label>
+          <label class="flex items-center gap-2 font-semibold text-amber-800 cursor-pointer"><input type="checkbox" id="ord-has-damage" class="accent-[#1565c0]" /><span>Incluir mercancía averiada (evalúa si el aprendiz la detecta en control de calidad)</span></label>
         </div>
-        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#39a900] text-white font-extrabold">📤 Enviar orden</button></div>
+        <div class="flex justify-end gap-2"><button type="button" data-act="closeModals" class="px-4 py-2 rounded-xl bg-slate-100 font-bold">Cancelar</button><button type="submit" class="px-5 py-2 rounded-xl bg-[#1565c0] text-white font-extrabold">📤 Enviar orden</button></div>
       </form>
     </div>
   </div>
@@ -947,7 +984,7 @@
   <!-- Modal Mi flota: personalización y normativa colombiana -->
   <div id="modal-fleet" class="hidden fixed inset-0 z-[125] bg-slate-900/65 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-6 shadow-2xl space-y-3 my-auto text-slate-800">
-      <div class="flex justify-between items-center border-b pb-2"><h3 class="font-extrabold text-[#1b5e20]">🚚 Mi flota · personaliza y legaliza tus vehículos</h3><button type="button" id="btn-fleet-close" aria-label="Cerrar">✕</button></div>
+      <div class="flex justify-between items-center border-b pb-2"><h3 class="font-extrabold text-[#0b3c6e]">🚚 Mi flota · personaliza y legaliza tus vehículos</h3><button type="button" id="btn-fleet-close" aria-label="Cerrar">✕</button></div>
       <div id="fleet-tabs" class="flex flex-wrap gap-1.5"></div>
       <p id="fleet-ficha" class="text-[11px] text-slate-600 bg-slate-50 border rounded-lg px-3 py-2"></p>
       <form id="form-fleet" class="grid md:grid-cols-2 gap-4 text-xs">
@@ -961,28 +998,28 @@
             <label class="space-y-1"><span class="font-bold">Municipio de matrícula</span><input name="municipio" maxlength="24" placeholder="BOGOTÁ D.C." class="w-full border rounded-lg p-2 uppercase"></label>
             <label class="space-y-1 col-span-2"><span class="font-bold">Año del modelo</span><input name="modelo" type="number" min="1980" max="2030" class="w-full border rounded-lg p-2"><span class="block text-[10px] text-slate-500">Los camiones antiguos tienen restricciones de circulación en la ciudad (pico y placa y horarios).</span></label>
             <label class="space-y-1 col-span-2"><span class="font-bold">Rótulo en la carrocería</span><input name="rotulo" maxlength="40" class="w-full border rounded-lg p-2"></label>
-            <label class="flex items-center gap-2 col-span-2"><input type="checkbox" name="logo" class="w-4 h-4 accent-[#39a900]"> Poner el logo de mi empresa en el furgón</label>
-            <label class="flex items-center gap-2 col-span-2"><input type="checkbox" name="reflectiva" class="w-4 h-4 accent-[#39a900]"> Cinta retrorreflectiva roja y blanca en la carrocería</label>
+            <label class="flex items-center gap-2 col-span-2"><input type="checkbox" name="logo" class="w-4 h-4 accent-[#1565c0]"> Poner el logo de mi empresa en el furgón</label>
+            <label class="flex items-center gap-2 col-span-2"><input type="checkbox" name="reflectiva" class="w-4 h-4 accent-[#1565c0]"> Cinta retrorreflectiva roja y blanca en la carrocería</label>
           </div>
         </div>
         <div class="space-y-3">
           <div class="rounded-xl border p-3 space-y-2">
-            <div class="font-extrabold text-[#1b5e20]">📄 Documentos y conductor</div>
-            <label class="flex items-center gap-2"><input type="checkbox" name="soat" class="w-4 h-4 accent-[#39a900]"> SOAT vigente</label>
-            <label class="flex items-center gap-2"><input type="checkbox" name="rtm" class="w-4 h-4 accent-[#39a900]"> Revisión técnico-mecánica y de emisiones vigente</label>
+            <div class="font-extrabold text-[#0b3c6e]">📄 Documentos y conductor</div>
+            <label class="flex items-center gap-2"><input type="checkbox" name="soat" class="w-4 h-4 accent-[#1565c0]"> SOAT vigente</label>
+            <label class="flex items-center gap-2"><input type="checkbox" name="rtm" class="w-4 h-4 accent-[#1565c0]"> Revisión técnico-mecánica y de emisiones vigente</label>
             <label class="block space-y-1"><span class="font-bold">Licencia de conducción del conductor</span>
               <select name="licencia" class="w-full border rounded-lg p-2"><option value="">Sin registrar</option><option>B1</option><option>B2</option><option>B3</option><option>C1</option><option>C2</option><option>C3</option></select></label>
             <p id="fleet-lic-hint" class="text-[10px] text-slate-500"></p>
           </div>
           <div class="rounded-xl border p-3 space-y-1.5">
-            <div class="font-extrabold text-[#1b5e20]">🧰 Equipo de carretera (Ley 769 de 2002, art. 30)</div>
+            <div class="font-extrabold text-[#0b3c6e]">🧰 Equipo de carretera (Ley 769 de 2002, art. 30)</div>
             <div id="fleet-kit" class="grid sm:grid-cols-2 gap-1"></div>
           </div>
           <div class="rounded-xl bg-slate-50 border p-3">
             <div class="font-extrabold text-slate-700 mb-1">Revisión de cumplimiento</div>
             <ul id="fleet-checks" class="space-y-1 text-[11px]"></ul>
           </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold">💾 Guardar vehículo</button>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-extrabold">💾 Guardar vehículo</button>
           <p class="text-[10px] text-slate-400">Valores de referencia para la práctica. En la vida real verifica siempre la norma vigente con el Ministerio de Transporte.</p>
         </div>
       </form>
@@ -992,25 +1029,25 @@
   <!-- Panel genérico de los procesos de las guías (20-procesos.js): formatos, documentos y decisiones -->
   <div id="modal-proc" class="hidden fixed inset-0 z-[130] bg-slate-900/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div id="proc-box" class="bg-white rounded-2xl max-w-xl w-full p-4 sm:p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
-      <div class="flex justify-between items-center border-b pb-2 gap-2"><h3 id="proc-title" class="font-extrabold text-[#1b5e20] text-sm"></h3></div>
+      <div class="flex justify-between items-center border-b pb-2 gap-2"><h3 id="proc-title" class="font-extrabold text-[#0b3c6e] text-sm"></h3></div>
       <div id="proc-body" class="space-y-3 max-h-[68vh] overflow-y-auto pr-1"></div>
       <div id="proc-msg" class="text-[11px] font-bold text-red-700 min-h-[1em]" role="alert"></div>
       <div class="flex justify-end gap-2 pt-1 border-t">
         <button type="button" id="btn-proc-cancel" class="px-3 py-2 rounded-lg border font-bold text-slate-600">Cancelar</button>
-        <button type="button" id="btn-proc-ok" class="px-4 py-2 rounded-lg bg-[#39a900] text-white font-bold">Confirmar</button>
+        <button type="button" id="btn-proc-ok" class="px-4 py-2 rounded-lg bg-[#1565c0] text-white font-bold">Confirmar</button>
       </div>
     </div>
   </div>
   <div id="modal-cargue" class="hidden fixed inset-0 z-[125] bg-slate-900/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-5xl w-full p-4 sm:p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
-      <div class="flex justify-between items-center border-b pb-2"><h3 id="cargue-title" class="font-extrabold text-[#1b5e20] text-sm"></h3><button type="button" id="btn-cargue-cancel" aria-label="Cerrar">✕</button></div>
+      <div class="flex justify-between items-center border-b pb-2"><h3 id="cargue-title" class="font-extrabold text-[#0b3c6e] text-sm"></h3><button type="button" id="btn-cargue-cancel" aria-label="Cerrar">✕</button></div>
       <p class="text-[11px] text-slate-600">1) Ordena las entregas como vas a hacer la ruta. 2) Toca una estiba y luego el puesto del camión (o arrástrala). Regla <strong>LIFO</strong>: lo último que entregas va adelante, junto a la cabina; lo primero, junto a las puertas. Empieza desde la cabina, sin huecos, y reparte el peso a ambos lados.</p>
       <div class="grid md:grid-cols-3 gap-4">
         <div class="space-y-2">
-          <div class="font-extrabold text-[#1b5e20]">🗺️ 1. Plan de ruta</div>
+          <div class="font-extrabold text-[#0b3c6e]">🗺️ 1. Plan de ruta</div>
           <ol id="cargue-route" class="space-y-1.5"></ol>
           <p id="cargue-route-km" class="text-[10px] text-slate-500"></p>
-          <div class="font-extrabold text-[#1b5e20] pt-2">📦 2. Estibas en el muelle</div>
+          <div class="font-extrabold text-[#0b3c6e] pt-2">📦 2. Estibas en el muelle</div>
           <div id="cargue-pallets" class="grid grid-cols-2 gap-1.5 max-h-64 overflow-y-auto"></div>
         </div>
         <div class="flex gap-2">
@@ -1023,7 +1060,7 @@
           <div class="flex justify-between text-[9px] text-slate-400 -mt-1"><span>Izquierda</span><span>Derecha</span></div>
           <ul id="cargue-metrics" class="space-y-1.5 text-[11px]"></ul>
           <div class="rounded-lg border p-2"><div class="font-extrabold text-slate-700 mb-1">🔒 Aseguramiento de la carga</div><div id="cargue-amarre" class="space-y-1"></div></div>
-          <button type="button" id="btn-cargue-ok" class="w-full py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white font-extrabold disabled:opacity-40">✅ Confirmar cargue y cerrar el camión</button>
+          <button type="button" id="btn-cargue-ok" class="w-full py-2.5 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white font-extrabold disabled:opacity-40">✅ Confirmar cargue y cerrar el camión</button>
           <p class="text-[10px] text-slate-400">Peso de referencia: 12 kg por unidad + 25 kg de la estiba de madera.</p>
         </div>
       </div>
@@ -1032,7 +1069,7 @@
   <!-- Modal documentos del despacho -->
   <div id="modal-docs" class="hidden fixed inset-0 z-[125] bg-slate-900/70 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
-      <div class="flex justify-between items-center border-b pb-2"><h3 id="docs-title" class="font-extrabold text-[#1b5e20] text-sm"></h3><button type="button" id="btn-docs-cancel" aria-label="Cerrar">✕</button></div>
+      <div class="flex justify-between items-center border-b pb-2"><h3 id="docs-title" class="font-extrabold text-[#0b3c6e] text-sm"></h3><button type="button" id="btn-docs-cancel" aria-label="Cerrar">✕</button></div>
       <p class="text-[11px] text-slate-600">Antes de salir, el despacho lleva sus documentos: la <strong>remisión</strong> (el cliente la firma), la <strong>lista de empaque</strong> (qué lleva cada estiba), la <strong>factura</strong> (cobra con IVA del 19 %) y el <strong>manifiesto de carga</strong> (ampara el viaje del camión). Deben coincidir con lo que realmente cargaste.</p>
       <div id="docs-tabs" class="flex flex-wrap gap-1.5"></div>
       <div id="docs-body" class="max-h-[50vh] overflow-y-auto pr-1"></div>
@@ -1041,21 +1078,21 @@
         <button type="button" id="btn-docs-fleet" class="px-3 py-2 rounded-lg border font-bold">🚚 Mi flota</button>
         <button type="button" id="btn-docs-force" class="px-3 py-2 rounded-lg border border-red-200 text-red-700 font-bold">Salir con errores</button>
         <button type="button" id="btn-docs-validate" class="px-3 py-2 rounded-lg bg-sky-600 text-white font-extrabold">🔎 Revisar documentos</button>
-        <button type="button" id="btn-docs-continue" class="px-3 py-2 rounded-lg bg-[#39a900] text-white font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">Continuar a portería →</button>
+        <button type="button" id="btn-docs-continue" class="px-3 py-2 rounded-lg bg-[#1565c0] text-white font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">Continuar a portería →</button>
       </div>
     </div>
   </div>
   <!-- Modal detalle de la práctica (instructor y aprendiz) -->
   <div id="modal-practica" class="hidden fixed inset-0 z-[125] bg-slate-900/65 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
-      <div class="flex justify-between items-center border-b pb-2"><h3 id="practica-title" class="font-extrabold text-[#1b5e20] text-sm"></h3><button type="button" id="btn-practica-close" aria-label="Cerrar">✕</button></div>
+      <div class="flex justify-between items-center border-b pb-2"><h3 id="practica-title" class="font-extrabold text-[#0b3c6e] text-sm"></h3><button type="button" id="btn-practica-close" aria-label="Cerrar">✕</button></div>
       <div id="practica-body" class="grid sm:grid-cols-2 gap-3"></div>
     </div>
   </div>
   <!-- Modal revisión preoperacional antes de salir por portería -->
   <div id="modal-preop" class="hidden fixed inset-0 z-[125] bg-slate-900/65 flex items-center justify-center p-4 overflow-y-auto">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-3 my-auto text-slate-800 text-xs">
-      <h3 id="pre-title" class="font-extrabold text-[#1b5e20] text-sm"></h3>
+      <h3 id="pre-title" class="font-extrabold text-[#0b3c6e] text-sm"></h3>
       <ul id="pre-list" class="space-y-1.5"></ul>
       <div class="rounded-lg border p-2 space-y-1">
         <div class="font-extrabold text-slate-700">🕒 Programación de la salida · día simulado: <span id="pre-dia" class="capitalize"></span></div>
@@ -1065,7 +1102,7 @@
       <p id="pre-verdict" class="text-[12px]"></p>
       <div class="flex gap-2 justify-end">
         <button type="button" id="btn-pre-fleet" class="px-3 py-2 rounded-lg border font-bold">🚚 Ir a Mi flota</button>
-        <button type="button" id="btn-pre-continue" class="px-3 py-2 rounded-lg bg-[#39a900] text-white font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">Salir por portería →</button>
+        <button type="button" id="btn-pre-continue" class="px-3 py-2 rounded-lg bg-[#1565c0] text-white font-extrabold disabled:opacity-40 disabled:cursor-not-allowed">Salir por portería →</button>
       </div>
     </div>
   </div>
@@ -1074,24 +1111,24 @@
     <div class="bg-white text-slate-800 rounded-2xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-auto border border-slate-200">
       <div class="flex items-center justify-between border-b pb-3">
         <div>
-          <h3 class="font-extrabold text-base text-[#1b5e20]">🧭 Guía Rápida — ¿Qué hacer y cómo manejar tu CEDI 3D?</h3>
+          <h3 class="font-extrabold text-base text-[#0b3c6e]">🧭 Guía Rápida — ¿Qué hacer y cómo manejar tu CEDI 3D?</h3>
           <p class="text-[11px] text-slate-500">Manual práctico para diseñar tu centro de distribución y ejecutar órdenes WMS.</p>
         </div>
         <button data-act="close3DGuide" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-slate-600">✕</button>
       </div>
       <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
-        <button data-guide-tab="arch" class="guide-tab-btn py-2 rounded-lg bg-[#39a900] text-white">1. Diseñar Bodega</button>
+        <button data-guide-tab="arch" class="guide-tab-btn py-2 rounded-lg bg-[#1565c0] text-white">1. Diseñar Bodega</button>
         <button data-guide-tab="sim" class="guide-tab-btn py-2 rounded-lg text-slate-600">2. Ejecutar Órdenes</button>
         <button data-guide-tab="ctrl" class="guide-tab-btn py-2 rounded-lg text-slate-600">3. Controles 3D</button>
       </div>
       <div id="guide-tab-arch" class="space-y-2.5 text-xs text-slate-700">
-        <div class="bg-[#f3f9f1] border border-[#bce4b0] rounded-xl p-3"><strong>Paso 1 · Configura tu Empresa:</strong> Pulsa <em>🏢 Empresa</em>, sube tu logo (se proyecta en la fachada 3D), define misión/visión y crea tu catálogo de productos propios (SKUs).</div>
+        <div class="bg-[#f1f6fd] border border-[#b5d3f3] rounded-xl p-3"><strong>Paso 1 · Configura tu Empresa:</strong> Pulsa <em>🏢 Empresa</em>, sube tu logo (se proyecta en la fachada 3D), define misión/visión y crea tu catálogo de productos propios (SKUs).</div>
         <div class="bg-slate-50 border rounded-xl p-3"><strong>Paso 2 · Ubica y Ajusta en 3D:</strong> Elige una Zona o Activo a la izquierda. Verás una silueta verde (o roja si está ocupado). Arrastra objetos ya puestos, usa <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">R</kbd> para girar, <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Shift+clic</kbd> para colocar varios y <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Ctrl+Z</kbd> para deshacer.</div>
         <div class="bg-slate-50 border rounded-xl p-3"><strong>Paso 3 · Carga Estibas y Racks:</strong> Las estibas se colocan <strong>vacías</strong>. Haz clic sobre cualquier estiba o rack para agregar uno o varios SKUs de tu catálogo en el panel derecho <em>📦 Mercancía</em>.</div>
         <div class="bg-amber-50 border border-amber-300 rounded-xl p-3"><strong>Paso 4 · Guarda y Exporta:</strong> Revisa tu puntaje en el <em>Validador Inteligente</em>, pulsa <strong>☁️ Guardar</strong> y descarga tu inventario con <strong>📦 CSV</strong>.</div>
       </div>
       <div id="guide-tab-sim" class="hidden space-y-2.5 text-xs text-slate-700">
-        <div class="bg-[#f3f9f1] border border-[#bce4b0] rounded-xl p-3"><strong>1. Sigue la Ruta Luminosa:</strong> Las flechas verdes en el piso, el pilar luminoso y el letrero flotante te guían al punto exacto de cada paso.</div>
+        <div class="bg-[#f1f6fd] border border-[#b5d3f3] rounded-xl p-3"><strong>1. Sigue la Ruta Luminosa:</strong> Las flechas verdes en el piso, el pilar luminoso y el letrero flotante te guían al punto exacto de cada paso.</div>
         <div class="bg-slate-50 border rounded-xl p-3"><strong>2. Colisiones Reales y Puertas:</strong> Debes rodear estanterías y mesas. Cuando llegues a un portón o puerta cerrada, pulsa <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">E</kbd> (o el botón amarillo) para abrirlo.</div>
         <div class="bg-amber-50 border border-amber-300 rounded-xl p-3"><strong>3. Control de Calidad (Averías):</strong> Si tu orden tiene avería QC, pulsa primero <strong>⚠️ Reportar Avería QC</strong> antes de escanear para no perder 0.7 puntos.</div>
         <div class="bg-slate-50 border rounded-xl p-3"><strong>4. Auditoría 2do Nivel:</strong> En órdenes integrales debes subir realmente por la escalera lateral del Mezanine (3.4 m) para poder escanear el paso.</div>
@@ -1103,7 +1140,7 @@
         <div class="bg-slate-50 border rounded-xl p-3"><strong>✏️ Atajos Editor:</strong> <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Ctrl+Z</kbd> Deshacer · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Ctrl+Y</kbd> Rehacer · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Ctrl+D</kbd> Duplicar · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">R</kbd> Girar · <kbd class="px-1 bg-slate-200 rounded font-mono font-bold">Supr</kbd> Borrar.</div>
       </div>
       <div class="flex justify-end pt-2 border-t">
-        <button data-act="close3DGuide" class="px-5 py-2 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">¡Entendido!</button>
+        <button data-act="close3DGuide" class="px-5 py-2 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold shadow">¡Entendido!</button>
       </div>
     </div>
   </div>

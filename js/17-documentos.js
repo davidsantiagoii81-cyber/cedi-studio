@@ -63,7 +63,7 @@ function openDocsModal(ord, onDone) {
 }
 const DOC_TABS = [['rem', '🧾 Remisiones'], ['emp', '📦 Lista de empaque'], ['fac', '💵 Facturas'], ['man', '🚛 Manifiesto de carga']];
 function renderDocsTabs(res) {
-  $id('docs-tabs').innerHTML = DOC_TABS.map(([k, t]) => `<button type="button" data-dtab="${k}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${DOCS.tab === k ? 'bg-[#39a900] border-[#39a900] text-white' : 'bg-white text-slate-700'}">${t}${res ? (res[k].length ? ' ✘' : ' ✔') : ''}</button>`).join('');
+  $id('docs-tabs').innerHTML = DOC_TABS.map(([k, t]) => `<button type="button" data-dtab="${k}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${DOCS.tab === k ? 'bg-[#1565c0] border-[#1565c0] text-white' : 'bg-white text-slate-700'}">${t}${res ? (res[k].length ? ' ✘' : ' ✔') : ''}</button>`).join('');
   $id('docs-tabs').querySelectorAll('[data-dtab]').forEach(b => b.onclick = () => { DOCS.tab = b.dataset.dtab; document.querySelectorAll('#docs-body [data-doc]').forEach(d => d.classList.toggle('hidden', d.dataset.doc !== DOCS.tab)); renderDocsTabs(DOCS.res); });
 }
 const docVal = name => { const el = document.querySelector(`#docs-body [name="${name}"]`); return el ? el.value.trim() : ''; };
@@ -111,7 +111,7 @@ $on('btn-docs-validate', 'click', () => {
   if (DOCS.ok1 === null && DOC_TABS.every(([k]) => lleno(k))) DOCS.ok1 = okN;
   renderDocsTabs(r);
   $id('docs-result').innerHTML = okN === 4
-    ? '<p class="text-[#144d14] font-bold">✅ Los 4 documentos están correctos. Ya puedes ir a portería.</p>'
+    ? '<p class="text-sky-700 font-bold">✅ Los 4 documentos están correctos. Ya puedes ir a portería.</p>'
     : DOC_TABS.filter(([k]) => r[k].length).map(([k, t]) => `<div class="mb-1"><strong>${t}</strong><ul class="list-disc ml-4 text-red-700">${r[k].slice(0, 4).map(e => `<li>${esc(e)}</li>`).join('')}${r[k].length > 4 ? `<li>… y ${r[k].length - 4} más</li>` : ''}</ul></div>`).join('');
   $id('btn-docs-continue').disabled = okN < 4;
   (okN === 4 ? sfx.ok : sfx.err).call(sfx);
@@ -154,9 +154,9 @@ function mostrarRemisionFirmada(stop, entregado, novedad, onClose) {
     <div class="text-[11px] text-slate-500">${esc(stop.n)} · ${esc(stop.dir)}</div>
     <table class="w-full text-[11px] mt-2"><tr class="text-slate-500"><td>Producto</td><td class="text-right">Remisión</td><td class="text-right">Recibido</td></tr>
     ${skus.map(k => `<tr class="${rem && (rem[k] || 0) !== entregado[k] ? 'text-red-700 font-bold' : ''}"><td>${esc(k)}</td><td class="text-right font-mono">${rem ? rem[k] || 0 : '—'}</td><td class="text-right font-mono">${entregado[k]}</td></tr>`).join('')}</table>
-    ${novedad || dif ? `<p class="mt-2 text-[11px] bg-amber-50 border border-amber-200 rounded p-2"><strong>Novedad anotada por el cliente:</strong> ${esc(novedad || 'la remisión no coincide con lo recibido; firma solo lo que llegó.')}</p>` : '<p class="mt-2 text-[11px] text-[#144d14] font-bold">Recibido a satisfacción.</p>'}
+    ${novedad || dif ? `<p class="mt-2 text-[11px] bg-amber-50 border border-amber-200 rounded p-2"><strong>Novedad anotada por el cliente:</strong> ${esc(novedad || 'la remisión no coincide con lo recibido; firma solo lo que llegó.')}</p>` : '<p class="mt-2 text-[11px] text-sky-700 font-bold">Recibido a satisfacción.</p>'}
     <div class="mt-2 flex items-end gap-3"><img src="${firmaCanvas(nombre)}" alt="Firma" class="h-12"><div class="text-[10px] text-slate-500">Recibió: <strong>${esc(nombre)}</strong><br>${new Date().toLocaleString('es-CO')}</div></div>
-    <button type="button" data-cp-ok class="mt-3 w-full py-2 rounded-xl bg-[#39a900] text-white font-extrabold">Cerrar puertas y continuar la ruta</button>`, onClose);
+    <button type="button" data-cp-ok class="mt-3 w-full py-2 rounded-xl bg-[#1565c0] text-white font-extrabold">Cerrar puertas y continuar la ruta</button>`, onClose);
   return !!dif;
 }
 // Panel sobre la ciudad que detiene la conducción mientras está abierto (puertas abiertas)

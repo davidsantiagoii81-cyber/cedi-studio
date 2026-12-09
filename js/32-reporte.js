@@ -49,10 +49,10 @@ function htmlReporte(R) {
   const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
   const ESTADO = { completada: 'A tiempo', vencida: 'Vencida', pendiente: 'Pendiente' };
   const TIPO = { inbound: 'Recepción', outbound: 'Despacho' };
-  const titulo = t => `<h3 class="text-[13px] font-extrabold text-[#1b5e20] border-b border-[#1b5e20]/30 pb-1 mt-5 mb-2">${t}</h3>`;
+  const titulo = t => `<h3 class="text-[13px] font-extrabold text-[#0b3c6e] border-b border-[#0b3c6e]/30 pb-1 mt-5 mb-2">${t}</h3>`;
   return `
-  <header class="flex justify-between items-start border-b-2 border-[#1b5e20] pb-3">
-    <div><div class="text-[10px] font-bold uppercase tracking-wider text-[#2e7d32]">CEDI Studio · Formación logística</div>
+  <header class="flex justify-between items-start border-b-2 border-[#0b3c6e] pb-3">
+    <div><div class="text-[10px] font-bold uppercase tracking-wider text-[#0d47a1]">CEDI Studio · Formación logística</div>
       <h2 class="text-xl font-extrabold text-slate-900">Reporte de seguimiento del aprendiz</h2></div>
     <div class="text-right text-[10px] text-slate-500">Generado el<br><strong class="text-slate-800">${esc(new Date().toLocaleString('es-CO'))}</strong></div>
   </header>

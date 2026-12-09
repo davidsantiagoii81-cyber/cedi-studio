@@ -179,9 +179,11 @@ service cloud.firestore {
         allow update: if isCreator()
           // Cada quien edita su nombre (y puede borrar su clave antigua), nunca rol, aprobación ni grupo
           || (hasAcct() && myId() == userId && noPass()
-              && changed().hasOnly(['name', 'spec', 'pass', 'mustChangePass', 'datos'])
+              && changed().hasOnly(['name', 'spec', 'pass', 'mustChangePass', 'datos', 'ultimoIngreso'])
               && !('mustChangePass' in incoming())   // solo puede QUITARSE la marca, nunca ponérsela/quitarla a otro
               && (!changed().hasAny(['datos']) || validDatos(incoming().datos))
+              // Último ingreso: solo con la hora del servidor (alerta de aprendices rezagados)
+              && (!changed().hasAny(['ultimoIngreso']) || incoming().ultimoIngreso == request.time)
               && str(incoming().name, 120))
           // El instructor edita datos básicos de SUS aprendices y les restablece el acceso
           || (isInstructor() && resource.data.role == 'apprentice'
@@ -341,9 +343,9 @@ service cloud.firestore {
           && incoming().keys().hasOnly(['type', 'userId', 'role', 'instructorId', 'at', 'detail', 'ua', 'targetId'])
           && incoming().userId == myId() && incoming().role == acct().role
           && incoming().at == request.time
-          && incoming().type in ['fallos_previos', 'permiso_denegado', 'cambio_clave', 'restablecer_acceso', 'error_app', 'comentario']
-          // Los comentarios de los usuarios pueden ser más largos que los eventos automáticos
-          && (str(incoming().detail, 200) || (incoming().type == 'comentario' && str(incoming().detail, 600)))
+          && incoming().type in ['fallos_previos', 'permiso_denegado', 'cambio_clave', 'restablecer_acceso', 'error_app', 'comentario', 'solicitud_datos']
+          // Los comentarios y las solicitudes sobre datos personales pueden ser más largos que los eventos automáticos
+          && (str(incoming().detail, 200) || (incoming().type in ['comentario', 'solicitud_datos'] && str(incoming().detail, 600)))
           && str(incoming().ua, 200)
           && (!('targetId' in incoming()) || str(incoming().targetId, 80))
           && ((acct().role == 'instructor' && incoming().instructorId == myId())

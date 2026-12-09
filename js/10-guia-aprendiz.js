@@ -19,7 +19,7 @@ function switchGuideTab(tab) {
   document.querySelectorAll('.guide-tab-btn').forEach(btn => {
     const active = btn.dataset.guideTab === tab;
     btn.className = active
-      ? 'guide-tab-btn py-2 rounded-lg bg-[#39a900] text-white'
+      ? 'guide-tab-btn py-2 rounded-lg bg-[#1565c0] text-white'
       : 'guide-tab-btn py-2 rounded-lg text-slate-600 hover:bg-slate-200';
   });
 }
@@ -65,7 +65,7 @@ window.updateArchitectGuide = function () {
     row.innerHTML = `<span class="truncate">${st.done ? '✅' : '○'} ${esc(st.label)}</span>`;
     if (!st.done) {
       const btn = document.createElement('button');
-      btn.className = 'px-2 py-0.5 rounded bg-[#39a900] hover:bg-[#44c700] text-white text-[10px] font-bold shrink-0';
+      btn.className = 'px-2 py-0.5 rounded bg-[#1565c0] hover:bg-[#1e88e5] text-white text-[10px] font-bold shrink-0';
       btn.textContent = st.action;
       btn.addEventListener('click', st.fn);
       row.appendChild(btn);

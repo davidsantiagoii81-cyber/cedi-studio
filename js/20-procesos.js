@@ -107,8 +107,8 @@ function procPanelSiguiente(o) { setTimeout(() => procPanel(o), 0); return 'keep
 // Utilidades de formularios dentro del panel
 const val = (body, name) => { const el = body.querySelector(`[name="${name}"]`); if (!el) return ''; if (el.type === 'checkbox') return el.checked; if (el.type === 'radio') { const c = body.querySelector(`[name="${name}"]:checked`); return c ? c.value : ''; } return el.value; };
 const num = (body, name) => { const v = String(val(body, name)).replace(',', '.').trim(); return v === '' ? NaN : Number(v); };
-const radios = (name, opts) => opts.map(([v, t]) => `<label class="flex items-start gap-2 p-2 rounded-lg border hover:bg-slate-50 cursor-pointer"><input type="radio" name="${name}" value="${esc(v)}" class="mt-0.5 accent-[#39a900]"><span>${t}</span></label>`).join('');
-const checks = (name, opts) => opts.map(([v, t]) => `<label class="flex items-start gap-2 p-2 rounded-lg border hover:bg-slate-50 cursor-pointer"><input type="checkbox" name="${name}_${esc(v)}" class="mt-0.5 accent-[#39a900]"><span>${t}</span></label>`).join('');
+const radios = (name, opts) => opts.map(([v, t]) => `<label class="flex items-start gap-2 p-2 rounded-lg border hover:bg-slate-50 cursor-pointer"><input type="radio" name="${name}" value="${esc(v)}" class="mt-0.5 accent-[#1565c0]"><span>${t}</span></label>`).join('');
+const checks = (name, opts) => opts.map(([v, t]) => `<label class="flex items-start gap-2 p-2 rounded-lg border hover:bg-slate-50 cursor-pointer"><input type="checkbox" name="${name}_${esc(v)}" class="mt-0.5 accent-[#1565c0]"><span>${t}</span></label>`).join('');
 const chk = (body, name, v) => !!val(body, `${name}_${v}`);
 const caja = (t, html, cls = 'bg-slate-50') => `<div class="rounded-xl border p-3 ${cls}"><div class="font-extrabold text-slate-800 mb-1">${t}</div>${html}</div>`;
 const nota = (txt, tipo = 'info') => `<div class="p-2.5 rounded-lg text-[11px] ${tipo === 'warn' ? 'bg-amber-50 border border-amber-200 text-amber-900' : tipo === 'err' ? 'bg-red-50 border border-red-200 text-red-800' : 'bg-sky-50 border border-sky-200 text-sky-900'}">${txt}</div>`;
@@ -116,7 +116,7 @@ const nota = (txt, tipo = 'info') => `<div class="p-2.5 rounded-lg text-[11px] $
 function procResultado(title, items, onNext) {
   procPanel({
     title, cancel: false, ok: 'Continuar',
-    html: `<ul class="space-y-1 text-[12px]">${items.map(([ok, t]) => `<li class="flex gap-2 ${ok === null ? 'text-slate-600' : ok ? 'text-[#144d14]' : 'text-red-700'}"><span>${ok === null ? '•' : ok ? '✔' : '✘'}</span><span>${t}</span></li>`).join('')}</ul>`,
+    html: `<ul class="space-y-1 text-[12px]">${items.map(([ok, t]) => `<li class="flex gap-2 ${ok === null ? 'text-slate-600' : ok ? 'text-sky-700' : 'text-red-700'}"><span>${ok === null ? '•' : ok ? '✔' : '✘'}</span><span>${t}</span></li>`).join('')}</ul>`,
     onOk: () => { setTimeout(onNext, 0); return true; }
   });
 }

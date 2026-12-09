@@ -115,13 +115,13 @@ function intvModal() {
   m.id = 'modal-hallazgo';
   m.className = 'hidden fixed inset-0 z-[80] bg-black/60 flex items-center justify-center p-4';
   m.innerHTML = `<div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-5 space-y-3 text-slate-800">
-    <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-[#1b5e20]">🔎 Registrar hallazgo de interventoría</h3><button type="button" data-intv-close class="text-slate-400 text-lg leading-none">✕</button></div>
+    <div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-[#0b3c6e]">🔎 Registrar hallazgo de interventoría</h3><button type="button" data-intv-close class="text-slate-400 text-lg leading-none">✕</button></div>
     <div id="hz-where" class="text-xs bg-slate-50 border border-slate-200 rounded-lg p-2"></div>
     <label class="block text-xs font-bold">Tipo de hallazgo<select id="hz-tipo" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs">${Object.entries(INTV_TIPOS).map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></label>
     <label class="block text-xs font-bold">Gravedad<select id="hz-grav" class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs"><option value="leve">Leve: mejora sugerida</option><option value="moderada" selected>Moderada: debe corregirse</option><option value="critica">Crítica: riesgo o error grave</option></select></label>
     <label class="block text-xs font-bold">Qué encontraste y qué deben mejorar<textarea id="hz-texto" rows="4" maxlength="600" placeholder="Ej.: La estiba de químicos está en el rack de alimentos. Reubíquenla en la zona de químicos y actualicen el kárdex." class="mt-1 w-full border border-slate-300 rounded-lg px-2 py-1.5 text-xs"></textarea></label>
     <p id="hz-msg" class="text-xs text-red-600"></p>
-    <div class="flex gap-2 justify-end"><button type="button" data-intv-close class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">Cancelar</button><button type="button" id="btn-hz-save" class="px-4 py-1.5 rounded-lg bg-[#39a900] text-white text-xs font-extrabold">Guardar hallazgo</button></div>
+    <div class="flex gap-2 justify-end"><button type="button" data-intv-close class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold">Cancelar</button><button type="button" id="btn-hz-save" class="px-4 py-1.5 rounded-lg bg-[#1565c0] text-white text-xs font-extrabold">Guardar hallazgo</button></div>
   </div>`;
   document.body.appendChild(m);
   m.querySelectorAll('[data-intv-close]').forEach(b => b.addEventListener('click', () => m.classList.add('hidden')));
@@ -193,7 +193,7 @@ function intvItemHTML(h, rol) {
   }
   const resp = h.respuesta ? `<div class="mt-1 pl-2 border-l-2 border-amber-400"><span class="font-bold">Respuesta${h.respPor ? ' de ' + esc(h.respPor) : ''}:</span> ${esc(h.respuesta)}${h.respAt ? ` <span class="opacity-60">(${esc(intvFecha(h.respAt))})</span>` : ''}</div>` : '';
   const corr = rol === 'apr' && h.estado === 'abierto'
-    ? `<div class="mt-2 space-y-1"><textarea data-hz-resp="${esc(h.id)}" rows="2" maxlength="600" placeholder="¿Qué hicieron para corregirlo?" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-800"></textarea><button type="button" data-hz-corr="${esc(h.id)}" class="px-3 py-1 rounded-lg bg-[#39a900] text-white font-bold">✅ Marcar corregido</button></div>` : '';
+    ? `<div class="mt-2 space-y-1"><textarea data-hz-resp="${esc(h.id)}" rows="2" maxlength="600" placeholder="¿Qué hicieron para corregirlo?" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs text-slate-800"></textarea><button type="button" data-hz-corr="${esc(h.id)}" class="px-3 py-1 rounded-lg bg-[#1565c0] text-white font-bold">✅ Marcar corregido</button></div>` : '';
   const dark = rol === 'inst';
   return `<div data-hz-card="${esc(h.id)}" class="rounded-xl border ${dark ? 'border-slate-700 bg-slate-900/80 text-slate-200' : 'border-slate-200 bg-white text-slate-700'} p-2.5 text-[11px] space-y-1">
     <div class="flex flex-wrap items-center gap-1"><span class="font-extrabold font-mono" style="color:${e.css}">H${h.num || '?'}</span><span class="px-1.5 rounded-full text-[10px] font-bold ${e.c}">${e.t}</span><span class="px-1.5 rounded-full text-[10px] font-bold ${g.c}">${g.t}</span></div>

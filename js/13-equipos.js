@@ -121,7 +121,7 @@ function buildEquipmentModel(typeId) {
       bx(forks, 0.9, 0.08, 0.8, steel, 0, 0.1, -0.35);
       [[-0.42, -0.7], [0.42, -0.7], [-0.42, 0.0], [0.42, 0.0]].forEach(([x, z]) => bx(forks, 0.05, 1.0, 0.05, yellow, x, 0.6, z));
       bx(forks, 0.9, 0.05, 0.05, yellow, 0, 1.1, -0.7); bx(forks, 0.05, 0.05, 0.7, yellow, -0.42, 1.1, -0.35); bx(forks, 0.05, 0.05, 0.7, yellow, 0.42, 1.1, -0.35);
-      bx(forks, 0.5, 0.3, 0.1, M3(0x0f172a, { emissive: 0x39a900, emissiveIntensity: 0.6 }), 0, 1.15, -0.7);
+      bx(forks, 0.5, 0.3, 0.1, M3(0x0f172a, { emissive: 0x1565c0, emissiveIntensity: 0.6 }), 0, 1.15, -0.7);
       [[-0.4, -0.85], [0.4, -0.85], [-0.4, 0.6], [0.4, 0.6]].forEach(([x, z], i) => eqWheel(g, i, 0.14, 0.1, x, 0.14, z));
       eqBeacon(g, 3.1, -0.1);
       break;
@@ -151,7 +151,7 @@ function buildEquipmentModel(typeId) {
       for (let x = -L / 2 + 0.3; x <= L / 2 - 0.3; x += 1.2) [-0.4, 0.4].forEach(z => bx(g, 0.06, 0.8, 0.06, dk, x, 0.4, z));
       for (let x = -L / 2 + 0.15; x < L / 2; x += 0.3) cyl(g, 0.045, 0.86, steel, x, 0.8, 0, Math.PI / 2, 0);
       cargoBox(g, '#c28546', 0.5, 0.34, 0.5, -1.5, 1.08, 0); cargoBox(g, '#10b981', 0.45, 0.3, 0.45, 1.2, 1.06, 0);
-      bx(g, 0.3, 0.3, 0.3, M3(0x0f172a, { emissive: 0x39a900, emissiveIntensity: 0.6 }), L / 2 - 0.2, 1.3, 0.55);
+      bx(g, 0.3, 0.3, 0.3, M3(0x0f172a, { emissive: 0x1565c0, emissiveIntensity: 0.6 }), L / 2 - 0.2, 1.3, 0.55);
       break;
     }
     case 'eq_estacion_carga':

@@ -49,7 +49,7 @@ function openCargueModal(ord, onDone) {
   CARGUE.route = CARGUE.stops.map(s => s.id);
   CARGUE.pallets = estibasDeOrden(ord, CARGUE.stops);
   CARGUE.slots = Array(v.pallets).fill(null); // índice = fila*2 + lado; fila 0 = junto a la cabina
-  $id('cargue-amarre').innerHTML = AMARRE.map(([k, t]) => `<label class="flex items-center gap-2 text-[11px]"><input type="checkbox" name="am_${k}" class="w-4 h-4 accent-[#39a900]">${esc(t)}</label>`).join('');
+  $id('cargue-amarre').innerHTML = AMARRE.map(([k, t]) => `<label class="flex items-center gap-2 text-[11px]"><input type="checkbox" name="am_${k}" class="w-4 h-4 accent-[#1565c0]">${esc(t)}</label>`).join('');
   $id('cargue-amarre').onchange = () => renderCargue();
   $id('cargue-title').textContent = `Plan de ruta y cargue · ${ord.code} · ${v.name}`;
   $id('modal-cargue').classList.remove('hidden');
@@ -81,7 +81,7 @@ function renderCargue() {
   // Estibas por cargar
   const placed = new Set(CARGUE.slots.filter(Boolean));
   const pend = CARGUE.pallets.filter(p => !placed.has(p.id));
-  $id('cargue-pallets').innerHTML = pend.length ? pend.map(p => palletChip(p, CARGUE.sel === p.id)).join('') : '<p class="text-[11px] text-[#144d14] font-bold">✔ Todas las estibas están en el vehículo.</p>';
+  $id('cargue-pallets').innerHTML = pend.length ? pend.map(p => palletChip(p, CARGUE.sel === p.id)).join('') : '<p class="text-[11px] text-sky-700 font-bold">✔ Todas las estibas están en el vehículo.</p>';
   $id('cargue-pallets').querySelectorAll('[data-pal]').forEach(b => {
     b.onclick = () => { CARGUE.sel = CARGUE.sel === b.dataset.pal ? null : b.dataset.pal; renderCargue(); };
     b.ondragstart = e => { e.dataTransfer.setData('text/plain', b.dataset.pal); CARGUE.sel = b.dataset.pal; };
@@ -93,7 +93,7 @@ function renderCargue() {
     const pid = CARGUE.slots[i], p = pid && CARGUE.pallets.find(x => x.id === pid);
     html += p
       ? `<button type="button" data-slot="${i}" class="h-14 rounded-lg text-white text-[10px] font-bold leading-tight p-1 shadow-inner" style="background:${stopColor(p.stop)}" title="Clic para devolverla al muelle">${esc(p.id)} · entrega ${ordenEntrega(p.stop)}<br>${esc(p.sku)} · ${p.units} un<br>${fmtKg(p.kg)}</button>`
-      : `<button type="button" data-slot="${i}" class="h-14 rounded-lg border-2 border-dashed ${CARGUE.sel ? 'border-[#39a900] bg-[#f3f9f1]' : 'border-slate-300 bg-white'} text-[10px] text-slate-400">Fila ${Math.floor(i / 2) + 1} · ${i % 2 ? 'der.' : 'izq.'}</button>`;
+      : `<button type="button" data-slot="${i}" class="h-14 rounded-lg border-2 border-dashed ${CARGUE.sel ? 'border-[#1565c0] bg-[#f1f6fd]' : 'border-slate-300 bg-white'} text-[10px] text-slate-400">Fila ${Math.floor(i / 2) + 1} · ${i % 2 ? 'der.' : 'izq.'}</button>`;
   }
   html += '</div><div class="text-center text-[10px] font-extrabold text-slate-500 bg-slate-200 rounded-b-xl py-1">🚪 PUERTAS (atrás)</div>';
   $id('cargue-bed').innerHTML = html;
@@ -104,13 +104,13 @@ function renderCargue() {
     b.ondrop = e => { e.preventDefault(); const pid = e.dataTransfer.getData('text/plain'); if (pid && !CARGUE.slots[i]) { CARGUE.slots[i] = pid; CARGUE.sel = null; renderCargue(); } };
   });
   const ev = evaluarCargue();
-  $id('cargue-metrics').innerHTML = ev.items.map(x => `<li class="flex gap-1.5 ${x.ok ? 'text-[#144d14]' : 'text-red-700'}"><span>${x.ok ? '✔' : '✘'}</span><span>${x.txt}</span></li>`).join('');
+  $id('cargue-metrics').innerHTML = ev.items.map(x => `<li class="flex gap-1.5 ${x.ok ? 'text-sky-700' : 'text-red-700'}"><span>${x.ok ? '✔' : '✘'}</span><span>${x.txt}</span></li>`).join('');
   $id('cargue-cg').style.top = `${Math.max(0, Math.min(100, ev.cgPct))}%`;
   $id('cargue-lr').style.left = `${Math.max(0, Math.min(100, 50 + ev.lrPct / 2))}%`;
   $id('btn-cargue-ok').disabled = ev.placed === 0;
 }
 function palletChip(p, sel) {
-  return `<button type="button" draggable="true" data-pal="${p.id}" class="px-2 py-1.5 rounded-lg text-left text-[10px] font-bold border-2 ${sel ? 'border-[#39a900] ring-2 ring-[#39a900]/40' : 'border-transparent'}" style="background:${stopColor(p.stop)}22;color:#0f172a">
+  return `<button type="button" draggable="true" data-pal="${p.id}" class="px-2 py-1.5 rounded-lg text-left text-[10px] font-bold border-2 ${sel ? 'border-[#1565c0] ring-2 ring-[#1565c0]/40' : 'border-transparent'}" style="background:${stopColor(p.stop)}22;color:#0f172a">
     <span class="inline-block w-2.5 h-2.5 rounded-full mr-1 align-middle" style="background:${stopColor(p.stop)}"></span>${esc(p.id)} · entrega ${ordenEntrega(p.stop)}<br><span class="font-normal">${esc(p.sku)} · ${p.units} un · ${fmtKg(p.kg)}</span></button>`;
 }
 

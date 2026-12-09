@@ -10,10 +10,10 @@ function switchNav(sec) {
     const act = btn.dataset.instNav === sec;
     const isMaster = btn.dataset.instNav === 'master';
     btn.className = act
-      ? 'inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#39a900] text-white font-semibold'
+      ? 'inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-[#1565c0] text-white font-semibold'
       : isMaster
       ? 'inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-amber-200 hover:bg-amber-400/20 border border-amber-400/30'
-      : 'inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-emerald-100 hover:bg-white/10';
+      : 'inst-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sky-100 hover:bg-white/10';
   });
   populateCascadingFilters();
   renderActiveInstructorView();
@@ -68,6 +68,7 @@ function renderDashboard() {
   $id('kpi-dash-orders').textContent = pending;
   $id('kpi-dash-avg').textContent = habil ? `${Math.round(hechas / habil * 100)} %` : '—';
   if (typeof renderDespachosGrupo === 'function') renderDespachosGrupo();
+  if (typeof renderAtencion === 'function') renderAtencion();
 
   const box = $id('dash-groups-list');
   if (!fichas.length) {
@@ -80,17 +81,18 @@ function renderDashboard() {
     return `
       <div class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-[#e7f7e1] text-[#1b5e20] flex items-center justify-center font-bold">👥</div>
+          <div class="w-10 h-10 rounded-xl bg-[#e3f0fc] text-[#0b3c6e] flex items-center justify-center font-bold">👥</div>
           <div>
             <div class="font-extrabold text-sm text-slate-900">${esc(f.code)}</div>
-            <div class="text-xs text-slate-600">${sc ? esc(sc.name) : ''} · Jornada: ${esc(f.shift)} · Cód: <strong class="font-mono text-[#1b5e20]">${esc(f.inviteCode)}</strong></div>
+            <div class="text-xs text-slate-600">${sc ? esc(sc.name) : ''} · Jornada: ${esc(f.shift)} · Cód: <strong class="font-mono text-[#0b3c6e]">${esc(f.inviteCode)}</strong></div>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <span class="px-3 py-1 rounded-full bg-[#e7f7e1] text-[#144d14] text-xs font-bold">👥 ${count} estudiantes</span>
+          <span class="px-3 py-1 rounded-full bg-sky-50 text-sky-800 text-xs font-bold">👥 ${count} estudiantes</span>
+          <button data-act="exportarFichaExcel" data-a1="${esc(f.id)}" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold" title="Descargar el seguimiento de la ficha en Excel: asistencia, guías, órdenes y hallazgos">📊 Excel</button>
           <button data-act="openGuiasFicha" data-a1="${esc(f.id)}" class="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 border border-violet-200 text-violet-800 text-xs font-bold" title="Habilitar guías de aprendizaje y ver el avance de la ficha">📚 Guías</button>
           <button data-act="openZonesModal" data-a1="${esc(f.id)}" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold" title="Activar Cuarto Frío y Equipos de Manutención para toda la ficha">❄️🚜 Zonas</button>
-          <button data-act="viewFichaStudents" data-a1="${esc(f.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-bold">👁 Ver detalle</button>
+          <button data-act="viewFichaStudents" data-a1="${esc(f.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-bold">👁 Ver detalle</button>
         </div>
       </div>`;
   }).join('');
@@ -110,20 +112,20 @@ function renderGroups() {
             <h3 class="font-extrabold text-sm text-slate-900">🏫 ${esc(sc.name)}</h3>
             <p class="text-xs text-slate-500">${esc(sc.city)} ${isSuperAdmin() && owner ? '· Instructor: ' + esc(owner.name) : ''}</p>
           </div>
-          <span class="text-xs font-mono font-bold text-[#1b5e20]">${scFichas.length} Ficha(s)</span>
+          <span class="text-xs font-mono font-bold text-[#0b3c6e]">${scFichas.length} Ficha(s)</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
           ${scFichas.map(f => {
             const cnt = students.filter(s => s.fichaId === f.id).length;
             return `
-              <div class="bg-[#f8faf8] border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="bg-[#f8fafc] border border-slate-200 rounded-xl p-3.5 space-y-2">
                 <div class="flex justify-between items-center"><span class="font-mono font-extrabold text-sm text-slate-900">Ficha ${esc(f.code)}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200">${esc(f.shift)}</span></div>
                 ${resumenGruposFicha(f, students)}
                 <div class="flex items-center justify-between text-xs text-slate-600"><span>Aprendices: <strong>${cnt}</strong> · Guías: <strong>${fichaGuias(f).length}/${GUIAS.length}</strong></span><button data-act="openGuiasFicha" data-a1="${esc(f.id)}" class="text-[11px] font-bold text-violet-700 hover:underline">📚 Guías</button></div>
-                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border ${inviteExpired(f) ? 'border-red-300' : 'border-[#bce4b0]'}">
-                  <span class="font-mono font-extrabold text-xs ${inviteExpired(f) ? 'text-red-600 line-through' : 'text-[#1b5e20]'}">${esc(f.inviteCode)}</span>
+                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border ${inviteExpired(f) ? 'border-red-300' : 'border-[#b5d3f3]'}">
+                  <span class="font-mono font-extrabold text-xs ${inviteExpired(f) ? 'text-red-600 line-through' : 'text-[#0b3c6e]'}">${esc(f.inviteCode)}</span>
                   <span class="flex gap-2">
-                    ${inviteExpired(f) ? '' : `<button data-act="copyCode" data-a1="${esc(f.inviteCode)}" class="text-[11px] font-bold text-[#39a900] hover:underline">Copiar</button>`}
+                    ${inviteExpired(f) ? '' : `<button data-act="copyCode" data-a1="${esc(f.inviteCode)}" class="text-[11px] font-bold text-[#1565c0] hover:underline">Copiar</button>`}
                     <button data-act="renewInviteCode" data-a1="${esc(f.id)}" class="text-[11px] font-bold text-sky-700 hover:underline" title="Crear un código nuevo; el anterior deja de servir">🔄 Renovar</button>
                   </span>
                 </div>
@@ -178,16 +180,16 @@ function renderApprentices() {
     return `
       <tr class="hover:bg-slate-50">
         <td class="p-3"><div class="font-bold text-slate-900">${esc(st.name)}</div><div class="font-mono text-[10px] text-slate-500">CC: ${esc(st.doc)}${st.needsReset ? ' <span class="px-1.5 rounded bg-red-100 text-red-700 font-bold" title="Su cuenta antigua no se pudo migrar: usa 🔑 Acceso">restablecer acceso</span>' : ''}</div></td>
-        <td class="p-3"><div class="text-slate-700 truncate max-w-[160px]">${sc ? esc(sc.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20] font-bold">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
+        <td class="p-3"><div class="text-slate-700 truncate max-w-[160px]">${sc ? esc(sc.name) : '--'}</div><div class="font-mono text-[10px] text-[#0b3c6e] font-bold">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
         <td class="p-3"><select data-grupo-de="${esc(st.id)}" class="border rounded-lg px-1.5 py-1 text-xs font-bold ${grupoDe(st) ? 'bg-violet-50 border-violet-300 text-violet-800' : 'bg-white text-slate-500'}" title="Los aprendices con el mismo número de grupo comparten la bodega 3D">
           <option value="">Sin grupo</option>${Array.from({ length: MAX_GRUPOS }, (_, i) => `<option value="${i + 1}" ${st.grupo === i + 1 ? 'selected' : ''}>Grupo ${i + 1}</option>`).join('')}</select>
           ${grupoDe(st) ? `<div class="text-[10px] text-slate-500 mt-0.5">${integrantesGrupo(st.fichaId, st.grupo).length} integrante(s)</div>` : ''}</td>
-        <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${esc(stats.wh.company.name)}</div><div class="text-[10px] font-mono text-[#39a900]">${stats.wh.catalog.length} SKUs</div></td>
+        <td class="p-3"><div class="font-semibold text-slate-800 truncate max-w-[150px]">${esc(stats.wh.company.name)}</div><div class="text-[10px] font-mono text-[#1565c0]">${stats.wh.catalog.length} SKUs</div></td>
         <td class="p-3 font-mono font-bold text-slate-800">${stats.elements} <span class="text-[10px] font-sans font-normal text-slate-500">elementos</span>${stats.wh.teacherObs ? ' <span title="Tiene retroalimentación tuya">💬</span>' : ''}</td>
         <td class="p-3 font-mono font-bold ${stats.pendingCount ? 'text-amber-600' : 'text-slate-400'}">${stats.pendingCount}</td>
-        <td class="p-3 font-mono font-bold text-[#1b5e20]">${gu.habilitadas ? `${gu.hechas}/${gu.habilitadas}` : '—'}</td>
+        <td class="p-3 font-mono font-bold text-[#0b3c6e]">${gu.habilitadas ? `${gu.hechas}/${gu.habilitadas}` : '—'}</td>
         <td class="p-3 text-right whitespace-nowrap space-x-1">
-          <button data-act="inspectWarehouse" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-[#e7f7e1] hover:bg-[#39a900] text-[#144d14] hover:text-white font-bold">🏗️ 3D</button>
+          <button data-act="inspectWarehouse" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-[#e3f0fc] hover:bg-[#1565c0] text-[#082c52] hover:text-white font-bold">🏗️ 3D</button>
           <button data-act="openStudentPassModal" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold" title="Restablecer acceso del aprendiz">🔑 Acceso</button>
           <button data-act="openOrderForStudent" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-amber-100 hover:bg-amber-400 text-amber-900 font-bold">📦 Orden</button>
           <button data-act="abrirReporteAprendiz" data-a1="${esc(st.id)}" class="px-2 py-1 rounded-lg bg-sky-100 hover:bg-sky-500 text-sky-900 hover:text-white font-bold" title="Reporte de seguimiento (imprimir o PDF)">📄 Reporte</button>
@@ -221,25 +223,25 @@ function renderOrders() {
   $id('table-orders-body').innerHTML = orders.map(o => {
     const st = DB.users.find(u => u.id === o.studentId);
     const fc = DB.fichas.find(f => f.id === o.fichaId);
-    const badge = { pendiente: 'bg-amber-100 text-amber-800', completada: 'bg-[#e7f7e1] text-[#144d14]', vencida: 'bg-red-100 text-red-800' }[o.status] || 'bg-slate-100 text-slate-700';
+    const badge = { pendiente: 'bg-amber-100 text-amber-800', completada: 'bg-sky-50 text-sky-800', vencida: 'bg-red-100 text-red-800' }[o.status] || 'bg-slate-100 text-slate-700';
     const minL = Math.max(0, Math.round((o.deadlineAt - Date.now()) / 60000));
     const typeLbl = ORDER_TYPE_ES[o.type] || o.type;
     const statusLbl = ORDER_STATUS_ES[o.status] || o.status;
     return `
       <tr class="hover:bg-slate-50">
         <td class="p-3"><div class="font-mono font-bold text-slate-900">${esc(o.code)}</div><div class="text-[10px] text-slate-500 font-semibold">${typeLbl}</div></td>
-        <td class="p-3"><div class="font-bold text-slate-800">${st ? esc(st.name) : '--'}</div><div class="font-mono text-[10px] text-[#1b5e20]">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
+        <td class="p-3"><div class="font-bold text-slate-800">${st ? esc(st.name) : '--'}</div><div class="font-mono text-[10px] text-[#0b3c6e]">Ficha ${fc ? esc(fc.code) : '--'}</div></td>
         <td class="p-3"><div class="font-mono font-semibold">${getOrderItemsSummary(o)}</div>${o.hasDamage ? '<span class="text-[10px] text-red-600 font-bold">⚠️ Con avería</span>' : ''}${o.vehicle ? `<div class="text-[10px] text-sky-700 font-semibold">🚚 ${esc(o.vehicle)}</div>` : ''}</td>
         <td class="p-3 font-mono">${o.status === 'pendiente' ? `${minL} min` : 'Cerrada'}</td>
         <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase ${badge}">${statusLbl}</span>${o.feedback && o.status !== 'pendiente' ? `<div class="text-[10px] text-slate-500 mt-0.5 max-w-[220px]">${esc(o.feedback)}</div>` : ''}${typeof practicaBadges === 'function' ? practicaBadges(o) : ''}</td>
-        <td class="p-3 text-right">${o.status === 'vencida' ? `<button data-act="extendOrder" data-a1="${esc(o.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">Prórroga +2h</button>` : '--'}</td>
+        <td class="p-3 text-right">${o.status === 'vencida' ? `<button data-act="extendOrder" data-a1="${esc(o.id)}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#1565c0] hover:text-white font-bold text-[11px]">Prórroga +2h</button>` : '--'}</td>
       </tr>`;
   }).join('') + ordersHistoryFooter(orders.length);
 }
 
 // Pie de la tabla: las cerradas no llegan en vivo, se piden por páginas
 function ordersHistoryFooter(n) {
-  const btn = (txt, more) => `<button data-act="loadOrderHistory" data-a1="${more}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold text-[11px]">${txt}</button>`;
+  const btn = (txt, more) => `<button data-act="loadOrderHistory" data-a1="${more}" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-[#1565c0] hover:text-white font-bold text-[11px]">${txt}</button>`;
   const msg = !OrderHist.loaded
     ? `Se muestran las órdenes pendientes. ${btn('📜 Ver historial (últimas 50)', 'false')}`
     : OrderHist.done ? `Historial completo cargado (${OrderHist.items.length} cerradas).` : `${OrderHist.items.length} cerradas cargadas. ${btn('Cargar 50 más', 'true')}`;
@@ -258,7 +260,7 @@ function renderMaster() {
         <td class="p-3 font-mono text-slate-600">${esc(i.email)}</td>
         <td class="p-3">${isCreatorEmail(i.email) ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold">👑 Creador</span>' : i.approved ? 'Instructor ✔' : '<span class="px-2 py-0.5 rounded bg-red-100 text-red-800 font-bold">⏳ Pendiente</span>'}${i.pass && !i.authUid ? ' <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold" title="Aún usa el sistema antiguo">sin migrar</span>' : ''}</td>
         <td class="p-3 text-center font-mono font-bold">${colC} / ${ficC} / ${aprC}</td>
-        <td class="p-3 text-right"><button data-act="openMasterInstModal" data-a1="${esc(i.id)}" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-[#39a900] hover:text-white font-bold">✏️ Editar / Aprobar</button></td>
+        <td class="p-3 text-right"><button data-act="openMasterInstModal" data-a1="${esc(i.id)}" class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-[#1565c0] hover:text-white font-bold">✏️ Editar / Aprobar</button></td>
       </tr>`;
   }).join('');
   $id('master-reassign-school').innerHTML = DB.schools.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');

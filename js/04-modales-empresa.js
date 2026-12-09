@@ -92,7 +92,7 @@ $on('btn-copy-inv-code', 'click', () => copyTextFallback($id('inv-code-display')
 document.querySelectorAll('.inv-tab-btn').forEach(b => b.addEventListener('click', () => {
   const t = b.dataset.invTab;
   ['code', 'single', 'bulk'].forEach(k => $id(`inv-panel-${k}`).classList.toggle('hidden', k !== t));
-  document.querySelectorAll('.inv-tab-btn').forEach(x => x.className = x.dataset.invTab === t ? 'inv-tab-btn py-1.5 rounded-lg bg-[#39a900] text-white' : 'inv-tab-btn py-1.5 rounded-lg text-slate-600');
+  document.querySelectorAll('.inv-tab-btn').forEach(x => x.className = x.dataset.invTab === t ? 'inv-tab-btn py-1.5 rounded-lg bg-[#1565c0] text-white' : 'inv-tab-btn py-1.5 rounded-lg text-slate-600');
 }));
 
 $on('inv-panel-single', 'submit', async e => {
@@ -404,8 +404,8 @@ function switchCompanyModalTab(tab) {
   const isId = tab === 'identity';
   $id('form-company').classList.toggle('hidden', !isId);
   $id('panel-company-catalog').classList.toggle('hidden', isId);
-  $id('comp-tab-identity').className = isId ? 'py-2 rounded-lg bg-[#39a900] text-white' : 'py-2 rounded-lg text-slate-600';
-  $id('comp-tab-catalog').className = !isId ? 'py-2 rounded-lg bg-[#39a900] text-white' : 'py-2 rounded-lg text-slate-600';
+  $id('comp-tab-identity').className = isId ? 'py-2 rounded-lg bg-[#1565c0] text-white' : 'py-2 rounded-lg text-slate-600';
+  $id('comp-tab-catalog').className = !isId ? 'py-2 rounded-lg bg-[#1565c0] text-white' : 'py-2 rounded-lg text-slate-600';
 }
 $on('comp-tab-identity', 'click', () => switchCompanyModalTab('identity'));
 $on('comp-tab-catalog', 'click', () => switchCompanyModalTab('catalog'));

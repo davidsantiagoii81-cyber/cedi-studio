@@ -311,7 +311,7 @@ function renderSenalesTab(box) {
     <input id="senal-buscar" value="${esc(box.dataset.q || '')}" placeholder="Buscar aviso (baño, salida, casco…)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
     ${Object.keys(AVISO_CATS).map(cat => { const it = lista.filter(a => a.cat === cat); return it.length ? `
       <div class="text-[10px] font-bold uppercase mt-1" style="color:${AVISO_CATS[cat].c === '#facc15' ? '#fde047' : '#cbd5e1'}">${AVISO_CATS[cat].t}</div>
-      <div class="grid grid-cols-2 gap-1">${it.map(a => `<button data-aviso="${a.k}" title="${esc(a.txt)}" class="rounded-md overflow-hidden border border-slate-700 hover:border-[#8ef55c] bg-white"><img src="${avisoThumb(a)}" alt="${esc(a.txt)}" class="w-full block"></button>`).join('')}</div>` : ''; }).join('')}
+      <div class="grid grid-cols-2 gap-1">${it.map(a => `<button data-aviso="${a.k}" title="${esc(a.txt)}" class="rounded-md overflow-hidden border border-slate-700 hover:border-[#ffa726] bg-white"><img src="${avisoThumb(a)}" alt="${esc(a.txt)}" class="w-full block"></button>`).join('')}</div>` : ''; }).join('')}
     <div class="text-[10px] font-bold uppercase text-slate-300 mt-2">Demarcación, emergencia y acabados</div>
     ${fisicos.map(it => `<button data-cat-id="${esc(it.id)}" class="cat3d-btn w-full text-left p-2 rounded-xl border flex items-center gap-2 text-xs bg-slate-800 hover:bg-slate-700 border-slate-700" title="${esc(it.hint || '')}"><span>${esc(it.icon)}</span><span class="truncate text-slate-200 font-medium flex-1">${esc(it.name)}</span></button>`).join('')}`;
   const bus = box.querySelector('#senal-buscar');

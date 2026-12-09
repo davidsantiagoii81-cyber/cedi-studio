@@ -74,6 +74,22 @@ Impide que alguien use tu base de datos con un programa propio (robots, scripts)
 4. Lo que no entiendan o falle lo envían con **💬 Reportar un problema**. Lo lees en **🛡️ Actividad de seguridad** con la pantalla en la que estaban.
 5. Arregla lo que se repita en 2 de las 3 personas antes de abrir a todo el colegio.
 
+
+### 11. «🔐 Mis datos» (derechos del titular, Ley 1581)
+Botón en el encabezado del aprendiz y del instructor. Cada persona **ve** los datos que la plataforma guarda de ella, los **descarga** en un archivo (perfil sin contraseña, avance de guías, bodega, órdenes, hallazgos y asistencia, solo los suyos) y **pide** consulta, corrección, eliminación o revocar la autorización. La solicitud llega al instructor en **Actividad de seguridad** como «Solicitud sobre datos personales», con el plazo de ley (10 días hábiles para consultas, 15 para reclamos).
+
+### 12. Excel de seguimiento por ficha
+En cada grupo del panel del instructor, el botón **📊 Excel** descarga `seguimiento-ficha-<código>-<fecha>.xlsx` con tres hojas: *Seguimiento* (una fila por aprendiz: último ingreso, días sin entrar, guías, órdenes, hallazgos, asistencia), *Guías* (estado de cada guía por aprendiz) y *Datos de la ficha*. Se arma en el navegador, sin librerías externas; abre en Excel, Google Sheets y LibreOffice.
+
+### 13. «Necesitan atención» en el inicio del instructor
+Lista a los aprendices que no han entrado nunca o llevan 7 días o más sin entrar, que tienen 2 o más guías habilitadas sin terminar, hallazgos de interventoría abiertos u órdenes con el plazo vencido. El último ingreso se guarda con la hora del servidor (como mucho una escritura cada 12 horas por persona, para no gastar cuota).
+
+### 14. Instalar como app (celular y computador)
+En el sitio publicado (https) aparece el botón **📲 Instalar app**: CEDI Studio queda con su ícono, abre en su propia ventana y carga más rápido. El *service worker* (`sw.js`) solo guarda los **archivos** de la aplicación (código, estilos, modelos, íconos); **nunca** guarda datos de aprendices: las peticiones a Firebase ni se tocan. Cada publicación cambia su versión y borra el caché viejo. Para quitarlo de un equipo: abrir la página con `?sw=0`.
+
+### 15. Colores: azul logístico
+La marca pasó del verde al **azul marino** (confianza, orden, el color más usado en transporte y logística) con **naranja de seguridad** de acento (acción y visibilidad, como los chalecos y la señalización de bodega). El verde se conserva solo donde significa algo: «correcto / completada / presente», las zonas del piso 3D, los semáforos y las señales de salida y seguridad (NTC 1461), que por norma son verdes.
+
 ## Novedades incluidas en esta versión
 1. **Correcciones técnicas 3D:**
    - Cuadrícula única en `y = 0.015` (sin superposición con zonas) controlable desde el botón **▦ Cuadrícula** en todos los modos.

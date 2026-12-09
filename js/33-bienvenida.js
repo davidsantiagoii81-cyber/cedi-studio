@@ -9,6 +9,11 @@
 const APP_VERSION = '5.5';
 const NOVEDADES = [
   { v: '5.5', fecha: 'Diciembre 2026', items: [
+    ['🎨', 'Nuevos colores', 'Azul marino con naranja de seguridad, los colores de la logística. El verde queda solo para lo que está bien hecho.'],
+    ['🔐', 'Mis datos', 'Cada persona ve sus datos, los descarga y puede pedir corregirlos o eliminarlos.'],
+    ['📊', 'Excel de la ficha', 'El instructor descarga el seguimiento de cada ficha en Excel: ingresos, guías, órdenes y asistencia.'],
+    ['🙋', 'Necesitan atención', 'El inicio del instructor muestra a quién no ha entrado, va atrasado en guías o tiene órdenes vencidas.'],
+    ['📲', 'Instalar como app', 'En el celular o el computador, CEDI Studio se instala con su ícono y abre más rápido.'],
     ['🔐', 'Autorización de datos personales', 'Al entrar por primera vez se pide la autorización de la Ley 1581 de 2012. Para menores de edad se registra el acudiente.'],
     ['📄', 'Reporte de seguimiento en PDF', 'El instructor genera, desde «Aprendices y Bodegas», un reporte por aprendiz con asistencia, guías, órdenes, equipos e interventoría, listo para firmar. El aprendiz ve el suyo en «📄 Mi reporte».'],
     ['💾', 'Respaldo de tus fichas', 'Botón «Descargar respaldo» en el panel del instructor: un archivo con todos los datos de tus fichas.'],
@@ -45,7 +50,7 @@ const marca = (k, v) => { try { if (v === undefined) return localStorage.getItem
 
 function abrirNovedades() {
   $id('novedades-lista').innerHTML = NOVEDADES.map(n => `
-    <section><div class="flex items-baseline gap-2"><h4 class="font-extrabold text-slate-900">Versión ${esc(n.v)}</h4><span class="text-[10px] text-slate-500">${esc(n.fecha)}</span>${n.v === APP_VERSION ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#39a900] text-white">ACTUAL</span>' : ''}</div>
+    <section><div class="flex items-baseline gap-2"><h4 class="font-extrabold text-slate-900">Versión ${esc(n.v)}</h4><span class="text-[10px] text-slate-500">${esc(n.fecha)}</span>${n.v === APP_VERSION ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#1565c0] text-white">ACTUAL</span>' : ''}</div>
       <ul class="mt-1.5 space-y-1.5">${n.items.map(([i, t, x]) => `<li class="flex gap-2"><span class="text-base leading-none">${i}</span><div><strong class="text-slate-800">${esc(t)}.</strong> <span class="text-slate-600">${esc(x)}</span></div></li>`).join('')}</ul></section>`).join('');
   $id('modal-novedades').classList.remove('hidden');
   const u = Session.currentUser; if (u) marca('cedi_novedades_' + u.id, APP_VERSION);

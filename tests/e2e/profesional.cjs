@@ -176,4 +176,87 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   const ac = await p.evaluate(async () => { const m = await import(new URL('vendor/firebase/firebase-app-check.js', document.baseURI).href); return { ok: typeof m.initializeAppCheck === 'function' && typeof m.ReCaptchaV3Provider === 'function', clave: APP_CHECK_CLAVE_SITIO }; });
   check(ac.ok && ac.clave === '', 'App Check está listo y apagado mientras no haya clave');
   await p.close();
+
+  // ---------- 12) «Mis datos» (Ley 1581): ver, descargar y pedir corrección ----------
+  const { Timestamp, setDoc } = require('firebase/firestore');
+  const hace10 = Date.now() - 10 * 864e5;
+  await env.withSecurityRulesDisabled(ctx => updateDoc(doc(ctx.firestore(), P('lms_users', 'apr_a')), { ultimoIngreso: Timestamp.fromMillis(hace10) }));
+  p = await page();
+  await aprLogin(p, '1012345678', '1012345678');
+  await p.waitForTimeout(1500);
+  const ing = await leerUsuario('apr_a');
+  check(ing.ultimoIngreso && ing.ultimoIngreso.toMillis() > Date.now() - 120e3, 'al entrar queda registrado el último ingreso con la hora del servidor');
+  await p.click('#view-apprentice [data-act="abrirMisDatos"]'); await p.waitForTimeout(400);
+  check(await visible(p, 'modal-mis-datos'), 'el aprendiz abre «🔐 Mis datos»');
+  const tabla = await p.textContent('#mis-datos-tabla');
+  check(/Luis Aprendiz/.test(tabla) && /1012345678/.test(tabla) && /2900001/.test(tabla), 've su nombre, documento y ficha');
+  check(!/1012345678.*1012345678.*1012345678/.test(tabla) && !/pass/i.test(tabla), 'no se muestra la contraseña');
+  await shot(p, 'p8-mis-datos.png', 300);
+  const [dMis] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), p.click('#modal-mis-datos [data-act="descargarMisDatos"]')]);
+  const rMis = OUT + '/mis-datos.json'; await dMis.saveAs(rMis);
+  const mis = JSON.parse(fs.readFileSync(rMis, 'utf8'));
+  log('mis datos ' + Object.keys(mis).join(','));
+  check(mis.perfil && mis.perfil.name === 'Luis Aprendiz' && Array.isArray(mis.ordenes) && mis.ordenes.some(o => o.code === 'ORD-8001'), 'descarga un archivo con su perfil y sus órdenes');
+  check(!JSON.stringify(mis).includes('"pass"') && !JSON.stringify(mis).includes('Bea Inscrita'), 'el archivo no trae contraseñas ni datos de otros aprendices');
+  await p.selectOption('#solicitud-tipo', 'correccion');
+  await p.fill('#solicitud-texto', 'Mi segundo apellido quedó mal escrito, es Pérez con tilde.');
+  await p.click('#form-solicitud-datos button[type=submit]'); await p.waitForTimeout(1500);
+  check(!(await visible(p, 'modal-mis-datos')) && /Solicitud enviada/.test(await p.textContent('body')), 'envía una solicitud de corrección y le dicen el plazo de ley');
+  await p.close();
+
+  // ---------- 13) Instructor: «Necesitan atención», solicitud recibida y Excel ----------
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), P('lms_orders', 'ord_venc')), { id: 'ord_venc', code: 'ORD-8009', instructorId: 'inst_a', studentId: 'apr_b', fichaId: 'fic_a', schoolId: 'sch_a', type: 'inbound', partner: 'Calzado Andino', items: [{ skuCode: 'ZAP-01', skuName: 'Zapatos', qty: 5 }], skuCode: 'ZAP-01', skuName: 'Zapatos', skuQty: 5, hasDamage: false, createdAt: Date.now() - 3 * 864e5, deadlineAt: Date.now() - 864e5, status: 'pendiente', grade: null, feedback: '' }));
+  p = await page();
+  await instLogin(p, 'profe@colegio.co', 'profe2026');
+  await p.waitForTimeout(2000);
+  await p.evaluate(() => switchNav && switchNav('dashboard')).catch(() => {});
+  await p.waitForTimeout(800);
+  check(await visible(p, 'dash-atencion'), 'el inicio del instructor muestra «Necesitan atención»');
+  const bea = await p.evaluate(() => document.querySelector('[data-atencion="apr_b"]')?.textContent || '');
+  log('atención Bea: ' + bea.replace(/\s+/g, ' ').trim());
+  check(/Aún no registra ingresos/.test(bea) && /plazo vencido/.test(bea), 'avisa del aprendiz que nunca ha entrado y tiene una orden vencida');
+  check(!(await p.evaluate(() => (document.querySelector('[data-atencion="apr_a"]')?.textContent || '').includes('sin entrar'))), 'el aprendiz que acaba de entrar no sale como «sin entrar»');
+  await p.locator('#dash-atencion').scrollIntoViewIfNeeded();
+  await shot(p, 'p9-atencion.png', 300);
+  await p.evaluate(() => openAuditModal()); await p.waitForTimeout(2000);
+  const aud2 = await p.textContent('#modal-audit');
+  check(/Solicitud sobre datos personales/.test(aud2) && /segundo apellido/.test(aud2), 'el instructor ve la solicitud sobre datos personales');
+  await p.keyboard.press('Escape'); await p.evaluate(() => { const m = document.getElementById('modal-audit'); if (m) m.classList.add('hidden'); });
+  const [dX] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), p.click('[data-act="exportarFichaExcel"][data-a1="fic_a"]')]);
+  const rX = OUT + '/seguimiento.xlsx'; await dX.saveAs(rX);
+  check(/^seguimiento-ficha-2900001-\d{4}-\d{2}-\d{2}\.xlsx$/.test(dX.suggestedFilename()), 'el Excel se descarga con el código de la ficha en el nombre');
+  let xl = null;
+  try {
+    const py = "import json,sys,openpyxl\nwb=openpyxl.load_workbook(sys.argv[1])\nprint(json.dumps({ws.title:[[c for c in r] for r in ws.iter_rows(values_only=True)] for ws in wb.worksheets}, default=str))";
+    xl = JSON.parse(require('child_process').execFileSync('python3', ['-I', '-c', py, rX], { encoding: 'utf8' }));
+  } catch (e) { log('openpyxl: ' + e.message.slice(0, 200)); }
+  if (xl) {
+    const seg = xl['Seguimiento'] || [];
+    log('Excel hojas ' + Object.keys(xl).join(', ') + ' · encabezado ' + (seg[0] || []).slice(0, 6).join(' | '));
+    check(Object.keys(xl).join() === 'Seguimiento,Guías,Datos de la ficha', 'el Excel abre (openpyxl) con las hojas Seguimiento, Guías y Datos de la ficha');
+    const flat = JSON.stringify(seg);
+    check(seg.length === 3 && /Luis Aprendiz/.test(flat) && /Bea Inscrita/.test(flat) && /1012345678/.test(flat), 'la hoja Seguimiento tiene una fila por aprendiz');
+    check(/2900001/.test(JSON.stringify(xl['Datos de la ficha'])) && /COLEGIO DEMO/.test(JSON.stringify(xl['Datos de la ficha'])), 'la hoja Datos de la ficha trae el código y el colegio');
+  } else check(false, 'el Excel se puede abrir con openpyxl');
+  await p.close();
+
+  // ---------- 14) App instalable: manifiesto y service worker sin datos de aprendices ----------
+  p = await page();
+  const man = await p.evaluate(async () => { const l = document.querySelector('link[rel=manifest]'); const r = await fetch(l.href); return r.ok ? r.json() : null; });
+  check(man && man.short_name === 'CEDI Studio' && man.display === 'standalone' && man.icons.some(i => i.purpose === 'maskable'), 'el manifiesto de la app instalable está completo');
+  const iconosOk = await p.evaluate(async m => (await Promise.all(m.icons.map(i => fetch(i.src).then(r => r.ok && /png/.test(r.headers.get('content-type') || ''))))).every(Boolean), man);
+  check(iconosOk, 'los íconos de la app existen');
+  check(await p.evaluate(() => navigator.serviceWorker.getRegistrations().then(r => r.length === 0)), 'en local (sin ?sw=1) no se instala el service worker');
+  await p.goto(BASE + '/index.html?emulator=1&sw=1');
+  const swOk = await p.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise(r => setTimeout(() => r(false), 10000))]));
+  check(swOk, 'con ?sw=1 el service worker se instala');
+  await p.reload(); await p.waitForTimeout(2500);
+  await instLogin(p, 'profe@colegio.co', 'profe2026'); await p.waitForTimeout(2500);
+  const cache = await p.evaluate(async () => { const out = []; for (const n of await caches.keys()) { const c = await caches.open(n); for (const r of await c.keys()) out.push(r.url); } return out; });
+  log('caché del SW: ' + cache.length + ' archivos, p. ej. ' + cache.slice(0, 4).map(u => u.replace(BASE, '')).join(' '));
+  check(cache.length > 5, 'el service worker guarda los archivos de la app');
+  check(cache.every(u => u.startsWith(BASE)), 'no guarda nada de Firebase ni de otros sitios');
+  check(!cache.some(u => /lms_|googleapis|identitytoolkit|securetoken|documents/.test(u)) && cache.every(u => /\.(html|js|css|png|svg|jpg|webp|glb|json|webmanifest|woff2?)$/.test(new URL(u).pathname)), 'solo guarda archivos de la app: ningún dato de aprendices ni sesiones');
+  await p.evaluate(() => navigator.serviceWorker.getRegistrations().then(rs => Promise.all(rs.map(r => r.unregister()))));
+  await p.close();
 };

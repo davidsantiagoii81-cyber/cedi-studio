@@ -171,6 +171,7 @@ async function onAuthChanged(user) {
     loginAs(profile);
     LoginGuard.reportPreviousFailures();
     if (typeof revisarAutorizacionDatos === 'function') revisarAutorizacionDatos(profile);
+    if (typeof registrarIngreso === 'function') registrarIngreso(profile);
     if (typeof bienvenidaAlEntrar === 'function') bienvenidaAlEntrar();
     if (profile.mustChangePass) openChangePassModal(true, profile.role === 'apprentice'
       ? 'Tu contraseña es tu número de documento o viene del sistema anterior, así que otras personas podrían conocerla. Crea una nueva para continuar.'
@@ -185,14 +186,14 @@ async function onAuthChanged(user) {
 function showAuthNotice(msg, type = 'info', withLogout = false, extraHtml = '') {
   showView('view-auth');
   const box = $id('auth-notice'); if (!box) return showToast(msg, type);
-  const cls = { error: 'bg-red-50 border-red-300 text-red-800', warn: 'bg-amber-50 border-amber-300 text-amber-900', info: 'bg-[#e7f7e1] border-[#bce4b0] text-[#144d14]' }[type] || '';
+  const cls = { error: 'bg-red-50 border-red-300 text-red-800', warn: 'bg-amber-50 border-amber-300 text-amber-900', info: 'bg-[#e3f0fc] border-[#b5d3f3] text-sky-700' }[type] || '';
   box.className = `mb-4 rounded-xl border p-3 text-xs space-y-2 ${cls}`;
   box.innerHTML = `<div>${esc(msg)}</div>${extraHtml}${withLogout ? '<button type="button" data-auth-act="logout" class="font-bold underline">Cerrar sesión</button>' : ''}`;
 }
 function hideAuthNotice() { const box = $id('auth-notice'); if (box) { box.className = 'hidden'; box.innerHTML = ''; } }
 function showVerifyEmailNotice(user) {
   showAuthNotice(`📧 Verifica tu correo (${user.email}) para activar tu cuenta de instructor. Abre el enlace que te enviamos y luego pulsa "Ya verifiqué".`, 'warn', true,
-    '<div class="flex gap-3"><button type="button" data-auth-act="verified" class="px-3 py-1.5 rounded-lg bg-[#39a900] text-white font-bold">Ya verifiqué</button><button type="button" data-auth-act="resend" class="font-bold underline">Reenviar correo</button></div>');
+    '<div class="flex gap-3"><button type="button" data-auth-act="verified" class="px-3 py-1.5 rounded-lg bg-[#1565c0] text-white font-bold">Ya verifiqué</button><button type="button" data-auth-act="resend" class="font-bold underline">Reenviar correo</button></div>');
 }
 $on('auth-notice', 'click', async e => {
   const b = e.target.closest('[data-auth-act]'); if (!b) return;
@@ -241,14 +242,14 @@ async function apprenticeLoginEmail(doc) {
 
 // Selector de Rol y Sub-pestañas en Auth
 $on('auth-role-instructor', 'click', () => {
-  $id('auth-role-instructor').className = 'py-2.5 rounded-lg text-xs font-bold bg-[#39a900] text-white shadow transition';
+  $id('auth-role-instructor').className = 'py-2.5 rounded-lg text-xs font-bold bg-[#1565c0] text-white shadow transition';
   $id('auth-role-apprentice').className = 'py-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
   $id('auth-tabs-instructor').classList.remove('hidden');
   $id('auth-tabs-apprentice').classList.add('hidden');
   switchAuthForm('inst-login');
 });
 $on('auth-role-apprentice', 'click', () => {
-  $id('auth-role-apprentice').className = 'py-2.5 rounded-lg text-xs font-bold bg-[#39a900] text-white shadow transition';
+  $id('auth-role-apprentice').className = 'py-2.5 rounded-lg text-xs font-bold bg-[#1565c0] text-white shadow transition';
   $id('auth-role-instructor').className = 'py-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
   $id('auth-tabs-apprentice').classList.remove('hidden');
   $id('auth-tabs-instructor').classList.add('hidden');
@@ -260,7 +261,7 @@ function switchAuthForm(tab) {
   $id(`form-${tab}`).classList.remove('hidden');
   document.querySelectorAll('.auth-tab-btn').forEach(b => {
     const act = b.dataset.authTab === tab;
-    b.className = act ? 'auth-tab-btn pb-2.5 border-b-2 border-[#39a900] text-[#1b5e20]' : 'auth-tab-btn pb-2.5 border-b-2 border-transparent text-slate-500';
+    b.className = act ? 'auth-tab-btn pb-2.5 border-b-2 border-[#1565c0] text-[#0b3c6e]' : 'auth-tab-btn pb-2.5 border-b-2 border-transparent text-slate-500';
   });
 }
 
@@ -391,7 +392,7 @@ function passwordRules(pw, cur) {
 }
 function renderPasswordRules() {
   const rules = passwordRules($id('cp-new').value, $id('cp-current').value);
-  $id('cp-rules').innerHTML = rules.map(r => `<li class="${r.ok ? 'text-[#1b5e20]' : 'text-slate-400'}">${r.ok ? '✔' : '○'} ${esc(r.txt)}</li>`).join('');
+  $id('cp-rules').innerHTML = rules.map(r => `<li class="${r.ok ? 'text-[#0b3c6e]' : 'text-slate-400'}">${r.ok ? '✔' : '○'} ${esc(r.txt)}</li>`).join('');
   return rules.every(r => r.ok);
 }
 function openChangePassModal(forced, reason) {

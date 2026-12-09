@@ -166,14 +166,14 @@ function renderFleetModal() {
   const wh = ensureWarehouse(FlotaUI.ownerId), cfg = vehiculoCfg(wh, FlotaUI.veh);
   $id('fleet-tabs').innerHTML = VEHICLES.map(v => {
     const has = flotaDe(wh).some(f => f.veh === v.id);
-    return `<button type="button" data-fleet-veh="${v.id}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${v.id === FlotaUI.veh ? 'bg-[#39a900] border-[#39a900] text-white' : 'bg-white text-slate-700 hover:border-[#39a900]'}">${v.cold ? '❄️' : '🚚'} ${esc(v.name.split(' (')[0])}${has ? ' ✔' : ''}</button>`;
+    return `<button type="button" data-fleet-veh="${v.id}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${v.id === FlotaUI.veh ? 'bg-[#1565c0] border-[#1565c0] text-white' : 'bg-white text-slate-700 hover:border-[#1565c0]'}">${v.cold ? '❄️' : '🚚'} ${esc(v.name.split(' (')[0])}${has ? ' ✔' : ''}</button>`;
   }).join('');
   $id('fleet-tabs').querySelectorAll('[data-fleet-veh]').forEach(b => b.onclick = () => { FlotaUI.veh = b.dataset.fleetVeh; renderFleetModal(); });
   const f = fleetForm(), v = VEHICLES.find(x => x.id === FlotaUI.veh), n = NORMA_CO.config[FlotaUI.veh];
   f.color.value = cfg.color || '#1d4ed8'; f.placa.value = cfg.placa || ''; f.municipio.value = cfg.municipio || '';
   f.servicio.value = cfg.servicio || 'publico'; f.rotulo.value = cfg.rotulo || ''; f.logo.checked = cfg.logo !== false;
   f.licencia.value = cfg.licencia || ''; f.modelo.value = cfg.modelo || 2018; f.soat.checked = !!cfg.soat; f.rtm.checked = !!cfg.rtm; f.reflectiva.checked = !!cfg.reflectiva;
-  $id('fleet-kit').innerHTML = NORMA_CO.kit.map(([k, t]) => `<label class="flex items-center gap-2 text-[11px] text-slate-700"><input type="checkbox" name="kit_${k}" ${cfg.kit && cfg.kit[k] ? 'checked' : ''} class="w-4 h-4 accent-[#39a900]">${esc(t)}</label>`).join('');
+  $id('fleet-kit').innerHTML = NORMA_CO.kit.map(([k, t]) => `<label class="flex items-center gap-2 text-[11px] text-slate-700"><input type="checkbox" name="kit_${k}" ${cfg.kit && cfg.kit[k] ? 'checked' : ''} class="w-4 h-4 accent-[#1565c0]">${esc(t)}</label>`).join('');
   $id('fleet-ficha').innerHTML = `<strong>${esc(v.name)}</strong> · configuración <strong>${n.conf}</strong> · carga útil ${fmtKg(v.ton * 1000)} · hasta ${v.pallets} estibas · peso bruto máx. legal ${fmtKg(n.pbvMax)} (Res. 4100/2004)${v.cold ? ' · ❄️ con equipo de frío' : ''}`;
   f.oninput = () => { updateFleetChecks(); drawFleetPreview(); };
   updateFleetChecks(); drawFleetPreview();
@@ -193,7 +193,7 @@ function updateFleetChecks() {
   if (f.placa.value !== cfg.placa) f.placa.value = cfg.placa;
   $id('fleet-lic-hint').textContent = `Este vehículo con servicio ${cfg.servicio === 'particular' ? 'particular' : 'público'} exige licencia ${licenciaRequerida(cfg.veh, cfg.servicio)} o superior.`;
   const items = revisarCumplimiento(cfg.veh, cfg, 0).filter(x => !/^Carga |^Peso bruto/.test(x.txt));
-  $id('fleet-checks').innerHTML = items.map(x => `<li class="flex gap-1.5 ${x.ok ? 'text-[#144d14]' : x.bloquea ? 'text-red-700' : 'text-amber-700'}"><span>${x.ok ? '✔' : x.bloquea ? '✘' : '⚠'}</span><span>${esc(x.txt)} <span class="text-slate-400">· ${esc(x.norma)}</span></span></li>`).join('');
+  $id('fleet-checks').innerHTML = items.map(x => `<li class="flex gap-1.5 ${x.ok ? 'text-sky-700' : x.bloquea ? 'text-red-700' : 'text-amber-700'}"><span>${x.ok ? '✔' : x.bloquea ? '✘' : '⚠'}</span><span>${esc(x.txt)} <span class="text-slate-400">· ${esc(x.norma)}</span></span></li>`).join('');
 }
 // Vista previa 3D que gira sola
 function drawFleetPreview() {
@@ -238,10 +238,10 @@ function checklistPreoperacional(ord, onOk) {
   const bloquea = items.filter(x => !x.ok && x.bloquea), avisos = items.filter(x => !x.ok && !x.bloquea);
   S3D.normaLog = { placa: cfg.placa, bloqueos: bloquea.map(x => x.txt), avisos: avisos.map(x => x.txt) };
   $id('pre-title').textContent = `Revisión preoperacional · ${(VEHICLES.find(v => v.id === vid) || {}).name || ''} ${cfg.placa ? '· ' + cfg.placa : ''}`;
-  $id('pre-list').innerHTML = items.map(x => `<li class="flex gap-2 p-2 rounded-lg ${x.ok ? 'bg-[#f3f9f1] text-[#144d14]' : x.bloquea ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}"><span class="font-bold">${x.ok ? '✔' : x.bloquea ? '✘' : '⚠'}</span><span>${esc(x.txt)}<br><span class="text-[10px] opacity-70">${esc(x.norma)}</span></span></li>`).join('');
+  $id('pre-list').innerHTML = items.map(x => `<li class="flex gap-2 p-2 rounded-lg ${x.ok ? 'bg-sky-50 text-sky-800' : x.bloquea ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'}"><span class="font-bold">${x.ok ? '✔' : x.bloquea ? '✘' : '⚠'}</span><span>${esc(x.txt)}<br><span class="text-[10px] opacity-70">${esc(x.norma)}</span></span></li>`).join('');
   $id('pre-verdict').innerHTML = bloquea.length
     ? `<strong class="text-red-700">🚫 El vehículo no puede salir:</strong> corrige ${bloquea.length} requisito(s) en <em>Mi flota</em>.`
-    : avisos.length ? `<strong class="text-amber-700">⚠️ Puede salir, pero</strong> un agente de tránsito te pondría un comparendo por lo marcado en amarillo.` : '<strong class="text-[#144d14]">✅ Todo en regla. ¡Buen viaje!</strong>';
+    : avisos.length ? `<strong class="text-amber-700">⚠️ Puede salir, pero</strong> un agente de tránsito te pondría un comparendo por lo marcado en amarillo.` : '<strong class="text-sky-700">✅ Todo en regla. ¡Buen viaje!</strong>';
   $id('btn-pre-continue').disabled = bloquea.length > 0;
   if (typeof prepararSalida === 'function') prepararSalida(ord);
   $id('btn-pre-continue').onclick = () => { $id('modal-preop').classList.add('hidden'); onOk(); };

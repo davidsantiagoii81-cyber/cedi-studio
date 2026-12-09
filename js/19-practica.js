@@ -34,7 +34,7 @@ function construirPractica(ord, aTiempo) {
 const COMPARENDOS = { c29: ['C.29', 'Exceso de velocidad'], d04: ['D.04', 'Semáforo en rojo'], c06: ['C.06', 'Sin cinturón'], c14: ['C.14', 'Horario o sitio restringido'] };
 function practicaBadges(o) {
   const p = o.practica; if (!p) return '';
-  const b = (ok, txt, title) => `<span title="${esc(title)}" class="px-1.5 py-0.5 rounded text-[9px] font-bold ${ok ? 'bg-[#e7f7e1] text-[#144d14]' : 'bg-red-100 text-red-800'}">${txt}</span>`;
+  const b = (ok, txt, title) => `<span title="${esc(title)}" class="px-1.5 py-0.5 rounded text-[9px] font-bold ${ok ? 'bg-sky-50 text-sky-800' : 'bg-red-100 text-red-800'}">${txt}</span>`;
   const multas = ['c29', 'd04', 'c06', 'c14'].reduce((a, k) => a + (p[k] || 0), 0);
   return `<div class="flex flex-wrap gap-1 mt-1">
     ${'lifo' in p ? b(p.lifo && !p.huecos, p.lifo ? '📦 LIFO' : '📦 LIFO ✘', 'Cargue') : ''}
@@ -81,7 +81,7 @@ function openPracticaModal(id) {
   const o = DB.orders.find(x => x.id === id) || OrderHist.items.find(x => x.id === id); if (!o || !o.practica) return;
   const p = o.practica, st = DB.users.find(u => u.id === o.studentId);
   const veh = VEHICLES.find(v => v.id === p.veh);
-  const li = (ok, txt) => `<li class="flex gap-1.5 ${ok === null ? 'text-slate-600' : ok ? 'text-[#144d14]' : 'text-red-700'}"><span>${ok === null ? '•' : ok ? '✔' : '✘'}</span><span>${txt}</span></li>`;
+  const li = (ok, txt) => `<li class="flex gap-1.5 ${ok === null ? 'text-slate-600' : ok ? 'text-sky-700' : 'text-red-700'}"><span>${ok === null ? '•' : ok ? '✔' : '✘'}</span><span>${txt}</span></li>`;
   const card = (t, items) => items.length ? `<div class="rounded-xl border p-3"><div class="font-extrabold text-slate-800 mb-1">${t}</div><ul class="space-y-0.5 text-[11px]">${items.join('')}</ul></div>` : '';
   const secs = [
     card('⏱️ Ejecución', [li(p.t, p.t ? 'Terminó a tiempo' : 'Terminó fuera del tiempo límite'), li(!p.err, `${p.err || 0} escaneo(s) fuera de lugar`),
@@ -115,7 +115,7 @@ function renderDespachosGrupo() {
   const ids = new Set(getVisibleStudents().map(s => s.id));
   const all = [...new Map([...OrderHist.items, ...DB.orders].map(o => [o.id, o])).values()].filter(o => ids.has(o.studentId) && o.practica && 'ent' in o.practica);
   if (!all.length) {
-    box.innerHTML = `<p class="text-xs text-slate-500">Aún no hay despachos con ruta en las órdenes cargadas.${OrderHist.loaded ? '' : ' <button data-act="loadOrderHistory" class="font-bold text-[#39a900] hover:underline">Cargar historial</button>'}</p>`;
+    box.innerHTML = `<p class="text-xs text-slate-500">Aún no hay despachos con ruta en las órdenes cargadas.${OrderHist.loaded ? '' : ' <button data-act="loadOrderHistory" class="font-bold text-[#1565c0] hover:underline">Cargar historial</button>'}</p>`;
     return;
   }
   const n = all.length, pct = f => Math.round(all.filter(f).length / n * 100) + ' %';
@@ -127,8 +127,8 @@ function renderDespachosGrupo() {
   const kpi = (t, v) => `<div class="rounded-xl bg-slate-50 border p-3"><div class="text-[10px] font-bold uppercase text-slate-500">${t}</div><div class="text-xl font-extrabold text-slate-900">${v}</div></div>`;
   box.innerHTML = `<div class="grid grid-cols-2 lg:grid-cols-4 gap-2">${kpi('Despachos con ruta', n)}${kpi('Cargue LIFO correcto', pct(o => o.practica.lifo && !o.practica.huecos))}${kpi('Documentos 4/4 al primer intento', pct(o => o.practica.docs1 === 4))}${kpi('Sin comparendos', pct(o => !Object.keys(COMPARENDOS).some(k => o.practica[k])))}</div>
     <div class="grid md:grid-cols-2 gap-3 mt-3 text-xs">
-      <div><div class="font-bold text-slate-700 mb-1">🚓 Comparendos más frecuentes</div>${top.length ? top.map(([k, v]) => `<div class="flex justify-between"><span>${COMPARENDOS[k][0]} ${COMPARENDOS[k][1]}</span><strong>${v}</strong></div>`).join('') : '<span class="text-[#144d14]">Ninguno ✔</span>'}</div>
-      <div><div class="font-bold text-slate-700 mb-1">🎯 Para reforzar</div>${refuerzo.length ? refuerzo.map(x => { const st = DB.users.find(u => u.id === x.id); return `<div class="flex justify-between"><span>${esc(st ? st.name : x.id)}</span><span class="text-slate-500">${x.r.m} comparendo(s) · ${x.r.ch} choque(s) · ${x.r.lifo} cargue(s) sin LIFO</span></div>`; }).join('') : '<span class="text-[#144d14]">Todo el grupo va bien ✔</span>'}</div>
+      <div><div class="font-bold text-slate-700 mb-1">🚓 Comparendos más frecuentes</div>${top.length ? top.map(([k, v]) => `<div class="flex justify-between"><span>${COMPARENDOS[k][0]} ${COMPARENDOS[k][1]}</span><strong>${v}</strong></div>`).join('') : '<span class="text-sky-700">Ninguno ✔</span>'}</div>
+      <div><div class="font-bold text-slate-700 mb-1">🎯 Para reforzar</div>${refuerzo.length ? refuerzo.map(x => { const st = DB.users.find(u => u.id === x.id); return `<div class="flex justify-between"><span>${esc(st ? st.name : x.id)}</span><span class="text-slate-500">${x.r.m} comparendo(s) · ${x.r.ch} choque(s) · ${x.r.lifo} cargue(s) sin LIFO</span></div>`; }).join('') : '<span class="text-sky-700">Todo el grupo va bien ✔</span>'}</div>
     </div>
-    <p class="text-[10px] text-slate-400 mt-2">Calculado con las ${n} órdenes cargadas en esta sesión.${OrderHist.done ? '' : ' <button data-act="loadOrderHistory" data-a1="true" class="font-bold text-[#39a900] hover:underline">Cargar más historial</button>'}</p>`;
+    <p class="text-[10px] text-slate-400 mt-2">Calculado con las ${n} órdenes cargadas en esta sesión.${OrderHist.done ? '' : ' <button data-act="loadOrderHistory" data-a1="true" class="font-bold text-[#1565c0] hover:underline">Cargar más historial</button>'}</p>`;
 }

@@ -94,8 +94,8 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, drag, 
   check(!(await p.evaluate(() => document.getElementById('insp-toggle-cold-room').checked)), 'en inspección el Cuarto Frío aparece desactivado');
   await p.check('#insp-toggle-cold-room'); await p.waitForTimeout(900);
   check(await p.evaluate(() => S3D.items.some(i => i.role === 'cold_room' && i.x - i.w / 2 >= S3D.w / 2 - 0.01) && S3D.wallOpenings.some(o => S3D.items.some(i => i.role === 'cold_room' && i.id === o.itemId))), 'activar agrega el Cuarto Frío afuera con su puerta en el muro');
-  await p.waitForFunction(() => /activado/.test(document.getElementById('toast-container').textContent), null, { timeout: 8000 }).catch(() => {});
-  const tz = await toast(p); check(/activado/.test(tz), 'confirmación guardada en la nube: ' + tz.slice(0, 160));
+  // El aviso dura 3 s y con la escena 3D cargada cada cuadro puede tardar 1 s: se lee mientras se espera
+  const tz = await p.waitForFunction(() => { const t = document.getElementById('toast-container').textContent; return /activado/.test(t) && t; }, null, { timeout: 25000, polling: 150 }).then(h => h.jsonValue()).catch(() => toast(p)); check(/activado/.test(tz), 'confirmación guardada en la nube: ' + tz.slice(0, 160));
   await shot(p, '34-inspeccion-cuarto-frio.png', 2500);
   await p.click('#btn-3d-back'); await p.waitForTimeout(800);
   await p.evaluate(() => window.CEDI.switchNav('fichas')); await p.waitForTimeout(600);

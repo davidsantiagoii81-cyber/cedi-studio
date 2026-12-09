@@ -9,7 +9,7 @@ window.THREE = Object.assign({}, T);
 
 const APP_SCRIPTS = [
   '00-config', '01-core', '02-datos-auth', '03-instructor', '04-modales-empresa', '05-aprendiz',
-  '06-motor3d-base', '06b-modelos3d', '07-fisica3d', '08-motor3d-sim', '09-editor3d', '10-guia-aprendiz', '11-guias-contenido', '11-guias', '12-secuencia', '13-equipos', '14-flota', '15-cargue', '16-ruta', '17-documentos', '18-operacion', '19-practica', '20-procesos', '21-despacho', '22-recibo', '23-alistamiento', '24-operacion-cedi', '25-cierre', '26-computador', '27-interventoria', '28-cuarto-frio', '29-senalizacion', '30-datos-personales', '31-respaldo', '32-reporte', '33-bienvenida', '34-rendimiento', '35-comentarios'
+  '06-motor3d-base', '06b-modelos3d', '07-fisica3d', '08-motor3d-sim', '09-editor3d', '10-guia-aprendiz', '11-guias-contenido', '11-guias', '12-secuencia', '13-equipos', '14-flota', '15-cargue', '16-ruta', '17-documentos', '18-operacion', '19-practica', '20-procesos', '21-despacho', '22-recibo', '23-alistamiento', '24-operacion-cedi', '25-cierre', '26-computador', '27-interventoria', '28-cuarto-frio', '29-senalizacion', '30-datos-personales', '31-respaldo', '32-reporte', '33-bienvenida', '34-rendimiento', '35-comentarios', '36-seguimiento', '37-mis-datos', '38-instalar'
 ];
 
 // Al publicar (npm run build / Netlify), scripts/empaquetar.mjs junta todos los módulos en
@@ -45,7 +45,7 @@ try {
   box.innerHTML = '<div class="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-3 shadow-2xl">'
     + '<div class="text-3xl">📡</div><h2 class="font-extrabold text-slate-900">No se pudo cargar CEDI Studio</h2>'
     + '<p class="text-sm text-slate-600">Parte de la aplicación no llegó. Suele ser la conexión a internet. Tu trabajo guardado está a salvo en la nube.</p>'
-    + '<button id="btn-fallo-recargar" class="w-full py-2.5 rounded-xl bg-[#39a900] text-white font-bold text-sm">Reintentar</button></div>';
+    + '<button id="btn-fallo-recargar" class="w-full py-2.5 rounded-xl bg-[#1565c0] text-white font-bold text-sm">Reintentar</button></div>';
   document.body.appendChild(box);
   document.getElementById('btn-fallo-recargar').addEventListener('click', () => location.reload());
 }

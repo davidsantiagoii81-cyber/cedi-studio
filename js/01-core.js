@@ -113,7 +113,8 @@ const AUDIT_TYPES = {
   cambio_clave: { label: 'Cambio de contraseña', icon: '🔒', alert: false },
   restablecer_acceso: { label: 'Acceso restablecido', icon: '🔑', alert: false },
   error_app: { label: 'Error de la aplicación', icon: '🐞', alert: false },
-  comentario: { label: 'Comentario de un usuario', icon: '💬', alert: false }
+  comentario: { label: 'Comentario de un usuario', icon: '💬', alert: false },
+  solicitud_datos: { label: 'Solicitud sobre datos personales', icon: '🔐', alert: true }
 };
 const _auditLast = {};
 async function logSecurityEvent(type, detail, targetId) {
@@ -384,7 +385,7 @@ const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${Stri
 function showToast(msg, type = 'info') {
   const box = $id('toast-container'); if (!box) return;
   const el = document.createElement('div');
-  const cls = { info: 'bg-[#1b5e20] text-white', success: 'bg-[#39a900] text-white', warn: 'bg-amber-400 text-slate-950', error: 'bg-[#dc3545] text-white' }[type] || 'bg-slate-800 text-white';
+  const cls = { info: 'bg-[#0b3c6e] text-white', success: 'bg-[#1565c0] text-white', warn: 'bg-amber-400 text-slate-950', error: 'bg-[#dc3545] text-white' }[type] || 'bg-slate-800 text-white';
   el.className = `px-4 py-2.5 rounded-xl ${cls} text-xs font-bold shadow-xl transition-all`;
   el.textContent = msg; box.appendChild(el);
   setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3000);

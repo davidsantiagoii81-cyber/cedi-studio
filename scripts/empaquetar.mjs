@@ -36,6 +36,25 @@ fs.writeFileSync(path.join(destino, 'js/three-loader.js'), loader);
 for (const n of modulos) { const f = path.join(destino, 'js', n + '.js'); if (fs.existsSync(f)) fs.rmSync(f); }
 console.log(`Paquete: ${modulos.length} módulos → ${nombre} (${Math.round(antes / 1024)} KB → ${Math.round(Buffer.byteLength(codigo) / 1024)} KB, v=${huella})`);
 
+// App instalable: la versión del service worker cambia con cada publicación (código, estilos o
+// página), así borra el caché viejo y nadie se queda con archivos de una versión anterior.
+{
+  const swRuta = path.join(destino, 'sw.js');
+  if (fs.existsSync(swRuta)) {
+    const h = crypto.createHash('sha256').update(huella);
+    for (const f of ['index.html', 'css/tailwind.css', 'css/styles.css']) {
+      const r = path.join(destino, f);
+      if (fs.existsSync(r)) h.update(fs.readFileSync(r));
+    }
+    const version = h.digest('hex').slice(0, 10);
+    const sw = fs.readFileSync(swRuta, 'utf8');
+    const nuevo = sw.replace("const VERSION = 'dev';", `const VERSION = '${version}';`);
+    if (nuevo === sw) throw new Error('No se pudo poner la versión en sw.js');
+    fs.writeFileSync(swRuta, nuevo);
+    console.log(`Service worker: versión ${version}`);
+  }
+}
+
 // App Check activado (clave en js/00-config.js): reCAPTCHA v3 necesita cargar un script de Google.
 // Solo entonces se abre la política de seguridad (CSP) a www.google.com y www.gstatic.com, en la
 // copia publicada. Sin clave, la CSP queda cerrada: solo JavaScript de este mismo sitio.

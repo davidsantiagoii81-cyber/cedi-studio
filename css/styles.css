@@ -1,16 +1,16 @@
 /* CEDI Studio 5.0 | Sistema visual actualizado, compatible con los módulos existentes */
 :root {
   color-scheme: light;
-  --cedi-green: #238636;
-  --cedi-green-deep: #14532d;
-  --cedi-green-bright: #39a900;
-  --cedi-ink: #17251d;
+  --cedi-brand: #1565c0;
+  --cedi-brand-deep: #082c52;
+  --cedi-brand-bright: #1565c0;
+  --cedi-ink: #14202e;
   --cedi-muted: #64748b;
-  --cedi-line: #dce6df;
+  --cedi-line: #dbe3ec;
   --cedi-surface: #ffffff;
-  --cedi-canvas: #f4f7f5;
+  --cedi-canvas: #f4f6fa;
   --cedi-radius: 16px;
-  --cedi-shadow: 0 12px 34px rgba(15, 40, 24, .075);
+  --cedi-shadow: 0 12px 34px rgba(12, 30, 52, .075);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: var(--cedi-canvas); color: var(--cedi-ink); font-family: 'Inter', system-ui, sans-serif; overflow: hidden; }
@@ -18,38 +18,38 @@ body { text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; 
 button, input, select, textarea { font: inherit; }
 button { transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, border-color .16s ease; }
 button:active { transform: translateY(1px); }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, canvas:focus-visible { outline: 3px solid rgba(57,169,0,.35); outline-offset: 2px; }
-input, select, textarea { accent-color: var(--cedi-green-bright); }
-::selection { background: rgba(57,169,0,.18); color: #12351c; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, canvas:focus-visible { outline: 3px solid rgba(21,101,192,.35); outline-offset: 2px; }
+input, select, textarea { accent-color: var(--cedi-brand-bright); }
+::selection { background: rgba(21,101,192,.18); color: #0f2440; }
 ::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: #edf2ee; }
-::-webkit-scrollbar-thumb { background: #b8c9bc; border-radius: 99px; border: 2px solid #edf2ee; }
+::-webkit-scrollbar-track { background: #edf1f7; }
+::-webkit-scrollbar-thumb { background: #b8c4d3; border-radius: 99px; border: 2px solid #edf1f7; }
 .dark-scroll::-webkit-scrollbar-track { background: #0f172a; }
 .dark-scroll::-webkit-scrollbar-thumb { background: #3b4a5d; border-color: #0f172a; }
 #viewport-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
 /* Surface polish for existing Tailwind-built screens */
-#view-auth { background: radial-gradient(ellipse at 8% 8%, rgba(57,169,0,.13), transparent 36%), linear-gradient(135deg,#eef7ef 0%,#f6f8f6 52%,#e7f0e9 100%); }
+#view-auth { background: radial-gradient(ellipse at 8% 8%, rgba(21,101,192,.13), transparent 36%), linear-gradient(135deg,#edf3fb 0%,#f6f8fb 52%,#e6eef8 100%); }
 #view-auth > div > div { border-radius: 22px; }
 #view-auth form input, #view-auth form select { min-height: 43px; border-radius: 11px; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease; }
-#view-auth form input:focus { background: #fff; border-color: #39a900; box-shadow: 0 0 0 4px rgba(57,169,0,.10); outline: none; }
-#view-instructor aside { background: linear-gradient(180deg,#153f27 0%,#12351f 100%); }
-#view-instructor header { box-shadow: 0 5px 20px rgba(15,50,25,.14); }
+#view-auth form input:focus { background: #fff; border-color: #1565c0; box-shadow: 0 0 0 4px rgba(21,101,192,.10); outline: none; }
+#view-instructor aside { background: linear-gradient(180deg,#0d3561 0%,#0a2a4d 100%); }
+#view-instructor header { box-shadow: 0 5px 20px rgba(10,30,56,.14); }
 .inst-nav-btn { transition: background .18s ease, color .18s ease, transform .18s ease; }
 .inst-nav-btn:hover { transform: translateX(2px); }
-.cedi-hero { background: linear-gradient(115deg,#e4f5e4 0%,#f4fbf3 56%,#e7f4e8 100%); border: 1px solid #cce5ce; box-shadow: inset 0 1px rgba(255,255,255,.8); }
-.cedi-kpi { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--cedi-line); border-top: 3px solid var(--cedi-green-bright); border-radius: 15px; box-shadow: 0 3px 12px rgba(15,23,42,.035); transition: transform .2s ease, box-shadow .2s ease; }
+.cedi-hero { background: linear-gradient(115deg,#e3eefb 0%,#f3f8fe 56%,#e5effa 100%); border: 1px solid #c9dcf2; box-shadow: inset 0 1px rgba(255,255,255,.8); }
+.cedi-kpi { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--cedi-line); border-top: 3px solid var(--cedi-brand-bright); border-radius: 15px; box-shadow: 0 3px 12px rgba(15,23,42,.035); transition: transform .2s ease, box-shadow .2s ease; }
 .cedi-kpi:hover { transform: translateY(-2px); box-shadow: var(--cedi-shadow); }
 #view-instructor main > div > .bg-white, #view-instructor main > div > .cedi-hero { border-radius: 17px; }
 #view-instructor main button:not(.inst-nav-btn), #view-apprentice button { border-radius: 10px; }
 #toast-container > div { border-radius: 12px; box-shadow: 0 12px 32px rgba(15,23,42,.18); }
 /* 3D workspace */
 #view-3d { background: #0b1220; }
-#view-3d > header { min-height: 58px; background: linear-gradient(100deg,#123d25 0%,#1b5e32 60%,#237b38 100%); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
+#view-3d > header { min-height: 58px; background: linear-gradient(100deg,#0a2f57 0%,#0d47a1 60%,#1565c0 100%); box-shadow: 0 8px 24px rgba(0,0,0,.22); }
 #studio-left-catalog { background: linear-gradient(180deg,#111c2d,#0c1524); }
 .cat3d-btn { min-height: 42px; transition: transform .16s ease, border-color .16s ease, background .16s ease; }
-.cat3d-btn:hover { transform: translateX(2px); border-color: rgba(134,239,172,.45); }
+.cat3d-btn:hover { transform: translateX(2px); border-color: rgba(147,197,253,.45); }
 .glass-dark { background: rgba(12,22,37,.88); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-.wms-screen { background: linear-gradient(180deg, rgba(57,169,0,.12) 0%, rgba(15,23,42,.98) 100%); box-shadow: inset 0 0 24px rgba(0,0,0,.65); }
+.wms-screen { background: linear-gradient(180deg, rgba(21,101,192,.12) 0%, rgba(15,23,42,.98) 100%); box-shadow: inset 0 0 24px rgba(0,0,0,.65); }
 .active-mission-pulse { animation: pulseBorder 2.4s ease-in-out infinite; }
 @keyframes pulseBorder { 0%,100% { border-color: rgba(245,158,11,.95); } 50% { border-color: rgba(245,158,11,.35); } }
 @keyframes cediFadeUp { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
@@ -91,8 +91,8 @@ input, select, textarea { accent-color: var(--cedi-green-bright); }
 
 /* Mejoras v2: pulso de escaneo listo, banner HUD y controles compactos */
 @keyframes pulseEmerald {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(57, 169, 0, 0.72); border-color: rgba(142, 245, 92, 0.95); }
-  50% { box-shadow: 0 0 0 8px rgba(57, 169, 0, 0); border-color: rgba(57, 169, 0, 0.55); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(21, 101, 192, 0.72); border-color: rgba(255, 167, 38, 0.95); }
+  50% { box-shadow: 0 0 0 8px rgba(21, 101, 192, 0); border-color: rgba(21, 101, 192, 0.55); }
 }
 .ready-scan-pulse { animation: pulseEmerald 1.5s infinite; }
 .hud-banner {

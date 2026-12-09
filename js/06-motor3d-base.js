@@ -173,7 +173,7 @@ function init3DEngine() {
   S3D.controls.screenSpacePanning = true;
 
   // Única cuadrícula de referencia (y = 0.015, debajo de las zonas en y = 0.025)
-  const floorGrid = new THREE.GridHelper(120, 60, 0x39a900, 0x334155);
+  const floorGrid = new THREE.GridHelper(120, 60, 0x1565c0, 0x334155);
   floorGrid.name = 'cedi-grid';
   floorGrid.position.y = 0.015;
   floorGrid.material.transparent = true;
@@ -214,9 +214,9 @@ function buildCompanyFacadeSign(wh) {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 256;
   const ctx = c.getContext('2d');
   const grad = ctx.createLinearGradient(0, 0, 1024, 256);
-  grad.addColorStop(0, '#144d14'); grad.addColorStop(1, '#1b5e20');
+  grad.addColorStop(0, '#082c52'); grad.addColorStop(1, '#0b3c6e');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 256);
-  ctx.strokeStyle = '#8ef55c'; ctx.lineWidth = 12; ctx.strokeRect(8, 8, 1008, 240);
+  ctx.strokeStyle = '#ffa726'; ctx.lineWidth = 12; ctx.strokeRect(8, 8, 1008, 240);
   const drawBanner = (hasLogo) => {
     const tx = hasLogo ? 256 : 512;
     ctx.textAlign = hasLogo ? 'left' : 'center';
@@ -281,7 +281,7 @@ function buildWarehouseShell(w, d) {
   // Portería exterior detallada + talanquera rayada
   const gz = d / 2 + 15;
   bx(S3D.shellGroup, 3.6, 3.1, 3.6, M3(0xe2e8f0, { roughness: 0.5 }), -5.4, 1.55, gz);
-  bx(S3D.shellGroup, 4.4, 0.35, 4.4, M3(0x1b5e20, { roughness: 0.4 }), -5.4, 3.25, gz);
+  bx(S3D.shellGroup, 4.4, 0.35, 4.4, M3(0x0b3c6e, { roughness: 0.4 }), -5.4, 3.25, gz);
   bx(S3D.shellGroup, 3.72, 1.15, 2.2, M3(0x38bdf8, { roughness: 0.15, metalness: 0.8 }), -5.4, 2.1, gz);
   bx(S3D.shellGroup, 0.6, 1.2, 0.6, M3(0xf59e0b, { roughness: 0.4 }), -3.1, 0.6, gz);
   const bp = new THREE.Group(); bp.position.set(-3.0, 1.05, gz);
@@ -417,7 +417,7 @@ function sync3DItems() {
     if (S3D.selectedId === item.id && Session.studioMode === 'architect') {
       const hBox = item.category === 'zone' ? 0.35 : 3.6;
       const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(item.w + 0.22, hBox, item.d + 0.22));
-      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x8ef55c }));
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xffa726 }));
       line.position.y = hBox / 2; g.add(line);
     }
     g.traverse(o => { if (o.isMesh) { o.castShadow = item.category !== 'zone'; o.receiveShadow = true; } });

@@ -38,7 +38,7 @@ function prepararSalida(ord) {
     const r = restriccionSalida(cfg, vid, Number(sel.value), dia, orderLoad(ord).cold);
     S3D.salida = { dia, hora: Number(sel.value), ok: r.ok, txt: r.txt };
     $id('pre-dia').textContent = dia;
-    $id('pre-salida').innerHTML = `<span class="${r.ok ? 'text-[#144d14]' : 'text-amber-700 font-bold'}">${r.ok ? '✔' : '⚠'} ${esc(r.txt)}</span>${r.ok ? '' : '<br><span class="text-[10px]">Si sales a esta hora te pueden poner un comparendo C.14 e inmovilizar el camión. Elige otra hora.</span>'}`;
+    $id('pre-salida').innerHTML = `<span class="${r.ok ? 'text-sky-700' : 'text-amber-700 font-bold'}">${r.ok ? '✔' : '⚠'} ${esc(r.txt)}</span>${r.ok ? '' : '<br><span class="text-[10px]">Si sales a esta hora te pueden poner un comparendo C.14 e inmovilizar el camión. Elige otra hora.</span>'}`;
   };
   sel.onchange = upd; upd();
 }

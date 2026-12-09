@@ -12,7 +12,7 @@ function makeTargetLabelSprite(text) {
   const ctx = c.getContext('2d');
   ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
   drawRoundedRectPath(ctx, 12, 16, 488, 96, 22); ctx.fill();
-  ctx.strokeStyle = '#8ef55c'; ctx.lineWidth = 6; ctx.stroke();
+  ctx.strokeStyle = '#ffa726'; ctx.lineWidth = 6; ctx.stroke();
   ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px Inter, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text.slice(0, 28), 256, 64);
@@ -31,20 +31,20 @@ function createSimEntities() {
   const fk = buildForkliftModel(); fk.visible = false; S3D.forkliftMesh = fk; S3D.simGroup.add(fk);
 
   const arrow = new THREE.Group();
-  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.82, 4), new THREE.MeshBasicMaterial({ color: 0x8ef55c }));
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.82, 4), new THREE.MeshBasicMaterial({ color: 0xffa726 }));
   cone.rotation.x = Math.PI / 2; cone.position.set(0, 0.28, 1.6); arrow.add(cone);
   S3D.guideArrow = arrow; S3D.simGroup.add(arrow);
 
   const ring = new THREE.Mesh(
     new THREE.RingGeometry(1.1, 1.55, 32),
-    new THREE.MeshBasicMaterial({ color: 0x8ef55c, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    new THREE.MeshBasicMaterial({ color: 0xffa726, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
   );
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.08;
   S3D.beaconRing = ring; S3D.simGroup.add(ring);
 
   const pillar = new THREE.Mesh(
     new THREE.CylinderGeometry(0.42, 0.85, 7.2, 18, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x39a900, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.MeshBasicMaterial({ color: 0x1565c0, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
   );
   pillar.position.y = 3.6; pillar.visible = false;
   S3D.targetPillar = pillar; S3D.simGroup.add(pillar);
@@ -52,7 +52,7 @@ function createSimEntities() {
   for (let i = 0; i < 9; i++) {
     const ch = new THREE.Mesh(
       new THREE.ConeGeometry(0.24, 0.56, 3),
-      new THREE.MeshBasicMaterial({ color: 0x8ef55c, transparent: true, opacity: 0.72, depthWrite: false })
+      new THREE.MeshBasicMaterial({ color: 0xffa726, transparent: true, opacity: 0.72, depthWrite: false })
     );
     ch.rotation.x = Math.PI / 2; ch.visible = false;
     S3D.pathChevrons.push(ch); S3D.simGroup.add(ch);
@@ -61,7 +61,7 @@ function createSimEntities() {
 
 function updateInspectionCompanyBox(wh) {
   $id('insp-company-box').innerHTML = `
-    <div class="font-bold text-emerald-300">🏢 ${esc(wh.company.name)}</div>
+    <div class="font-bold text-sky-300">🏢 ${esc(wh.company.name)}</div>
     <div class="text-slate-400">Sector: ${esc(wh.company.sector)} · ${wh.catalog.length} SKUs propios</div>
     <div class="text-[10px] text-slate-300 italic mt-1">"${esc(wh.company.mission)}"</div>`;
 }
@@ -278,13 +278,13 @@ function updateWMSUI() {
   if ($id('wms-progress-dots')) {
     $id('wms-progress-dots').innerHTML = S3D.wmsSteps.map((s, idx) => {
       const done = idx < S3D.wmsStepIdx, cur = idx === S3D.wmsStepIdx;
-      return `<div class="flex-1 h-2 rounded-full ${done ? 'bg-[#39a900]' : cur ? 'bg-amber-400 animate-pulse' : 'bg-slate-700'}" title="${esc(s.title)}"></div>`;
+      return `<div class="flex-1 h-2 rounded-full ${done ? 'bg-[#1565c0]' : cur ? 'bg-amber-400 animate-pulse' : 'bg-slate-700'}" title="${esc(s.title)}"></div>`;
     }).join('');
   }
   const lines = orderLines(ord);
   $id('wms-sku-box').innerHTML = `
     <div class="flex justify-between"><span class="text-slate-400">PRODUCTOS:</span><span class="text-white">${lines.length} · ${esc(lines.reduce((a, l) => a + (Number(l.qty) || 0), 0))} un</span></div>
-    <div class="pt-1 border-t border-slate-800 space-y-0.5">${lines.map(it => `<div class="flex justify-between gap-2 text-[10px]"><span class="text-emerald-300 truncate"><span class="text-slate-500">${esc(it.skuCode)}</span> ${esc(it.skuName)}</span><span class="text-white font-bold shrink-0">${esc(it.qty)} un</span></div>`).join('')}</div>
+    <div class="pt-1 border-t border-slate-800 space-y-0.5">${lines.map(it => `<div class="flex justify-between gap-2 text-[10px]"><span class="text-sky-300 truncate"><span class="text-slate-500">${esc(it.skuCode)}</span> ${esc(it.skuName)}</span><span class="text-white font-bold shrink-0">${esc(it.qty)} un</span></div>`).join('')}</div>
     <div class="flex justify-between pt-1 border-t border-slate-800"><span class="text-slate-400">DESTINO:</span><span class="text-amber-300 font-bold">${esc(T.label)}</span></div>`;
 
   if (S3D.beaconRing) { S3D.beaconRing.visible = true; S3D.beaconRing.position.set(T.x, T.y + 0.08, T.z); }
@@ -447,7 +447,7 @@ function render3DCatalog(tab) {
   }));
 }
 function selectCatalogTab(tab) {
-  ['zones', 'assets', 'equipos', 'senales'].forEach(t => { const b = $id('studio-tab-' + t); if (b) b.className = 'py-1.5 rounded-lg text-xs font-bold ' + (t === tab ? 'bg-[#39a900] text-white' : 'text-slate-400'); });
+  ['zones', 'assets', 'equipos', 'senales'].forEach(t => { const b = $id('studio-tab-' + t); if (b) b.className = 'py-1.5 rounded-lg text-xs font-bold ' + (t === tab ? 'bg-[#1565c0] text-white' : 'text-slate-400'); });
   render3DCatalog(tab);
 }
 $on('studio-tab-zones', 'click', () => selectCatalogTab('zones'));
@@ -491,9 +491,9 @@ $on('btn-save-teacher-eval', 'click', async () => {
 
 function set3DCamMode(m) {
   S3D.camMode = m;
-  ['btn-cam-third', 'btn-cam-first', 'btn-cam-aerial'].forEach(id => { const el = $id(id); if (el) el.className = 'px-2 py-1 rounded text-emerald-100'; });
+  ['btn-cam-third', 'btn-cam-first', 'btn-cam-aerial'].forEach(id => { const el = $id(id); if (el) el.className = 'px-2 py-1 rounded text-sky-100'; });
   const act = $id(m === 'third' ? 'btn-cam-third' : m === 'first' ? 'btn-cam-first' : 'btn-cam-aerial');
-  if (act) act.className = 'px-2 py-1 rounded bg-[#39a900] text-white font-bold';
+  if (act) act.className = 'px-2 py-1 rounded bg-[#1565c0] text-white font-bold';
   S3D.controls.enabled = (m === 'aerial' || Session.studioMode === 'architect');
   if (m === 'aerial') {
     S3D.camera.position.set(0, 44, 24);
@@ -574,7 +574,7 @@ $on('btn-3d-grid', 'click', () => {
   grid.visible = !grid.visible;
   const btn = $id('btn-3d-grid');
   btn.setAttribute('aria-pressed', String(grid.visible));
-  btn.classList.toggle('bg-[#238636]', grid.visible);
+  btn.classList.toggle('bg-[#1565c0]', grid.visible);
   btn.classList.toggle('bg-black/30', !grid.visible);
   showToast(grid.visible ? 'Cuadrícula activada.' : 'Cuadrícula oculta.', 'info');
 });
@@ -627,7 +627,7 @@ function syncEPP() {
     const on = !!S3D.epp[el.dataset.epp];
     const frio = EPP_FRIO.includes(el.dataset.epp);
     el.className = 'epp-item flex items-center gap-2 p-2.5 rounded-xl border-2 text-left text-xs font-bold transition ' +
-      (on ? (frio ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-[#39a900] bg-[#f3f9f1] text-[#1b5e20]') : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-400');
+      (on ? (frio ? 'border-sky-500 bg-sky-50 text-sky-900' : 'border-[#1565c0] bg-[#f1f6fd] text-[#0b3c6e]') : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-amber-400');
     const st = el.querySelector('.epp-state'); if (st) st.textContent = on ? '✔ Puesto' : 'Toca para ponértelo';
   });
   const n = EPP_BASE.length - eppMissing().length;

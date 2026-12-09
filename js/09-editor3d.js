@@ -56,7 +56,7 @@ function updateGhost(pt) {
   const g = S3D.ghostMesh, h = t.category === 'zone' ? 0.08 : t.role === 'rack' ? 2.2 : t.role === 'picking_rack' ? 1.3 : t.role === 'mezzanine' ? 3.4 : 0.8;
   g.scale.set(t.w, h, t.d); g.position.set(S3D.ghostPt.x, h / 2, S3D.ghostPt.z); g.rotation.y = (S3D.previewRot * Math.PI) / 180;
   S3D.ghostBusy = spotBusy(S3D.ghostPt.x, S3D.ghostPt.z, t, S3D.previewRot, null);
-  g.material.color.set(S3D.ghostBusy ? 0xef4444 : 0x39a900); g.visible = true;
+  g.material.color.set(S3D.ghostBusy ? 0xef4444 : 0x1565c0); g.visible = true;
 }
 const deleteSelected = () => {
   if (!S3D.selectedId) return;

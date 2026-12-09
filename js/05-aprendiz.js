@@ -48,17 +48,17 @@ function renderApprenticePortal() {
       ? o.items.map(it => `${esc(it.skuCode)} · ${esc(it.skuName)} × ${esc(it.qty)}`).join(' | ')
       : `${esc(o.skuCode)} (${esc(o.skuName)} × ${esc(o.skuQty)})`;
     return `
-    <div class="bg-[#f8faf8] border ${o.status === 'pendiente' ? 'border-amber-400' : 'border-slate-200'} rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="bg-[#f8fafc] border ${o.status === 'pendiente' ? 'border-amber-400' : 'border-slate-200'} rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div class="space-y-0.5">
-        <div class="flex items-center gap-2"><span class="font-mono font-extrabold text-xs text-slate-900">${esc(o.code)}</span><span class="text-xs font-bold text-[#1b5e20] uppercase">${typeEs[o.type] || o.type}</span></div>
+        <div class="flex items-center gap-2"><span class="font-mono font-extrabold text-xs text-slate-900">${esc(o.code)}</span><span class="text-xs font-bold text-[#0b3c6e] uppercase">${typeEs[o.type] || o.type}</span></div>
         <div class="text-xs text-slate-700">${esc(o.partner)} · <strong>${prodSummary}</strong></div>
         <div class="text-[11px] text-slate-500">${esc(o.feedback || 'Listo para ejecutar en bodega 3D')}</div>${typeof practicaBadges === 'function' ? practicaBadges(o) : ''}
       </div>
       <div class="flex items-center gap-3 shrink-0">
         ${o.status === 'pendiente'
           ? `<div class="text-right"><div class="text-[10px] text-slate-500 uppercase">Tiempo restante</div><div data-sla-deadline="${o.deadlineAt}" class="font-mono text-sm font-extrabold text-amber-600">--:--</div></div>
-             <button data-act="startOrderSim" data-a1="${esc(o.id)}" class="px-4 py-2.5 rounded-xl bg-[#39a900] hover:bg-[#2e7d32] text-white text-xs font-extrabold shadow">▶ Ejecutar en 3D</button>`
-          : `<div class="text-right"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${o.status === 'completada' ? 'bg-[#e7f7e1] text-[#144d14]' : 'bg-red-100 text-red-800'}">${o.status === 'completada' ? 'Completada' : 'Vencida'}</span>${o.vehicle ? `<div class="text-[10px] text-sky-700 font-semibold mt-0.5">🚚 ${esc(o.vehicle)}</div>` : ''}</div>`}
+             <button data-act="startOrderSim" data-a1="${esc(o.id)}" class="px-4 py-2.5 rounded-xl bg-[#1565c0] hover:bg-[#0d47a1] text-white text-xs font-extrabold shadow">▶ Ejecutar en 3D</button>`
+          : `<div class="text-right"><span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded ${o.status === 'completada' ? 'bg-sky-50 text-sky-800' : 'bg-red-100 text-red-800'}">${o.status === 'completada' ? 'Completada' : 'Vencida'}</span>${o.vehicle ? `<div class="text-[10px] text-sky-700 font-semibold mt-0.5">🚚 ${esc(o.vehicle)}</div>` : ''}</div>`}
       </div>
     </div>`;
   }).join('') + (OrderHist.loaded && !OrderHist.done
@@ -76,7 +76,7 @@ function renderApprenticePortal() {
 function renderApprenticeAttendance(u, fc) {
   const box = $id('apr-attendance-list'), sum = $id('apr-attendance-summary');
   if (!box) return;
-  const LBL = { presente: ['✅ Presente', 'bg-[#e7f7e1] text-[#144d14]'], ausente: ['❌ Ausente', 'bg-red-100 text-red-800'], tarde: ['⏰ Llegada tarde', 'bg-amber-100 text-amber-900'], excusa: ['📄 Excusa', 'bg-sky-100 text-sky-900'] };
+  const LBL = { presente: ['✅ Presente', 'bg-sky-50 text-sky-800'], ausente: ['❌ Ausente', 'bg-red-100 text-red-800'], tarde: ['⏰ Llegada tarde', 'bg-amber-100 text-amber-900'], excusa: ['📄 Excusa', 'bg-sky-100 text-sky-900'] };
   const rows = Object.entries((fc && fc.attendance) || {})
     .filter(([, day]) => day && day[u.id])
     .map(([date, day]) => ({ date, ...day[u.id] }))
@@ -85,7 +85,7 @@ function renderApprenticeAttendance(u, fc) {
   if (sum) sum.textContent = rows.length ? `${present}/${rows.length} asistencias (${Math.round((present / rows.length) * 100)}%)` : 'Sin registros';
   box.innerHTML = rows.length ? rows.slice(0, 30).map(r => {
     const [txt, cls] = LBL[r.status] || [esc(r.status || '--'), 'bg-slate-100 text-slate-700'];
-    return `<div class="flex items-center justify-between gap-3 bg-[#f8faf8] border border-slate-200 rounded-lg px-3 py-2"><span class="font-mono font-bold text-slate-700">${esc(r.date)}</span><span class="flex-1 text-slate-500 truncate">${esc(r.obs || '')}</span><span class="px-2 py-0.5 rounded text-[10px] font-bold ${cls}">${txt}</span></div>`;
+    return `<div class="flex items-center justify-between gap-3 bg-[#f8fafc] border border-slate-200 rounded-lg px-3 py-2"><span class="font-mono font-bold text-slate-700">${esc(r.date)}</span><span class="flex-1 text-slate-500 truncate">${esc(r.obs || '')}</span><span class="px-2 py-0.5 rounded text-[10px] font-bold ${cls}">${txt}</span></div>`;
   }).join('') : '<div class="text-center py-4 text-slate-400">Tu instructor aún no ha registrado asistencias para tu ficha.</div>';
 }
 
