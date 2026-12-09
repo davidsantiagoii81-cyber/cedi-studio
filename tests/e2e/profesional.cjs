@@ -114,8 +114,9 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   // ---------- 7) Rendimiento: baja la calidad sola si va lenta ----------
   p = await page();
   const q = await p.evaluate(() => {
-    localStorage.removeItem('cedi3dQuality'); localStorage.removeItem('cedi3dQualityAuto');
-    const antes = getQuality();
+    // Se parte de «media» para que haya a dónde bajar (un equipo de 2 núcleos ya arranca en «baja»)
+    localStorage.removeItem('cedi3dQuality'); localStorage.setItem('cedi3dQualityAuto', 'media');
+    const antes = getQuality(); localStorage.removeItem('cedi3dQualityAuto');
     S3D.init = false; window.setupPostProcessing = () => {}; // sin escena 3D: solo la decisión
     reiniciarMedicionRendimiento();
     for (let i = 0; i < 100; i++) medirRendimiento(0.1); // 10 cuadros/s

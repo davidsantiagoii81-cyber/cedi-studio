@@ -38,10 +38,17 @@ jobs:
       - name: Instalar el navegador de pruebas
         run: npx playwright install --with-deps chromium
 
+      # Para abrir y revisar el Excel de seguimiento que descarga el instructor
+      - name: Instalar el lector de Excel de las pruebas
+        run: python3 -m pip install --quiet openpyxl
+
       - name: Comprobar que el paquete de producción se arma
         run: npm run build
 
       - name: Pruebas de reglas y de punta a punta (con emuladores)
+        env:
+          # GitHub corre sin tarjeta gráfica: la bodega 3D en calidad baja para que las pruebas no se corten
+          E2E_CALIDAD: baja
         run: |
           npx firebase emulators:exec --only auth,firestore --project cedi-tiol \
             "node --test tests/reglas.test.cjs && (python3 -m http.server 8765 >/dev/null 2>&1 &) && sleep 2 && npm run test:e2e"

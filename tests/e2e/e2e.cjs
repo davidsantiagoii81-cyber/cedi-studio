@@ -60,7 +60,7 @@ const ONLY = process.env.ONLY || '';
   const ctx = await b.newContext(process.env.MOBILE ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' } : { viewport: { width: 1440, height: 900 } });
   const errs = [];
   // En las pruebas no sale el recorrido ni las novedades (taparían los botones), salvo con ?bienvenida=1
-  await ctx.addInitScript(() => { try { if (!/bienvenida=1/.test(location.search)) localStorage.setItem('cedi_sin_bienvenida', '1'); else localStorage.removeItem('cedi_sin_bienvenida'); if (!/calidadauto=1/.test(location.search) && !localStorage.getItem('cedi3dQuality')) localStorage.setItem('cedi3dQuality', 'alta'); } catch (e) {} });
+  await ctx.addInitScript(CALIDAD => { try { if (!/bienvenida=1/.test(location.search)) localStorage.setItem('cedi_sin_bienvenida', '1'); else localStorage.removeItem('cedi_sin_bienvenida'); if (!/calidadauto=1/.test(location.search) && !localStorage.getItem('cedi3dQuality')) localStorage.setItem('cedi3dQuality', CALIDAD); } catch (e) {} }, process.env.E2E_CALIDAD || 'alta');
   await ctx.route('**/*', r => {
     const u = r.request().url();
     if (u.startsWith('https://fonts.')) return r.abort();
@@ -74,7 +74,13 @@ const ONLY = process.env.ONLY || '';
     await p.goto(BASE + '/index.html?emulator=1'); await p.waitForTimeout(1500);
     return p;
   };
-  const shot = async (p, n, wait) => { await p.waitForTimeout(wait || 1500); await p.screenshot({ path: path.join(OUT, n) }); };
+  // Una captura es evidencia, no una verificación: en equipos lentos (GitHub, sin tarjeta gráfica) se
+  // le da más tiempo y, si aun así no sale, se anota y la prueba sigue.
+  const shot = async (p, n, wait) => {
+    await p.waitForTimeout(wait || 1500);
+    try { await p.screenshot({ path: path.join(OUT, n), timeout: 90000 }); }
+    catch (e) { log('captura omitida (equipo lento): ' + n); }
+  };
   // Si aparece la autorización de datos (cuentas creadas durante la prueba), se acepta como lo haría el usuario
   const aceptarDatos = async p => {
     if (!(await p.evaluate(() => { const e = document.getElementById('modal-datos'); return !!e && !e.classList.contains('hidden'); }))) return false;
