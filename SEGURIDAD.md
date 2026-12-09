@@ -11,6 +11,19 @@
 | Código de registro de instructor en `js/00-config.js`. | Era visible para cualquiera con "Ver código fuente". |
 | Nombres, empresas y SKU insertados como HTML sin escapar (XSS). | Un aprendiz podía ejecutar código en el navegador del instructor. |
 
+## Las 6 fallas de una app hecha con IA, aplicadas a CEDI Studio (diciembre 2026)
+
+| # | Falla | Cómo queda en CEDI Studio |
+|---|-------|---------------------------|
+| 1 | **Error boundaries** (un error deja la pantalla en blanco) | Todo error que no se manejó (también el de una promesa) muestra un aviso entendible y la app sigue funcionando. El ciclo de dibujo 3D ya atrapaba sus errores. Si un archivo de la app no llega al cargar, sale un aviso con **Reintentar** en lugar de una página a medias. |
+| 2 | **API keys expuestas** | No hay claves secretas en el código. La `apiKey` web de Firebase es pública por diseño: identifica el proyecto pero no da permisos (los permisos están en `firestore.rules`). Lo que sí debes hacer: **restringir la clave** a tu dominio y activar **App Check** (pasos en «Pasos que debes hacer tú en la consola»). |
+| 3 | **Cargas infinitas** | Toda lectura o escritura en la nube tiene un tiempo límite de 20 s (30 s para el inicio de sesión). Si no responde, el botón se libera y sale un mensaje claro («La conexión está muy lenta…»). Si la bodega del grupo no llega, ya no se queda esperando en silencio: a los 10 s pide revisar el internet. |
+| 4 | **Cero observabilidad** | Los errores de la app quedan en **🛡️ Actividad de seguridad** con el icono 🐞: qué falló, en qué archivo y línea, en qué pantalla y a quién. Como máximo 5 por sesión y sin repetir, para no llenar el registro. El instructor ve los de sus aprendices; el creador ve todos. |
+| 5 | **Formularios frágiles** | Un formulario no se envía dos veces: mientras el primer envío sigue en curso, el botón queda deshabilitado y los clics o Enter extra no hacen nada. Los campos de texto tienen largo máximo (200 caracteres; 128 la contraseña; 2.000 los textos largos). El servidor vuelve a validar tipos y largos en `firestore.rules`. |
+| 6 | **Datos sin acceso seguro** | Las reglas niegan todo por defecto y cada colección dice quién lee y quién escribe (121 pruebas automáticas). Un aprendiz solo ve lo suyo y lo de su grupo; un instructor solo lo de sus fichas. La única lectura sin sesión es `lms_logins` (ver «Límites»), que no trae datos personales. |
+
+**Para que funcione el registro de errores hay que publicar `firestore.rules`** (agrega el tipo `error_app`).
+
 ## Los 4 puntos del video, aplicados a CEDI Studio
 
 1. **Token en localStorage / XSS.**
@@ -112,7 +125,7 @@ Al cerrar una orden, el navegador del aprendiz guarda `practica`: un mapa plano 
 
 ```bash
 npm install
-npm run test:reglas   # 83 pruebas de las reglas en el emulador de Firestore (requiere Java)
+npm run test:reglas   # 121 pruebas de las reglas en el emulador de Firestore (requiere Java)
 ```
 
 ## Bodegas por grupo

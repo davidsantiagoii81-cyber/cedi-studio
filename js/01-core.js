@@ -12,8 +12,28 @@ const TECLA_E = ES_TACTIL ? 'el botón verde' : 'E';
 const tecla = k => ES_TACTIL ? '' : ` (${k})`; // pista de teclado solo con teclado
 const $on = (id, evt, fn) => {
   if (typeof evt === 'function') { fn = evt; evt = 'click'; } // $on('id', fn) = click
-  const el = $id(id); if (el && typeof fn === 'function') el.addEventListener(evt, fn);
+  const el = $id(id); if (!el || typeof fn !== 'function') return;
+  if (evt !== 'submit') return el.addEventListener(evt, fn);
+  // Formularios: mientras un envío sigue en curso, un segundo clic o Enter no lo repite
+  el.addEventListener('submit', async e => {
+    if (el.dataset.enviando === '1') { e.preventDefault(); return; }
+    el.dataset.enviando = '1';
+    const btns = [...el.querySelectorAll('button[type=submit], button:not([type])')];
+    btns.forEach(b => { b.dataset.prevDisabled = b.disabled ? '1' : ''; b.disabled = true; b.classList.add('opacity-60'); });
+    try { await fn(e); }
+    finally {
+      delete el.dataset.enviando;
+      btns.forEach(b => { b.disabled = b.dataset.prevDisabled === '1'; b.classList.remove('opacity-60'); delete b.dataset.prevDisabled; });
+    }
+  });
 };
+// Límite de largo por defecto para los campos de texto que no lo traen (el servidor también valida)
+function limitarCampos(root = document) {
+  root.querySelectorAll('input:not([maxlength])').forEach(i => { if (['text', 'email', 'search', 'tel', 'url', 'password', ''].includes(i.getAttribute('type') || '')) i.maxLength = i.type === 'password' ? 128 : 200; });
+  root.querySelectorAll('textarea:not([maxlength])').forEach(t => { t.maxLength = 2000; });
+}
+document.addEventListener('DOMContentLoaded', () => limitarCampos());
+if (document.readyState !== 'loading') limitarCampos();
 
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'cedi-studio-lms-3d';
@@ -51,14 +71,15 @@ const AUDIT_TYPES = {
   fallos_previos: { label: 'Intentos fallidos', icon: '🚨', alert: true },
   permiso_denegado: { label: 'Acción rechazada', icon: '⛔', alert: true },
   cambio_clave: { label: 'Cambio de contraseña', icon: '🔒', alert: false },
-  restablecer_acceso: { label: 'Acceso restablecido', icon: '🔑', alert: false }
+  restablecer_acceso: { label: 'Acceso restablecido', icon: '🔑', alert: false },
+  error_app: { label: 'Error de la aplicación', icon: '🐞', alert: false }
 };
 const _auditLast = {};
 async function logSecurityEvent(type, detail, targetId) {
   try {
     const u = Session.currentUser;
     if (!u || !cloudReady || !fbUser || !AUDIT_TYPES[type]) return;
-    if (_auditLast[type] && Date.now() - _auditLast[type] < 30000) return; // no inundar el registro
+    if (_auditLast[type] && Date.now() - _auditLast[type] < (type === 'error_app' ? 3000 : 30000)) return; // no inundar el registro
     _auditLast[type] = Date.now();
     const ev = {
       type, userId: u.id, role: u.role,
@@ -71,6 +92,53 @@ async function logSecurityEvent(type, detail, targetId) {
   } catch (e) { /* el registro nunca debe romper la app */ }
 }
 
+// ===================== FALLAS INESPERADAS =====================
+// Ningún error deja la pantalla en blanco: se avisa al usuario, la app sigue funcionando y el error
+// queda en el registro de actividad (🐞) para que el instructor y el creador lo vean.
+const AppErr = { n: 0, vistos: new Set(), ultimoAviso: 0, MAX: 5 };
+function reportarError(msg, donde, code) {
+  const m = String(msg || 'Error desconocido').replace(/\s+/g, ' ').slice(0, 150);
+  if (/ResizeObserver loop|^Script error\.?$/i.test(m)) return; // ruido del navegador, no son fallas
+  if (code === 'permission-denied') return; // ya lo registra saveDocCloud como «acción rechazada»
+  const ahora = Date.now();
+  if (ahora - AppErr.ultimoAviso > 8000 && typeof showToast === 'function') {
+    AppErr.ultimoAviso = ahora;
+    showToast(code === 'deadline-exceeded' || /network|offline|unavailable/i.test(String(code) + m)
+      ? 'La conexión con la nube está lenta o caída. Revisa tu internet; lo que ya guardaste no se pierde.'
+      : 'Algo falló, pero puedes seguir trabajando. Si se repite, recarga la página: lo guardado no se pierde.', 'error');
+  }
+  if (code === 'deadline-exceeded' || code === 'unavailable') return; // sin red tampoco se puede registrar
+  const clave = m + '|' + (donde || '');
+  if (AppErr.vistos.has(clave) || AppErr.n >= AppErr.MAX) return; // como máximo 5 por sesión, sin repetir
+  AppErr.vistos.add(clave); AppErr.n++;
+  const vista = [...document.querySelectorAll('[id^="view-"]')].find(v => !v.classList.contains('hidden'));
+  logSecurityEvent('error_app', `${m}${donde ? ' @ ' + donde : ''}${vista ? ' [' + vista.id + ']' : ''}`.slice(0, 200));
+}
+window.addEventListener('error', e => {
+  if (!e || (!e.error && !e.message)) return;
+  const f = String(e.filename || '').split('/').pop();
+  reportarError(e.message || (e.error && e.error.message), f ? `${f}:${e.lineno || 0}` : '', e.error && e.error.code);
+});
+window.addEventListener('unhandledrejection', e => {
+  const r = e && e.reason;
+  reportarError(r && r.message ? r.message : String(r), 'promesa', r && r.code);
+});
+
+// Ninguna operación de red se queda «cargando» para siempre: a los 20 s falla con un mensaje claro
+const LIMITE_RED_MS = 20000;
+function conLimite(p, ms = LIMITE_RED_MS) {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => { const e = new Error('La nube no respondió a tiempo.'); e.code = 'deadline-exceeded'; rej(e); }, ms);
+    Promise.resolve(p).then(v => { clearTimeout(t); res(v); }, err => { clearTimeout(t); rej(err); });
+  });
+}
+function ponerLimitesDeRed() {
+  ['setDoc', 'getDoc', 'getDocs', 'updateDoc', 'deleteDoc'].forEach(k => { const f = FB[k]; if (f) FB[k] = (...a) => conLimite(f(...a)); });
+  ['signInWithEmailAndPassword', 'createUserWithEmailAndPassword', 'updatePassword', 'reauthenticateWithCredential', 'sendPasswordResetEmail'].forEach(k => { const f = FB[k]; if (f) FB[k] = (...a) => conLimite(f(...a), 30000); });
+  const wb = FB.writeBatch;
+  if (wb) FB.writeBatch = (...a) => { const b = wb(...a), c = b.commit.bind(b); b.commit = () => conLimite(c()); return b; };
+}
+
 async function saveDocCloud(colName, id, data) {
   if (!cloudReady || !fbUser || !db) { showToast('Sin conexión con la nube: el cambio no se guardó.', 'error'); return false; }
   // Bodega compartida por el grupo: queda registrado quién guardó el último cambio
@@ -81,7 +149,9 @@ async function saveDocCloud(colName, id, data) {
   catch (e) {
     console.warn('Firestore write:', colName, id, e);
     if (e.code === 'permission-denied') logSecurityEvent('permiso_denegado', `Escritura rechazada en ${colName}/${String(id).slice(0, 40)}`);
-    showToast(e.code === 'permission-denied' ? 'El servidor rechazó el cambio: no tienes permiso para esta acción.' : 'No se pudo guardar en la nube.', 'error');
+    showToast(e.code === 'permission-denied' ? 'El servidor rechazó el cambio: no tienes permiso para esta acción.'
+      : e.code === 'deadline-exceeded' ? 'La conexión está muy lenta: no se confirmó el guardado. Revisa tu internet y vuelve a guardar.'
+      : 'No se pudo guardar en la nube.', 'error');
     return false;
   }
 }
@@ -105,6 +175,7 @@ async function initCloudNonBlocking() {
       setDoc: Fs.setDoc, getDoc: Fs.getDoc, getDocs: Fs.getDocs, updateDoc: Fs.updateDoc, deleteDoc: Fs.deleteDoc, onSnapshot: Fs.onSnapshot,
       query: Fs.query, where: Fs.where, orderBy: Fs.orderBy, limit: Fs.limit, startAfter: Fs.startAfter, writeBatch: Fs.writeBatch, deleteField: Fs.deleteField, serverTimestamp: Fs.serverTimestamp
     };
+    ponerLimitesDeRed();
     fbApp = FB.initializeApp(fbConfig);
     auth = FB.getAuth(fbApp); db = FB.getFirestore(fbApp);
     useEmulatorsIfLocal(auth, db);
@@ -150,7 +221,7 @@ function listenWarehouseOf(user) {
   if (WhLive.id === id && WhLive.unsub) return;
   if (WhLive.unsub) { try { WhLive.unsub(); } catch (e) {} }
   if (WhLive.unsubH) { try { WhLive.unsubH(); } catch (e) {} }
-  Object.assign(WhLive, { id, ready: false, lastAt: 0 });
+  Object.assign(WhLive, { id, ready: false, lastAt: 0, desde: Date.now() });
   // Hallazgos de interventoría que el instructor dejó en esta bodega
   WhLive.unsubH = FB.onSnapshot(FB.query(colRef('lms_hallazgos'), FB.where('whId', '==', id)), snap => {
     const items = []; snap.forEach(d => items.push({ ...d.data(), id: d.data().id || d.id })); setPart('hallazgos', 'me', items);

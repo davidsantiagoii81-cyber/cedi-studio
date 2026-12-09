@@ -69,7 +69,11 @@ function updateInspectionCompanyBox(wh) {
 function open3DStudio(mode, ownerId, orderId) {
   // Bodega del grupo: esperar a que llegue de la nube para no pisar el trabajo de los compañeros con una bodega vacía
   const yo = Session.currentUser;
-  if (yo && yo.role === 'apprentice' && typeof WhLive !== 'undefined' && !WhLive.ready) { showToast('Cargando la bodega de tu grupo… intenta de nuevo en un momento.', 'warn'); return; }
+  if (yo && yo.role === 'apprentice' && typeof WhLive !== 'undefined' && !WhLive.ready) {
+    // No se abre con datos viejos (se podría sobrescribir el trabajo del grupo), pero tampoco se espera en silencio
+    const lleva = Date.now() - (WhLive.desde || Date.now());
+    showToast(lleva > 10000 ? 'No llega la bodega de tu grupo desde la nube. Revisa tu internet y recarga la página.' : 'Cargando la bodega de tu grupo… intenta de nuevo en un momento.', 'warn'); return;
+  }
   if (S3D.city && typeof endCityRoute === 'function') endCityRoute();
   Session.studioMode = mode;
   Session.activeWarehouseOwnerId = ownerId;

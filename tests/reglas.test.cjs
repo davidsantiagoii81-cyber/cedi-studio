@@ -175,6 +175,9 @@ test('instructor no borra eventos', () => assertFails(deleteDoc(doc(as.instA(), 
 test('instructor A lee eventos de sus aprendices', () => assertSucceeds(getDocs(query(collection(as.instA(), P('lms_audit')), where('instructorId', '==', 'instA')))));
 test('instructor B no lee eventos de A', () => assertFails(getDocs(query(collection(as.instB(), P('lms_audit')), where('instructorId', '==', 'instA')))));
 test('aprendiz no lee el registro', () => assertFails(getDoc(doc(as.apr1(), P('lms_audit', 'e1')))));
+test('aprendiz registra un error de la aplicación', () => assertSucceeds(setDoc(doc(as.apr1(), P('lms_audit', 'e5')), ev({ type: 'error_app', detail: 'TypeError: x is undefined @ 08-motor3d-sim.js:120' }))));
+test('tipo de evento inventado es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'e6')), ev({ type: 'cualquier_cosa' }))));
+test('error con detalle demasiado largo es rechazado', () => assertFails(setDoc(doc(as.apr1(), P('lms_audit', 'e7')), ev({ type: 'error_app', detail: 'x'.repeat(201) }))));
 
 test('consulta puntual documento→cuenta es pública', () => assertSucceeds(getDoc(doc(as.nobody(), P('lms_logins', '1001001')))));
 test('no se puede listar la tabla de documentos', () => assertFails(getDocs(collection(as.nobody(), P('lms_logins')))));

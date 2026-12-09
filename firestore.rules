@@ -329,7 +329,7 @@ service cloud.firestore {
           && incoming().keys().hasOnly(['type', 'userId', 'role', 'instructorId', 'at', 'detail', 'ua', 'targetId'])
           && incoming().userId == myId() && incoming().role == acct().role
           && incoming().at == request.time
-          && incoming().type in ['fallos_previos', 'permiso_denegado', 'cambio_clave', 'restablecer_acceso']
+          && incoming().type in ['fallos_previos', 'permiso_denegado', 'cambio_clave', 'restablecer_acceso', 'error_app']
           && str(incoming().detail, 200) && str(incoming().ua, 200)
           && (!('targetId' in incoming()) || str(incoming().targetId, 80))
           && ((acct().role == 'instructor' && incoming().instructorId == myId())

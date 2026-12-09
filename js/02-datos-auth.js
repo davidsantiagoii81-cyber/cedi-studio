@@ -208,6 +208,7 @@ function authErrorEs(e) {
   if (c.includes('email-already-in-use')) return 'Ya existe una cuenta con ese correo o documento. Inicia sesión.';
   if (c.includes('weak-password')) return 'La contraseña debe tener al menos 6 caracteres.';
   if (c.includes('network')) return 'Sin conexión a internet.';
+  if (c.includes('deadline-exceeded') || c.includes('unavailable')) return 'La nube no respondió a tiempo. Revisa tu internet e inténtalo de nuevo.';
   if (c.includes('operation-not-allowed')) return 'El inicio de sesión con correo y contraseña está desactivado en Firebase. El instructor creador debe activarlo en Firebase Console → Authentication → Método de acceso → Correo electrónico/contraseña.';
   if (c.includes('user-disabled')) return 'Esta cuenta fue desactivada. Habla con tu instructor.';
   if (c.includes('permission-denied')) return 'El servidor rechazó la operación (permisos).';
