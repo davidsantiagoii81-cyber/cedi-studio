@@ -33,10 +33,13 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, in3D, drag, 
   await p.evaluate(() => document.getElementById('studio-epp-panel').classList.add('hidden'));
   const pos0 = await p.evaluate(() => S3D.playerPos.toArray().join());
   await clearToasts(p);
-  await p.keyboard.down('w'); await p.waitForTimeout(900); await p.keyboard.up('w');
+  // Se mantiene la tecla hasta que llegue el aviso (en equipos lentos un cuadro puede tardar más de 1 s)
+  await p.keyboard.down('w');
+  const avisoEpp = await p.waitForFunction(() => { const t = document.getElementById('toast-container').textContent; return /No puedes operar sin EPP/.test(t) && t; }, null, { timeout: 30000, polling: 100 }).then(h => h.jsonValue()).catch(() => '');
+  await p.waitForTimeout(300); await p.keyboard.up('w');
   const pos1 = await p.evaluate(() => S3D.playerPos.toArray().join());
   check(pos0 === pos1, 'sin EPP el operario no se mueve');
-  check(/No puedes operar sin EPP/.test(await toast(p)) && await visible(p, 'studio-epp-panel'), 'avisa y vuelve a mostrar el punto de control');
+  check(/No puedes operar sin EPP/.test(avisoEpp) && await visible(p, 'studio-epp-panel'), 'avisa y vuelve a mostrar el punto de control');
   for (const k of ['casco', 'chaleco', 'botas', 'guantes']) await p.click(`[data-epp="${k}"]`);
   check(!(await p.evaluate(() => document.getElementById('btn-epp-enter').disabled)), 'con los 4 EPP se habilita "Entrar"');
   check(await p.evaluate(() => { const o = S3D.operatorMesh; return ['epp_casco', 'epp_chaleco', 'epp_botas', 'epp_guantes'].every(n => o.getObjectByName(n).visible); }), 'el EPP se ve en el modelo 3D');
