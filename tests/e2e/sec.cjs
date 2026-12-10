@@ -1,5 +1,5 @@
 const fs = require('fs');
-module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, OUT }) => {
+module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, OUT, env, P }) => {
   const toast = p => p.evaluate(() => document.getElementById('toast-container').textContent);
   log('1) Clave comprometida: cambio obligatorio');
   let p = await page();
@@ -41,6 +41,20 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   check(await p.evaluate(() => !document.getElementById('view-apprentice').classList.contains('hidden') || !document.getElementById('modal-datos').classList.contains('hidden')), 'con el código completo se une enseguida (el intento fallido no dejó la cuenta bloqueada)');
   const nueva = await p.evaluate(() => { const u = DB.users.find(x => x.doc === '1055555555'); const w = u && DB.warehouses.find(x => x.id === u.id); return w && { n: w.items.length, emp: w.company.name, cat: w.catalog.length }; });
   check(nueva && nueva.n === 0 && nueva.emp === '' && nueva.cat === 0, `el CEDI del aprendiz nuevo nace en blanco (${JSON.stringify(nueva)})`);
+  await p.close();
+
+  log('3b) Instructor nuevo sin verificar el correo: queda pendiente y entra cuando el creador lo aprueba');
+  p = await page();
+  await p.click('[data-auth-tab="inst-register"]');
+  await p.fill('#inst-reg-name', 'Nora Nueva'); await p.fill('#inst-reg-email', 'nora.nueva@colegio.co'); await p.fill('#inst-reg-pass', 'nora2026');
+  await p.click('#form-inst-register button[type=submit]'); await p.waitForTimeout(3500);
+  const avisoNora = await p.textContent('#auth-notice');
+  check(/pendiente de aprobación/.test(avisoNora) && !/Verifica tu correo/.test(avisoNora), 'al registrarse queda pendiente de aprobación, sin pedir verificar el correo');
+  const noraId = await p.evaluate(() => fbUser && fbUser.uid);
+  await env.withSecurityRulesDisabled(async ctx => { const { doc, updateDoc } = require('firebase/firestore'); await updateDoc(doc(ctx.firestore(), P('lms_users', noraId)), { approved: true }); });
+  await p.click('[data-auth-act="logout"]'); await p.waitForTimeout(1000); await p.click('[data-auth-tab="inst-login"]');
+  await instLogin(p, 'nora.nueva@colegio.co', 'nora2026');
+  check(await visible(p, 'view-instructor'), 'aprobado por el creador, entra al panel sin haber verificado el correo');
   await p.close();
 
   log('4) Instructor: renovar código, límite de archivos, inscribir y revisar actividad');

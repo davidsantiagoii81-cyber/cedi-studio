@@ -9,6 +9,7 @@
 const APP_VERSION = '5.5';
 const NOVEDADES = [
   { v: '5.5', fecha: 'Diciembre 2026', items: [
+    ['✉️', 'Instructores sin verificar correo', 'Los instructores nuevos ya no esperan un correo de verificación: entran cuando el Instructor Creador los aprueba.'],
     ['🚚', 'Practicar ruta de entrega', 'Botón en el portal del aprendiz: sale a la ciudad con su camión ya cargado y practica conducción, normas de tránsito y entregas. No cuenta como orden.'],
     ['⬜', 'CEDI en blanco', 'La bodega de cada aprendiz nuevo empieza vacía, sin empresa de ejemplo. Él decide el tamaño del edificio y el lugar, el tamaño y el color de cada zona, rack, mesa, mezanine, puerta y muelle.'],
     ['🗑️', 'Eliminar fichas', 'En «Mis Grupos y Colegios» puedes eliminar una ficha con sus aprendices y todo su trabajo (y el colegio, cuando queda sin fichas).'],

@@ -171,7 +171,9 @@ async function onAuthChanged(user) {
     if (!uSnap.exists()) return showAuthNotice('No se encontró tu perfil. Pide ayuda a tu instructor.', 'error');
     const profile = { ...uSnap.data(), id: acc.userId };
     if (profile.role === 'instructor') {
-      if (!user.emailVerified) return showVerifyEmailNotice(user);
+      // Solo el Instructor Creador verifica su correo (las reglas lo exigen para sus poderes); los demás
+      // instructores quedan activos cuando él los aprueba
+      if (!user.emailVerified && isCreatorEmail(user.email)) return showVerifyEmailNotice(user);
       if (!profile.approved && !isCreatorSession()) return showAuthNotice('⏳ Tu cuenta de instructor está pendiente de aprobación por el Instructor Creador. Te avisará cuando esté activa.', 'warn', true);
     }
     loginAs(profile);
@@ -198,7 +200,7 @@ function showAuthNotice(msg, type = 'info', withLogout = false, extraHtml = '') 
 }
 function hideAuthNotice() { const box = $id('auth-notice'); if (box) { box.className = 'hidden'; box.innerHTML = ''; } }
 function showVerifyEmailNotice(user) {
-  showAuthNotice(`📧 Verifica tu correo (${user.email}) para activar tu cuenta de instructor. Abre el enlace que te enviamos y luego pulsa "Ya verifiqué".`, 'warn', true,
+  showAuthNotice(`📧 Verifica tu correo (${user.email}) para activar tus permisos de Instructor Creador. Abre el enlace que te enviamos y luego pulsa "Ya verifiqué".`, 'warn', true,
     '<div class="flex gap-3"><button type="button" data-auth-act="verified" class="px-3 py-1.5 rounded-lg bg-[#1565c0] text-white font-bold">Ya verifiqué</button><button type="button" data-auth-act="resend" class="font-bold underline">Reenviar correo</button></div>');
 }
 $on('auth-notice', 'click', async e => {
@@ -317,9 +319,9 @@ $on('form-inst-register', 'submit', async e => {
     b.set(docRef('lms_users', uid), u);
     b.set(docRef('lms_accounts', uid), { userId: uid, role: 'instructor' });
     await b.commit();
-    try { await FB.sendEmailVerification(cred.user); } catch (err) { console.warn(err); }
-    showToast('Cuenta creada. Revisa tu correo para verificarla.', 'success');
-    showVerifyEmailNotice(cred.user);
+    if (isCreatorEmail(email)) { try { await FB.sendEmailVerification(cred.user); } catch (err) { console.warn(err); } }
+    showToast('Cuenta creada. Queda pendiente de aprobación por el Instructor Creador.', 'success');
+    onAuthChanged(cred.user);
   } catch (err) { showToast(authErrorEs(err), 'error'); }
   finally { REGISTRO_EN_CURSO = false; busy(e.target, false); }
 });
@@ -462,7 +464,7 @@ async function tryLegacyMigration(role, idOrEmail, pass) {
     b.update(docRef('lms_users', legacy.id), { authUid: cred.user.uid, pass: FB.deleteField(), mustChangePass: true, ...(role === 'instructor' ? { approved: true } : {}) });
     if (role === 'apprentice') b.set(docRef('lms_logins', normDoc(idOrEmail)), { email, userId: legacy.id });
     await b.commit();
-    if (role === 'instructor') { try { await FB.sendEmailVerification(cred.user); } catch (e) {} }
+    if (role === 'instructor' && isCreatorEmail(email)) { try { await FB.sendEmailVerification(cred.user); } catch (e) {} }
     LoginGuard.ok();
     showToast('Tu cuenta se trasladó al nuevo sistema seguro.', 'success');
     onAuthChanged(cred.user);

@@ -57,7 +57,7 @@
    - Los códigos de invitación pasaron de 4 a 8 caracteres aleatorios criptográficos.
    - *Recomendado:* activar **App Check** (reCAPTCHA Enterprise) en la consola de Firebase para que solo tu sitio pueda llamar a la base.
 4. **Sin 2FA / OTP / verificación de correo.**
-   - Los instructores deben **verificar su correo** antes de operar (lo exigen las reglas).
+   - Los instructores **ya no verifican su correo** (los correos de verificación no llegaban a muchos correos institucionales): el filtro es la **aprobación del Instructor Creador**, que ve el nombre y el correo de cada uno antes de aprobarlo. Solo el Creador verifica su propio correo.
    - Recuperar la contraseña se hace por correo.
    - *Opcional:* 2FA con SMS o TOTP requiere pasar el proyecto a *Firebase Authentication with Identity Platform* (plan Blaze). Las cuentas de aprendices usan su documento y no tienen correo real, así que para ellos no aplica.
 
@@ -65,7 +65,7 @@
 
 | # | Punto | Estado en CEDI Studio |
 |---|---|---|
-| 1 | Autenticación sólida | Firebase Authentication. Los instructores verifican su correo y el Creador los aprueba. Las claves nuevas exigen mínimo 8 caracteres con letras y números, sin el documento. Las claves comprometidas (migradas, restablecidas o iguales al documento) **se deben cambiar al entrar**. |
+| 1 | Autenticación sólida | Firebase Authentication. El Creador aprueba a cada instructor (sin verificación de correo). Las claves nuevas exigen mínimo 8 caracteres con letras y números, sin el documento. Las claves comprometidas (migradas, restablecidas o iguales al documento) **se deben cambiar al entrar**. |
 | 2 | Claves API fuera del código | La `apiKey` web de Firebase es pública por diseño: identifica el proyecto, no da permisos. Los permisos están en `firestore.rules`. **Restríngela** (ver pasos). |
 | 3 | Base de datos protegida | Todo lo decide `firestore.rules`. Cada instructor ve solo lo suyo y el aprendiz solo lo propio. Lo cubren **83 pruebas automáticas** de ataques. |
 | 4 | HTTPS forzado | Netlify sirve con HTTPS. `_headers` agrega HSTS (2 años) y `upgrade-insecure-requests`. |
@@ -110,7 +110,7 @@
 5. Ve a **Control Global → 🔐 Migrar cuentas antiguas.**
    - Cada usuario queda en Firebase Authentication **con su misma contraseña**, y la contraseña se borra de la base.
    - Las cuentas que no se pueden migrar (por ejemplo, con contraseña de menos de 6 caracteres, el mínimo de Firebase) quedan marcadas con **"restablecer acceso"**. Su instructor lo resuelve con el botón **🔑 Acceso**.
-   - Los instructores reciben un correo para verificar su cuenta.
+   - Los instructores quedan pendientes hasta que el Creador los aprueba (no se envía correo de verificación).
 6. **Publica las reglas e índices nuevos:** `firebase deploy --only firestore:rules,firestore:indexes`, o copia `firestore.rules` en Firestore → Reglas.
 7. **Desactiva el inicio de sesión Anónimo** y pon `LEGACY_MIGRATION = false` en `js/00-config.js`.
 

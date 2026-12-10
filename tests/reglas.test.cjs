@@ -103,7 +103,7 @@ test('correo del creador SIN verificar no da poderes de creador', () => assertFa
 test('creador verificado ve todos los usuarios', () => assertSucceeds(getDocs(collection(as.creator(), P('lms_users')))));
 test('instructor pendiente de aprobación no crea colegios', () => assertFails(setDoc(doc(as.pending(), P('lms_schools', 'x1')), { id: 'x1', instructorId: 'uidP', name: 'X' })));
 test('instructor pendiente no puede auto-aprobarse', () => assertFails(updateDoc(doc(as.pending(), P('lms_users', 'uidP')), { approved: true })));
-test('instructor con correo sin verificar no opera', () => assertFails(getDocs(query(collection(as.instAUnverified(), P('lms_users')), where('instructorId', '==', 'instA')))));
+test('instructor aprobado opera aunque no haya verificado el correo', () => assertSucceeds(getDocs(query(collection(as.instAUnverified(), P('lms_users')), where('instructorId', '==', 'instA')))));
 test('registro de instructor ya aprobado es rechazado', async () => {
   const db = as.newInst(), b = writeBatch(db);
   b.set(doc(db, P('lms_users', 'uidI')), { id: 'uidI', authUid: 'uidI', role: 'instructor', approved: true, isSuperAdmin: true, name: 'X', spec: 'Y', email: 'nuevo@colegio.co' });

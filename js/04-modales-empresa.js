@@ -171,12 +171,11 @@ $on('form-master-inst', 'submit', async e => {
         b.set(docRef('lms_users', cred.user.uid, db2), { id: cred.user.uid, authUid: cred.user.uid, role: 'instructor', approved: false, isSuperAdmin: false, name, spec, email });
         b.set(docRef('lms_accounts', cred.user.uid, db2), { userId: cred.user.uid, role: 'instructor' });
         await b.commit();
-        try { await FB.sendEmailVerification(cred.user); } catch (x) {}
         return cred.user.uid;
       });
       if (approved) await FB.updateDoc(docRef('lms_users', newUid), { approved: true });
       await FB.sendPasswordResetEmail(auth, email);
-      showToast('Instructor creado. Le llegarán correos para verificar su cuenta y crear su contraseña.', 'success');
+      showToast('Instructor creado. Le llegará un correo para crear su contraseña.', 'success');
     } catch (err) { return showToast(authErrorEs(err), 'error'); }
   }
   closeModals(); renderMaster(); showToast('Instructor actualizado.', 'success');
@@ -233,7 +232,6 @@ $on('btn-master-migrate', async () => {
       if (u.role === 'apprentice' && normDoc(u.doc).length === 0) throw { code: 'sin-documento' };
       const newUid = await withProvisioningApp(async auth2 => {
         const cred = await FB.createUserWithEmailAndPassword(auth2, email, u.pass);
-        if (u.role === 'instructor') { try { await FB.sendEmailVerification(cred.user); } catch (x) {} }
         return cred.user.uid;
       });
       const b = FB.writeBatch(db);

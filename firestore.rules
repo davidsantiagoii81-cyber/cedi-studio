@@ -26,9 +26,10 @@ service cloud.firestore {
       function acct() { return get(d('lms_accounts', request.auth.uid)).data; }
       function myId() { return acct().userId; }
       function me() { return get(d('lms_users', myId())).data; }
+      // Instructor activo = aprobado por el Instructor Creador (ya no se exige verificar el correo:
+      // los correos de verificación no llegaban a muchos correos institucionales)
       function isInstructor() {
         return hasAcct() && acct().role == 'instructor'
-          && request.auth.token.email_verified == true
           && me().approved == true;
       }
       function isApprentice() { return hasAcct() && acct().role == 'apprentice'; }
