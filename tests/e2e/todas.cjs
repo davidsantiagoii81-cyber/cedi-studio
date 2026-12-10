@@ -2,7 +2,7 @@
 // Uso: npm run test:e2e   ·   SUITES=senal,frio npm run test:e2e
 const { spawnSync } = require('child_process');
 const path = require('path');
-const TODAS = ['bodega3d', 'guias', 'intv', 'grupos', 'pc', 'sec', 'senal', 'frio', 'eq', 'escalera', 'robustez', 'profesional'];
+const TODAS = ['bodega3d', 'guias', 'intv', 'grupos', 'pc', 'sec', 'senal', 'frio', 'eq', 'escalera', 'robustez', 'ruta', 'profesional'];
 const suites = process.env.SUITES ? process.env.SUITES.split(',') : TODAS;
 const resumen = [];
 for (const s of suites) {

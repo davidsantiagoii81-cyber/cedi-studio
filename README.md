@@ -101,6 +101,9 @@ Al crear su usuario, la bodega del aprendiz no trae nada: ni zonas, ni racks, ni
 - ubica cada pieza y cambia su **tamaño** (zonas, racks, mezanine, mesas, carriles demarcados y señales) y su **color** (zonas y piezas; los equipos de manutención, las señales NTC y el cuarto frío conservan sus colores reglamentarios). «Original» devuelve el color de fábrica.
 
 **🧹 Vaciar** quita todo lo ubicado (se puede deshacer antes de guardar). Cuando el instructor habilita el cuarto frío o el cuarto de equipos, se **desbloquean en el catálogo**: ya no se colocan solos. Las bodegas que ya existían no cambian. Las reglas limitan el edificio a 16–120 m por lado (hay que publicar las reglas de nuevo).
+
+### 18. Practicar la ruta de entrega
+La ruta por la ciudad llega al final de una **orden de despacho** (después de validar la salida en portería). Además, el aprendiz tiene en su portal **🚚 Practicar ruta de entrega**: sale directo a la ciudad con un camión de su flota ya cargado en orden LIFO, con 2 o 3 entregas, novedades, comparendos y costo de ACPM. No crea órdenes ni cuenta para la nota.
 ## Novedades incluidas en esta versión
 1. **Correcciones técnicas 3D:**
    - Cuadrícula única en `y = 0.015` (sin superposición con zonas) controlable desde el botón **▦ Cuadrícula** en todos los modos.

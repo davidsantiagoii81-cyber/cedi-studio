@@ -521,3 +521,34 @@ $on('btn-city-reset', 'click', () => {
   if (T.z > CITY_N * CITY_B - 1) { T.x = CITY_DEPOT.x + 3; T.z = CITY_DEPOT.z - 2; T.h = Math.PI; }
   showToast('🔄 Camión reubicado en el cruce más cercano.', 'info');
 });
+
+// ----------------------------------------------------------------- práctica libre de ruta
+// El aprendiz sale directo a la ciudad sin hacer una orden: camión cargado en orden LIFO
+// (la primera entrega junto a las puertas). No crea ni califica ninguna orden.
+function practicarRuta() {
+  const yo = Session.currentUser; if (!yo) return;
+  open3DStudio('simulation', yo.id, null);
+  if (Session.studioMode !== 'simulation') return; // la bodega del grupo aún no llega
+  if ($id('studio-epp-panel')) $id('studio-epp-panel').classList.add('hidden');
+  const wh = ensureWarehouse(Session.activeWarehouseOwnerId);
+  const flota = typeof flotaDe === 'function' ? flotaDe(wh) : [];
+  const vid = (flota.find(f => VEHICLES.some(v => v.id === f.veh && !v.cold && v.pallets >= 4)) || {}).veh || 'sencillo';
+  const v = VEHICLES.find(x => x.id === vid);
+  const cat = (wh.catalog || []).filter(p => !COLD_PRODUCT_RE.test(p.name || ''));
+  const n = Math.max(2, Math.min(3, Math.floor(v.pallets / 2)));
+  const items = Array.from({ length: n }, (_, i) => {
+    const p = cat[i % Math.max(1, cat.length)];
+    return { skuCode: p ? p.sku : `PRA-${i + 1}`, skuName: p ? p.name : `Caja de práctica ${i + 1}`, qty: UNITS_PER_PALLET };
+  });
+  const ord = { id: 'practica_' + Date.now(), code: 'PRÁCTICA', type: 'outbound', practica: true, items, partner: '' };
+  const stops = paradasDeOrden(ord), pallets = estibasDeOrden(ord, stops), slots = Array(v.pallets).fill(null);
+  // La última entrega va junto a la cabina; la primera, junto a las puertas
+  stops.slice().reverse().flatMap(s => pallets.filter(p => p.stop === s.id)).forEach((p, i) => { slots[i] = p.id; });
+  S3D.cargueLog = { stops, route: stops.map(s => s.id), slots, pallets, kg: pallets.reduce((a, p) => a + p.kg, 0), amarre: { ok: true }, todo: true };
+  S3D.rutaLog = null; S3D.docsLog = null; S3D.salida = null; S3D.wmsVehicle = vid;
+  startCityRoute(ord, () => {
+    showView('view-apprentice'); renderApprenticePortal();
+    showToast('Práctica de ruta terminada. No cuenta como orden: practica las veces que quieras.', 'info');
+  });
+  showToast(`🚚 Práctica de ruta con tu ${v.name}: ${stops.length} entregas. No cuenta como orden.`, 'info');
+}

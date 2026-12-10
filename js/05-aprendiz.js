@@ -98,4 +98,5 @@ function updateLiveSLATimers() {
 }
 $on('btn-apr-company-modal', 'click', () => openCompanyModal(Session.currentUser.id, false));
 $on('btn-apr-open-architect', 'click', () => open3DStudio('architect', Session.currentUser.id, null));
+$on('btn-apr-practicar-ruta', 'click', () => practicarRuta());
 $on('btn-apr-export-inv', 'click', () => exportWarehouseInventoryCSV(Session.currentUser.id));
