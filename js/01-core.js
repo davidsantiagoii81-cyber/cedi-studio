@@ -260,7 +260,9 @@ function elegirAmbiente(loc = location) {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(h) || h.endsWith('.local');
   const preview = h.includes('--'); // deploy-preview-12--sitio.netlify.app, rama--sitio.netlify.app
   if (local && q.has('emulator')) return { id: 'emulador', cfg: real };
-  if ((local || preview) && q.get('ambiente') !== 'real') return pruebas ? { id: 'pruebas', cfg: pruebas } : { id: 'real-sin-pruebas', cfg: real };
+  // Sin proyecto de pruebas, el enlace de prueba de Netlify se usa con la base real (sin aviso rojo: es el
+  // enlace que se comparte con instructores y aprendices); el aviso queda solo en el computador local
+  if ((local || preview) && q.get('ambiente') !== 'real') return pruebas ? { id: 'pruebas', cfg: pruebas } : { id: local ? 'real-sin-pruebas' : 'real', cfg: real };
   return { id: (local || preview) ? 'real-forzado' : 'real', cfg: real };
 }
 function mostrarAmbiente(a) {

@@ -62,7 +62,10 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log }
 
   await p.click('[data-act=openGuia][data-a1=g10]'); await p.click('#guia-tabs [data-tab=practica]'); await p.waitForTimeout(300);
   const kv = await p.evaluate(() => GuiaUI.practica.problemas.map(q => Math.round(q.valor * 10) / 10));
-  for (let i = 0; i < kv.length; i++) await p.fill(`#guia-body input[data-num="${i}"]`, String(kv[i]));
+  // Se escribe con el teclado (como el aprendiz), no con fill, para detectar si algo bloquea las teclas
+  for (let i = 0; i < kv.length; i++) { await p.click(`#guia-body input[data-num="${i}"]`); await p.keyboard.type(String(kv[i]).replace('.', ',') + (i === 0 ? ' %' : ''), { delay: 30 }); }
+  const escritos = await p.evaluate(() => [...document.querySelectorAll('#guia-body input[data-num]')].map(i => [i.value, numeroEscrito(i.value)]));
+  check(escritos.every((v, i) => v[1] === kv[i]), 'en la guía 10 se escribe con coma decimal (y %) en todas las casillas: ' + JSON.stringify(escritos));
   await p.click('#btn-practica-revisar'); await p.waitForTimeout(1500);
   check(/Todo correcto/.test(await p.textContent('#practica-result')), 'cálculo de KPI redondeado a un decimal es aceptado');
   await shot(p, '57-practica-kpi.png', 300);

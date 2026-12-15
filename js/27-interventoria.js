@@ -69,8 +69,13 @@ function intvFocus(h) {
 }
 
 // ---------------- Instructor: registrar en el 3D ----------------
+function intvStopPlacing() {
+  INTV.placing = false;
+  const b = $id('btn-intv-add'); if (b) b.textContent = '📍 Registrar hallazgo';
+  const c = $id('viewport-canvas'); if (c) c.style.cursor = '';
+}
 function intvStartPlacing() {
-  if (Session.studioMode !== 'inspection') return;
+  if (Session.studioMode !== 'inspection') return intvStopPlacing();
   INTV.placing = !INTV.placing;
   const b = $id('btn-intv-add');
   if (b) b.textContent = INTV.placing ? '✖ Cancelar ubicación' : '📍 Registrar hallazgo';
@@ -97,14 +102,21 @@ function intvBindCanvas() {
   if (!canvas || canvas._intvBound) return;
   canvas._intvBound = true;
   let down = null;
-  canvas.addEventListener('pointerdown', e => { if (INTV.placing && e.button === 0) down = { x: e.clientX, y: e.clientY }; }, true);
+  // Solo el instructor, en inspección, registra hallazgos. Si el modo quedó prendido (p. ej. cerró sesión
+  // como instructor y entró como aprendiz en el mismo navegador), se apaga y el clic sigue siendo del diseñador.
+  const puedeUbicar = () => {
+    const ok = INTV.placing && Session.studioMode === 'inspection' && Session.currentUser && Session.currentUser.role === 'instructor';
+    if (INTV.placing && !ok) intvStopPlacing();
+    return ok;
+  };
+  canvas.addEventListener('pointerdown', e => { if (e.button === 0 && puedeUbicar()) down = { x: e.clientX, y: e.clientY }; }, true);
   window.addEventListener('pointerup', e => {
-    if (!INTV.placing || !down) return;
+    if (!down || !puedeUbicar()) { down = null; return; }
     const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y); down = null;
     if (moved > 6) return; // arrastrar gira la cámara; solo el clic ubica
     const p = intvPickAt(e); if (!p) return;
     setTimeout(() => { S3D.playerTarget = null; }, 0); // el clic no mueve al operario
-    intvStartPlacing(); // sale del modo ubicación
+    intvStopPlacing(); // sale del modo ubicación
     intvOpenForm(p);
   }, true);
 }
@@ -285,7 +297,7 @@ function intvClick(e) {
 // Se llama al abrir el estudio 3D y cada vez que cambian los datos
 function intvRefresh(force) {
   try {
-    if (Session.studioMode !== 'inspection' && INTV.placing) intvStartPlacing();
+    if (Session.studioMode !== 'inspection' && INTV.placing) intvStopPlacing();
     intvSyncPins(force);
     if (Session.studioMode === 'inspection' && $id('view-3d') && !$id('view-3d').classList.contains('hidden')) { intvBindCanvas(); intvRenderInspection(); }
     intvRenderPortal();

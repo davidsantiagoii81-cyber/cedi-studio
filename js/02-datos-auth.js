@@ -148,6 +148,7 @@ async function logoutUser() {
   stopListeners();
   if (typeof terminarTour === 'function' && $id('tour-tarjeta') && !$id('tour-tarjeta').classList.contains('hidden')) { document.querySelectorAll('.tour-foco').forEach(e => e.classList.remove('tour-foco')); $id('tour-tarjeta').classList.add('hidden'); }
   Session.currentUser = null; Session.account = null;
+  if (typeof intvStopPlacing === 'function') intvStopPlacing(); // el modo «registrar hallazgo» no pasa a la siguiente sesión
   showView('view-auth');
   try { if (auth) await FB.signOut(auth); } catch (e) {}
 }

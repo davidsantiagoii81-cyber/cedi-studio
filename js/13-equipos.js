@@ -363,9 +363,10 @@ const EPP_FRIO = ['termica', 'guantes_t', 'gorro_t', 'botas_t'];
 const EPP_FRIO_NAMES = { termica: 'traje térmico (chaqueta y pantalón)', guantes_t: 'guantes térmicos', gorro_t: 'pasamontañas', botas_t: 'botas térmicas' };
 const coldSuitMissing = () => EPP_FRIO.filter(k => !(S3D.epp && S3D.epp[k])).map(k => EPP_FRIO_NAMES[k]);
 const coldSuitComplete = () => coldSuitMissing().length === 0;
-// Nadie entra al cuarto frío sin el traje completo, aunque la puerta esté abierta
+// Nadie entra al cuarto frío sin el traje completo, aunque la puerta esté abierta: ni el aprendiz en la
+// simulación ni el instructor cuando recorre la bodega en inspección (solo el diseñador no tiene operario)
 function coldRoomBlocks(nx, nz) {
-  if (Session.studioMode !== 'simulation' || coldSuitComplete()) return false;
+  if (Session.studioMode === 'architect' || coldSuitComplete()) return false;
   const inside = (x, z) => S3D.items.some(r => r.role === 'cold_room' && (() => { const { lx, lz } = worldToLocal({ x: r.x, z: r.z, rot: r.rotation }, x, z); return Math.abs(lx) < r.w / 2 + 0.7 && Math.abs(lz) < r.d / 2 + 0.7; })()); // incluye el marco de la puerta
   if (inside(nx, nz) && !inside(S3D.playerPos.x, S3D.playerPos.z)) {
     if (!S3D._coldWarnAt || Date.now() - S3D._coldWarnAt > 3000) {

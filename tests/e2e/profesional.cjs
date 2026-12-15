@@ -20,7 +20,7 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
     return { sinPruebas, conPruebas };
   });
   log('ambientes ' + JSON.stringify(amb));
-  check(amb.sinPruebas.join() === 'real,real-sin-pruebas,real-sin-pruebas,real-forzado', 'sin proyecto de pruebas: el sitio usa el real y en local sale el aviso rojo');
+  check(amb.sinPruebas.join() === 'real,real-sin-pruebas,real,real-forzado', 'sin proyecto de pruebas: el sitio y el enlace de prueba usan el real sin aviso; en local sale el aviso rojo');
   check(amb.conPruebas.join() === 'real,pruebas,pruebas,pruebas,real-forzado,real', 'con proyecto de pruebas: local y vistas previas usan pruebas; el sitio y un dominio propio, el real');
   await p.close();
 

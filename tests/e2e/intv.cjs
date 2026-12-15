@@ -53,5 +53,20 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   const st3 = await p.evaluate(() => ({ e: DB.hallazgos[0].estado, color: S3D.intvGroup.children[0].children[0].material.color.getHexString() }));
   check(st3.e === 'cerrado' && st3.color === '22c55e', 'el hallazgo queda cerrado y el pin en verde ' + JSON.stringify(st3));
   await shot(p, 'i5-cerrado.png', 300);
+
+  log('El modo «registrar hallazgo» no pasa al aprendiz que entra después en el mismo navegador');
+  p = await page();
+  await instLogin(p, 'profe@colegio.co', 'profe2026');
+  await p.evaluate(() => window.CEDI.inspectWarehouse('apr_a')); await p.waitForTimeout(2500);
+  await p.evaluate(() => document.getElementById('btn-intv-add').click()); await p.waitForTimeout(300);
+  check(await p.evaluate(() => INTV.placing), 'el instructor deja prendido el modo de ubicar hallazgo');
+  await p.evaluate(() => document.getElementById('btn-3d-back').click()); await p.waitForTimeout(800);
+  await p.evaluate(() => document.getElementById('btn-topbar-logout').click()); await p.waitForTimeout(1500);
+  await aprLogin(p, '1012345678', '1012345678');
+  await p.click('#btn-apr-open-architect'); await p.waitForTimeout(3000);
+  const bx = await p.locator('#viewport-canvas').boundingBox();
+  await p.mouse.click(bx.x + bx.width * 0.5, bx.y + bx.height * 0.6); await p.waitForTimeout(600);
+  check(!(await visible(p, 'modal-hallazgo')) && !(await p.evaluate(() => INTV.placing)), 'al aprendiz no le aparece el formulario de hallazgo al hacer clic');
+  await p.close();
   check(!errs.length, 'sin errores de consola: ' + errs.slice(0, 3).join(' | '));
 };

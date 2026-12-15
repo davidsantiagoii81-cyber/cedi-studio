@@ -84,5 +84,26 @@ module.exports = async ({ page, shot, instLogin, aprLogin, visible, check, log, 
   log('hud ' + await p.textContent('#hud-3d-cold'));
   await p.evaluate(() => { S3D.playerPos.set(0, 0, 8); S3D.camYaw = Math.PI; S3D.camPitch = 0.55; S3D.camDist = 13; });
   await shot(p, 'f5-senales-sim.png', 1500);
+  await p.close();
+
+  log('Instructor en inspección: tampoco entra al cuarto frío sin traje');
+  p = await page();
+  await instLogin(p, 'profe@colegio.co', 'profe2026');
+  await p.evaluate(() => window.CEDI.inspectWarehouse('apr_a')); await p.waitForTimeout(3000);
+  const ri = await p.evaluate(() => {
+    const c = S3D.items.find(i => i.role === 'cold_room'), door = S3D.doors.find(d => d.itemId === c.id), P = S3D.playerPos, hw = S3D.w / 2;
+    const go = () => { P.set(hw - 2, 0, door.pos.z); for (let i = 0; i < 60; i++) movePlayer(0.1, 0); return +P.x.toFixed(2); };
+    P.set(door.pos.x - 1, 0, door.pos.z); toggleNearestDoor();
+    const abrio = door.isOpen;
+    door.isOpen = true;
+    const sinTraje = go();
+    ['termica', 'guantes_t', 'gorro_t', 'botas_t'].forEach(k => S3D.epp[k] = true); syncEPP();
+    const conTraje = go();
+    return { abrio, sinTraje, conTraje, x0: c.x - c.w / 2, modo: Session.studioMode };
+  });
+  log('inspeccion ' + JSON.stringify(ri));
+  check(ri.modo === 'inspection' && !ri.abrio, 'en inspección, sin traje la puerta del cuarto frío no abre');
+  check(ri.sinTraje < ri.x0, 'en inspección, sin traje no se entra aunque la puerta esté abierta');
+  check(ri.conTraje > ri.x0, 'en inspección, con el traje completo sí entra');
   check(!errs.length, 'sin errores de consola: ' + errs.slice(0, 3).join(' | '));
 };

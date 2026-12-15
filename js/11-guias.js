@@ -143,7 +143,7 @@ function renderPractica(body) {
     html += `<p class="text-xs text-slate-600">Calcula cada indicador. Redondea a un decimal; se acepta una diferencia pequeña.</p>
       <div class="space-y-2">${st.problemas.map((q, i) => `
         <label class="block p-3 rounded-xl border bg-white text-xs space-y-1.5"><span class="block text-slate-800">${q.texto}</span>
-          <span class="flex items-center gap-2"><input type="number" step="any" data-num="${i}" class="w-40 border rounded-lg px-2 py-1.5 font-mono"><span class="text-slate-500">${esc(q.unidad)}</span></span></label>`).join('')}</div>`;
+          <span class="flex items-center gap-2"><input type="text" inputmode="decimal" autocomplete="off" placeholder="Ej: 87,5" data-num="${i}" class="w-40 border rounded-lg px-2 py-1.5 font-mono"><span class="text-slate-500">${esc(q.unidad)}</span></span></label>`).join('')}</div>`;
   }
   html += `<div id="practica-result"></div>
     <div class="flex justify-between gap-2 pt-1"><button type="button" id="btn-practica-nueva" class="px-3 py-2 rounded-xl bg-slate-100 text-xs font-bold">🔄 Otro intento</button>
@@ -210,6 +210,15 @@ function totalCostos(p, body) {
   return { total, completas, riesgos: [...riesgos] };
 }
 
+// Acepta lo que escribe el aprendiz con teclado en español: «87,5», «87.5», «87,5 %», «1.234,5»
+function numeroEscrito(txt) {
+  let t = String(txt || '').replace(/[%\s$]/g, '').replace(/veces|líneas\/hora/gi, '');
+  if (t === '') return NaN;
+  if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else t = t.replace(',', '.');
+  return /^-?\d*\.?\d+$/.test(t) ? Number(t) : NaN;
+}
+
 async function revisarPractica(body) {
   const p = GuiaUI.g.practica, st = GuiaUI.practica, res = $id('practica-result');
   let detalle = '', ok = true;
@@ -238,9 +247,10 @@ async function revisarPractica(body) {
     const items = p.tipo === 'cubicaje' ? st.caso.preguntas.map(q => ({ valor: q[1] })) : st.problemas;
     const ins = [...body.querySelectorAll('input[data-num]')];
     if (ins.some(i => i.value === '')) { showToast('Completa todas las respuestas.', 'warn'); return; }
+    if (ins.some(i => !Number.isFinite(numeroEscrito(i.value)))) { showToast('Escribe solo el número (puedes usar coma o punto para los decimales).', 'warn'); return; }
     let bien_n = 0;
     ins.forEach((inp, i) => {
-      const v = Number(inp.value), exp = items[i].valor;
+      const v = numeroEscrito(inp.value), exp = items[i].valor;
       const bien = p.tipo === 'cubicaje' ? v === exp : Math.abs(v - exp) <= Math.max(0.15, Math.abs(exp) * 0.01);
       if (bien) bien_n++;
       inp.className = inp.className.replace(/ ?(border-\S+|bg-\S+)/g, '') + (bien ? ' border-[#1565c0] bg-[#f1f6fd]' : ' border-red-400 bg-red-50');

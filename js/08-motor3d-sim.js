@@ -673,7 +673,7 @@ function toggleNearestDoor() {
   let ok = false;
   S3D.doors.forEach(d => {
     if (Math.hypot(S3D.playerPos.x - d.pos.x, S3D.playerPos.z - d.pos.z) < 5.0) {
-      if (d.type === 'cold_door' && !d.isOpen && !S3D.eppEquipped && Session.studioMode === 'simulation') {
+      if (d.type === 'cold_door' && !d.isOpen && !S3D.eppEquipped && Session.studioMode !== 'architect') {
         sfx.err();
         showToast('❄️ Acceso bloqueado: para el Cuarto Frío necesitas el traje completo. Te falta: ' + coldSuitMissing().join(', ') + ' (botón 🦺 EPP).', 'warn');
         if ($id('wms-status-log')) $id('wms-status-log').textContent = '> ❄️ BLOQUEADO: ponte el traje de cuarto frío completo.';
